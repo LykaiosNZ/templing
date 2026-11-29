@@ -51,21 +51,11 @@ else if (Store.Settings.PlansList)
                     <span class="plt-num mono">@Stats.DurationMin(shown.TotalMinutes)</span>
                     <span class="plt-wide small @(running ? "plt-on" : "muted")">@LastRun(shown, running)</span>
                 </button>
+                @* as a Library row's: the practice button first, then the star and ⋮ *@
                 <span class="plt-actions">
+                    @RunButton(p, running)
                     <FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(p)" />
                     @More(p)
-                    @if (running)
-                    {
-                        <MudTooltip Text="End plan">
-                            <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.Stop" aria-label="@($"End {plan.Name}")" OnClick="() => Runner.EndAsync()" />
-                        </MudTooltip>
-                    }
-                    else
-                    {
-                        <MudTooltip Text="Run plan">
-                            <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {plan.Name}")" OnClick="() => Run(p)" />
-                        </MudTooltip>
-                    }
                 </span>
             </div>
         }
@@ -90,7 +80,6 @@ else
                     <span class="plan-card-meta">@Meta(shown, running)</span>
                     <PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" />
                 </button>
-                <span class="plan-card-star"><FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(p)" /></span>
                 @if (open)
                 {
                     <ol class="plan-list" id="@bodyId">
@@ -111,20 +100,15 @@ else
                         }
                     </ol>
                 }
+                @* laid out as a Library card's: the practice button first, Steps between, then the star and ⋮ *@
                 <div class="plan-card-actions">
+                    @RunButton(p, running)
                     <button type="button" class="plan-card-toggle @(open ? "open" : "")" aria-expanded="@(open ? "true" : "false")" aria-controls="@bodyId" @onclick="() => Toggle(p, running)">
-                        <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Size="Size.Small" Class="er-chevron" />
+                        <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Size="Size.Small" Class="plan-card-chevron" />
                         Steps
                     </button>
+                    <FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(p)" />
                     @More(p)
-                    @if (running)
-                    {
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Stop" OnClick="() => Runner.EndAsync()" Class="plr-run" aria-label="@($"End {plan.Name}")">End plan</MudButton>
-                    }
-                    else
-                    {
-                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Run(p)" Class="plr-run" aria-label="@($"Run {plan.Name}")">Run plan</MudButton>
-                    }
                 </div>
             </article>
         }
@@ -140,6 +124,23 @@ else
             <MudMenuItem Icon="@Icons.Material.Rounded.ContentCopy" OnClick="() => Duplicate(p)">Duplicate</MudMenuItem>
             <MudMenuItem Icon="@Icons.Material.Rounded.Delete" OnClick="() => AfterMenu(() => Delete(p))">Delete…</MudMenuItem>
         </MoreMenu>;
+
+    // the same button on cards and list rows: Run, or End for the running plan
+    RenderFragment RunButton(PracticePlan p, bool running) =>
+        @<text>
+            @if (running)
+            {
+                <MudTooltip Text="End plan">
+                    <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.Stop" aria-label="@($"End {p.Name}")" OnClick="() => Runner.EndAsync()" />
+                </MudTooltip>
+            }
+            else
+            {
+                <MudTooltip Text="Run plan">
+                    <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {p.Name}")" OnClick="() => Run(p)" />
+                </MudTooltip>
+            }
+        </text>;
 
     async Task SetListView(bool list) { Store.Settings.PlansList = list; await Store.SaveSettingsAsync(); }
 
