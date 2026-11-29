@@ -208,7 +208,7 @@ else
         @<article class="card fav-card @(Store.GetGroup(piece.GroupId) is null ? "" : "in-group")"
                   style="@(Store.GetGroup(piece.GroupId) is { } group ? $"--group:{GroupColours.Hex(group.Colour)}" : null)">
             <div class="fav-head">
-                <MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" Class="fav-kind" />
+                <span class="type-icon type-@piece.Type fav-kind" role="img" aria-label="@piece.Type.Label()"><MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" /></span>
                 @* the name's link covers the whole card (fav-open), as a Library card opens its piece *@
                 <a href="library/@piece.Id" class="fav-name fav-open">@piece.Name</a>
             </div>
@@ -244,7 +244,9 @@ else
                 }
                 else
                 {
-                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Run(plan)">Run plan</MudButton>
+                    <MudTooltip Text="Run plan">
+                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.PlayArrow" Color="Color.Primary" OnClick="() => Run(plan)" aria-label="@($"Run {plan.Name}")" />
+                    </MudTooltip>
                 }
                 <span class="fav-star"><FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(plan)" /></span>
             </div>
