@@ -1,0 +1,68 @@
+@* Filtering by group: a multi-select of the groups (GroupTag) plus No group, several at once; none picked = every piece
+   ("All groups"), and the field's × goes back to that. Draws nothing until a group exists. The Library (Editable: a pencil
+   on each group edits it without picking it) and the browse dialog (SourcePickerDialog). Filter with Matches. *@
+@inject DataStore Store
+@inject IDialogService Dialogs
+
+@if (Store.Groups.Count > 0)
+{
+    <MudSelect T="string" MultiSelection="true" SelectedValues="Selected" SelectedValuesChanged="Pick" MultiSelectionTextFunc="Text"
+               RelativeWidth="DropdownWidth.Adaptive" Clearable="true" OnClearButtonClick="Clear"
+               Label="Group" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
+        @foreach (var g in Store.Groups)
+        {
+            var group = g;
+            <MudSelectItem T="string" Value="@g.Id">
+                @if (Editable)
+                {
+                    @* CSS hides the pencil in the field once picked *@
+                    <span class="group-option">
+                        <GroupTag Group="group" />
+                        <span class="group-option-edit" @onclick:stopPropagation="true">
+                            <MudTooltip Text="Edit group">
+                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@($"Edit group {group.Name}")"
+                                               OnClick="() => GroupDialog.ShowAsync(Dialogs, group)" />
+                            </MudTooltip>
+                        </span>
+                    </span>
+                }
+                else
+                {
+                    <GroupTag Group="group" />
+                }
+            </MudSelectItem>
+        }
+        <MudSelectItem T="string" Value="@NoGroup">No group</MudSelectItem>
+    </MudSelect>
+}
+
+@code {
+    /// <summary>The picked group ids, and <see cref="NoGroup"/> for the pieces in none; empty = every piece.</summary>
+    [Parameter] public IReadOnlyCollection<string> Selected { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyCollection<string>> SelectedChanged { get; set; }
+    /// <summary>A pencil on each group opens it for editing (the Library).</summary>
+    [Parameter] public bool Editable { get; set; }
+
+    /// <summary>The value that stands for "in no group".</summary>
+    public const string NoGroup = "none";
+
+    /// <summary>Whether a piece passes the filter: every piece when nothing is picked.</summary>
+    public static bool Matches(DataStore store, IReadOnlyCollection<string> picked, Piece piece) =>
+        picked.Count == 0 || (store.GetGroup(piece.GroupId) is { } g ? picked.Contains(g.Id) : picked.Contains(NoGroup));
+
+    /// <summary>The picks without any group that's since been deleted (the same collection when there's none).</summary>
+    public static IReadOnlyCollection<string> Prune(DataStore store, IReadOnlyCollection<string> picked) =>
+        picked.All(id => id == NoGroup || store.GetGroup(id) is not null)
+            ? picked
+            : picked.Where(id => id == NoGroup || store.GetGroup(id) is not null).ToList();
+
+    Task Pick(IEnumerable<string>? picked) => SelectedChanged.InvokeAsync(picked?.ToList() ?? []);
+    Task Clear() => SelectedChanged.InvokeAsync([]);
+
+    string Text(IReadOnlyList<string> picked) => picked.Count switch
+    {
+        0 => "All groups",
+        1 => picked[0] == NoGroup ? "No group" : Store.GetGroup(picked[0])?.Name ?? "All groups",
+        var n => $"{n} groups",
+    };
+}

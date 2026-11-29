@@ -30,29 +30,7 @@
     </MudChipSet>
     <MudSpacer />
     <div class="toolbar-end">
-    @if (Store.Groups.Count > 0)
-    {
-        @* several groups at once; none picked shows every piece *@
-        <MudSelect T="string" MultiSelection="true" SelectedValues="_groups" SelectedValuesChanged="GroupsChanged" MultiSelectionTextFunc="GroupsText" RelativeWidth="DropdownWidth.Adaptive" Clearable="true" OnClearButtonClick="ClearGroups"
-                   Label="Group" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
-            @foreach (var g in Store.Groups)
-            {
-                var group = g;
-                @* the pencil edits the group without picking it (CSS hides it in the field once picked) *@
-                <MudSelectItem T="string" Value="@g.Id">
-                    <span class="group-option">
-                        <GroupTag Group="group" />
-                        <span class="group-option-edit" @onclick:stopPropagation="true">
-                            <MudTooltip Text="Edit group">
-                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@($"Edit group {group.Name}")" OnClick="() => EditGroup(group)" />
-                            </MudTooltip>
-                        </span>
-                    </span>
-                </MudSelectItem>
-            }
-            <MudSelectItem T="string" Value="@NoGroup">No group</MudSelectItem>
-        </MudSelect>
-    }
+    <GroupFilter Selected="_groups" SelectedChanged="GroupsChanged" Editable="true" />
     <MudToggleGroup T="bool" Value="Store.Settings.LibraryList" ValueChanged="SetListView" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false"
                     Class="view-toggle" aria-label="View">
         <MudToggleItem Value="false"><MudTooltip Text="Cards"><MudIcon Icon="@Icons.Material.Rounded.GridView" Size="Size.Small" aria-label="Cards" /></MudTooltip></MudToggleItem>
@@ -255,20 +233,10 @@ else
     string? _search;
     string? _type = "all";
     string _sort = "recent";
-    const string NoGroup = "none";
-    // the groups picked in the filter (NoGroup for the pieces in none); empty = every piece
+    // the groups picked in the filter (GroupFilter.NoGroup for the pieces in none); empty = every piece
     IReadOnlyCollection<string> _groups = [];
 
-    void GroupsChanged(IEnumerable<string> picked) { _groups = picked.ToList(); Filter(); }
-    // the field's × goes back to All groups
-    void ClearGroups() { _groups = []; Filter(); }
-
-    string GroupsText(IReadOnlyList<string> picked) => picked.Count switch
-    {
-        0 => "All groups",
-        1 => picked[0] == NoGroup ? "No group" : Store.GetGroup(picked[0])?.Name ?? "All groups",
-        var n => $"{n} groups",
-    };
+    void GroupsChanged(IReadOnlyCollection<string> picked) { _groups = picked; Filter(); }
     bool _showArchived;
     // the stats sort and filter needs; a card's feel rating and section bars come from Store as it's drawn
     record Row(Piece Piece, PieceStats Stats);
@@ -291,8 +259,6 @@ else
 
     void ClearFilters() { _search = null; _type = "all"; _groups = []; Filter(); }
 
-    async Task EditGroup(PieceGroup g) => await GroupDialog.ShowAsync(Dialogs, g);
-
     protected override void OnInitialized()
     {
         Store.Changed += OnStoreChanged;
@@ -303,19 +269,14 @@ else
 
     void Refresh()
     {
-        if (_groups.Any(id => id != NoGroup && Store.GetGroup(id) is null))   // a group was deleted
-            _groups = _groups.Where(id => id == NoGroup || Store.GetGroup(id) is not null).ToList();
+        _groups = GroupFilter.Prune(Store, _groups);   // in case a group was deleted
         var q = Store.Pieces.Where(i => _showArchived || !i.Archived);
         // the search finds a group's pieces by its name too
         if (!string.IsNullOrWhiteSpace(_search))
             q = q.Where(i => i.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
                 || Store.GetGroup(i.GroupId)?.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) == true);
         if (_type is { } t && t != "all") q = q.Where(i => i.Type.ToString() == t);
-        if (_groups.Count > 0)
-        {
-            var picked = _groups.ToHashSet();
-            q = q.Where(i => Store.GetGroup(i.GroupId) is { } g ? picked.Contains(g.Id) : picked.Contains(NoGroup));
-        }
+        if (_groups.Count > 0) q = q.Where(i => GroupFilter.Matches(Store, _groups, i));
         var rows = q.Select(i => new Row(i, Store.StatsFor(i)));
         _rows = (_sort switch
         {
