@@ -11,6 +11,20 @@
                           aria-label="@(Presets ? "Search pieces and custom metronomes" : "Search pieces")" OnKeyDown="SearchKey" />
             <MudSpacer />
             <div class="toolbar-end">
+                @if (Store.Groups.Count > 0 && _kind != "preset")
+                {
+                    @* the Library's group filter: several groups at once, none picked = every group *@
+                    <MudSelect T="string" MultiSelection="true" SelectedValues="_groups" SelectedValuesChanged="GroupsChanged" MultiSelectionTextFunc="GroupsText"
+                               RelativeWidth="DropdownWidth.Adaptive" Clearable="true" OnClearButtonClick="ClearGroups"
+                               Label="Group" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
+                        @foreach (var g in Store.Groups)
+                        {
+                            var group = g;
+                            <MudSelectItem T="string" Value="@g.Id"><GroupTag Group="group" /></MudSelectItem>
+                        }
+                        <MudSelectItem T="string" Value="@NoGroup">No group</MudSelectItem>
+                    </MudSelect>
+                }
                 <MudSelect T="string" @bind-Value="_sort" @bind-Value:after="Filter" Label="Sort" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
                     <MudSelectItem T="string" Value="@("recent")">Recently practised</MudSelectItem>
                     <MudSelectItem T="string" Value="@("name")">Name</MudSelectItem>
@@ -30,19 +44,6 @@
                     <MudChip T="string" Value="@("preset")" Icon="@Mdi.Metronome">Custom metronomes</MudChip>
                 }
             </MudChipSet>
-            @if (Store.Groups.Count > 0 && _kind != "preset")
-            {
-                @* several groups at once; none picked = every group *@
-                <MudChipSet T="string" SelectedValues="_groups" SelectedValuesChanged="GroupsChanged" SelectionMode="SelectionMode.MultiSelection" CheckMark="false"
-                            Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" aria-label="Filter by group">
-                    @foreach (var g in Store.Groups)
-                    {
-                        var group = g;
-                        <MudChip T="string" Value="@g.Id"><GroupTag Group="group" /></MudChip>
-                    }
-                    <MudChip T="string" Value="@NoGroup">No group</MudChip>
-                </MudChipSet>
-            }
         </div>
 
         @if (_rows.Count == 0)
@@ -206,7 +207,16 @@
         await _field.FocusAsync();
     }
 
-    void GroupsChanged(IReadOnlyCollection<string>? picked) { _groups = picked ?? []; Filter(); }
+    void GroupsChanged(IEnumerable<string>? picked) { _groups = picked?.ToList() ?? []; Filter(); }
+    // the field's × goes back to All groups
+    void ClearGroups() { _groups = []; Filter(); }
+
+    string GroupsText(IReadOnlyList<string> picked) => picked.Count switch
+    {
+        0 => "All groups",
+        1 => picked[0] == NoGroup ? "No group" : Store.GetGroup(picked[0])?.Name ?? "All groups",
+        var n => $"{n} groups",
+    };
     void ClearFilters() { _search = null; _kind = "all"; _groups = []; Filter(); }
     void GoToPage(int page) { _page = page; _pageRows = Pager.Slice(_rows, _page, PageSize).ToList(); }
     void Filter() { _page = 1; Refresh(); }
@@ -229,7 +239,7 @@
             pieces = ps.Select(p => new Row($"piece:{p.Id}", p.Name, p, null, Store.StatsFor(p)));
         }
         // custom metronomes have no group, so a group filter leaves them out (but not while they're all that's shown,
-        // when the group chips are hidden)
+        // when the group filter is hidden)
         if (Presets && kind != "piece" && (_groups.Count == 0 || kind == "preset"))
         {
             var ps = Store.Presets.AsEnumerable();
