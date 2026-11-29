@@ -15,11 +15,13 @@
             }
             <div class="d-flex justify-space-between align-center flex-wrap gap-2">
                 <MudText Typo="Typo.subtitle2">Steps (@_m.Steps.Count) · @Stats.Duration((int)(_m.TotalMinutes * 60)) total</MudText>
-                <div class="d-flex gap-2">
-                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece">Add practice step</MudButton>
-                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@PlanStepSummary.FreeIcon" OnClick="AddFree">Add free practice</MudButton>
-                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.SelfImprovement" OnClick="AddRest">Add rest</MudButton>
-                </div>
+                <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" OverrideStyles="true" Class="split-button" aria-label="Add a step">
+                    <MudButton StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece">Add piece</MudButton>
+                    <MoreMenu Tooltip="More steps" Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Dense="true">
+                        <MudMenuItem Icon="@PlanStepSummary.FreeIcon" OnClick="AddFree">Add free practice</MudMenuItem>
+                        <MudMenuItem Icon="@Icons.Material.Rounded.SelfImprovement" OnClick="AddRest">Add rest</MudMenuItem>
+                    </MoreMenu>
+                </MudButtonGroup>
             </div>
             @if (_m.Steps.Count > 0)
             {
@@ -238,10 +240,10 @@
         if (IsNew) _m.Name = "";
     }
 
-    /// <summary>Add practice step: choose its piece (or one of its sections) first; the step starts with that.</summary>
+    /// <summary>Add piece: choose its piece (or one of its sections) first; the step starts with that.</summary>
     async Task AddPiece()
     {
-        var key = await SourcePickerDialog.ShowAsync(Dialogs, "Add a practice step", "free", presets: false, sections: true);
+        var key = await SourcePickerDialog.ShowAsync(Dialogs, "Add a piece to the plan", "free", presets: false, sections: true);
         if (key is null) return;
         var last = _m.Steps.LastOrDefault(s => s.Kind == PlanStepKind.Piece);
         var step = new PlanStep { Kind = PlanStepKind.Piece, Mode = last?.Mode ?? StepMode.Metronome, Minutes = last?.Minutes ?? 10, Rounds = last?.Rounds ?? 1, RestMin = last?.RestMin ?? 0 };
