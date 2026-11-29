@@ -139,18 +139,10 @@ else
                     <div class="piece-card-top">
                         @* the type as just its icon, named by the tooltip, to keep the card light *@
                         <MudTooltip Text="@piece.Type.Label()"><span class="type-icon type-@piece.Type" role="img" aria-label="@piece.Type.Label()"><MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" /></span></MudTooltip>
-                        <span class="card-top-right">
-                            @if (Store.LastRatedFor(piece) is { } rated && Effort.Get(rated.Effort) is { } feel)
-                            {
-                                var stale = rated.Date.Date < st.LastDate?.Date;
-                                <span class="feel-pill @(stale ? "stale" : "")" style="--feel:@feel.Color"
-                                      title="@($"{(stale ? "Last rated" : "Last session")} ({rated.Date:d MMM}): {feel.Label}. {feel.Advice}")">@feel.Label</span>
-                            }
-                            @if (st.Sessions > 0)
-                            {
-                                <span class="muted small">@Stats.Ago(st.LastDate, DateTime.Today)</span>
-                            }
-                        </span>
+                        @if (st.Sessions > 0)
+                        {
+                            <span class="muted small">@Stats.Ago(st.LastDate, DateTime.Today)</span>
+                        }
                     </div>
                     <h2 class="piece-name">@piece.Name</h2>
                     <div class="piece-tempo">
@@ -164,12 +156,16 @@ else
                         }
                         else
                         {
-                            <span class="big">@(st.Last?.ToString("0") ?? "—")</span><span class="muted">@(st.Last.HasValue ? piece.Unit.Suffix() : "")</span>
+                            @* the name is the card's biggest text; the tempo and its % to goal share one line under it *@
+                            <span><span class="big">@(st.Last?.ToString("0") ?? "—")</span><span class="muted">@(st.Last.HasValue ? piece.Unit.Suffix() : "")</span>
                             @if (piece.Goal is { } g)
                             {
                                 <span class="muted"> / @g.ToString("0")@piece.Unit.Suffix()</span>
+                            }</span>
+                            @if (st.Progress is { } p)
+                            {
+                                <span class="piece-pct">@p.ToString("P0")</span>
                             }
-                            <GoalChip Piece="piece" Last="st.Last" />
                         }
                     </div>
                     <GoalBar Progress="st.Progress" Class="@(st.Sessions == 0 ? "d-none" : null)" AriaLabel="Progress to goal" />
@@ -181,13 +177,6 @@ else
                                 var tip = $"{ps.Section.Name}: {(ps.Progress is { } pp ? pp.ToString("P0") : "not practised")}";
                                 <GoalBar Progress="ps.Progress" Size="Size.Small" Class="section-bar" AriaLabel="@tip" Title="@tip" />
                             }
-                        </div>
-                    }
-                    @if (st.Sessions > 0)
-                    {
-                        <div class="piece-meta">
-                            <span>@(st.Progress is { } p ? $"{p:P0}" : "No goal")</span>
-                            <span>@(st.Sessions == 1 ? "1 session" : $"{st.Sessions} sessions") · @Stats.Duration(st.TotalSec)</span>
                         </div>
                     }
                 </a>

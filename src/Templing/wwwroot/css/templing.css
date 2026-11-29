@@ -181,10 +181,10 @@ kbd {
 .piece-card.archived { opacity: .55; }
 .mud-layout a.piece-card-link { display: block; padding: 16px 18px 8px; color: var(--ink); text-decoration: none; border-radius: var(--radius) var(--radius) 0 0; flex: 1; }
 .piece-card-top { display: flex; justify-content: space-between; align-items: center; }
-.piece-name { font-size: 1.08rem; font-weight: 700; margin: 10px 0 6px; letter-spacing: -.01em; }
-.piece-tempo { margin-bottom: 10px; font-variant-numeric: tabular-nums; }
-.piece-tempo .big { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
-.piece-meta { display: flex; justify-content: space-between; font-size: .8rem; color: var(--ink-2); margin-top: 8px; }
+.piece-name { font-size: 1.3rem; font-weight: 700; margin: 10px 0 4px; letter-spacing: -.015em; line-height: 1.25; }
+.piece-tempo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.piece-tempo .big { font-size: 1.05rem; font-weight: 700; }
+.piece-pct { font-size: .8rem; color: var(--ink-2); }
 .piece-card-actions { display: flex; align-items: center; gap: 2px; padding: 2px 10px 8px; border-top: 1px dashed var(--ring); margin-top: 6px; }
 .type-pill { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; font-weight: 600; padding: 3px 9px 3px 7px; border-radius: 999px; background: var(--card-2); color: var(--ink-2); }
 .type-pill .mud-icon-root { font-size: 14px; }
@@ -219,7 +219,6 @@ kbd {
 /* GoalChip: at or past the goal */
 .goal-chip { display: inline-flex; align-items: center; gap: 3px; font-size: .72rem; font-weight: 600; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); border-radius: 999px; padding: 1px 8px 1px 5px; vertical-align: 1px; white-space: nowrap; }
 .goal-chip .mud-icon-root { font-size: 14px; }
-.piece-tempo .goal-chip { margin-left: 6px; }
 .goal-raise { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; }
 .goal-raise .mud-button-root { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 /* Dashboard: this week's goal + streak, favourites, recent */
@@ -656,9 +655,6 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .feel-hint .feel-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--feel); flex: none; }
 
 /* library card: feel + song parts */
-.card-top-right { display: inline-flex; align-items: center; gap: 8px; }
-.feel-pill.stale { opacity: .6; }
-.piece-card .feel-pill { font-size: .7rem; padding: 1px 7px 1px 5px; border-radius: 999px; background: color-mix(in srgb, var(--feel) 12%, transparent); color: var(--ink); }
 .part-bars { display: flex; gap: 3px; margin-top: 6px; }
 .part-bars .section-bar { flex: 1; }
 
