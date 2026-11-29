@@ -209,7 +209,6 @@ else
                 <MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" Class="fav-kind" />
                 @* the name's link covers the whole card (fav-open), as a Library card opens its piece *@
                 <a href="library/@piece.Id" class="fav-name fav-open">@piece.Name</a>
-                <FavouriteToggle On="piece.Favourite" Name="@piece.Name" OnToggle="() => ToggleFavourite(piece)" />
             </div>
             <div class="fav-meta muted small">@meta <GoalChip Piece="piece" Last="st.Last" /></div>
             @if (piece.Goal.HasValue)
@@ -223,6 +222,8 @@ else
                 <MudTooltip Text="Practise with timer (no click)">
                     <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.HourglassBottom" Color="Color.Primary" Href="@($"timer/piece/{piece.Id}")" aria-label="@($"Practise {piece.Name} with the timer")" />
                 </MudTooltip>
+                @* the star at the end of the buttons, as on a Library card *@
+                <span class="fav-star"><FavouriteToggle On="piece.Favourite" Name="@piece.Name" OnToggle="() => ToggleFavourite(piece)" /></span>
             </div>
         </article>;
 
@@ -232,7 +233,6 @@ else
                 <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" Class="fav-kind" />
                 @* a link, not a button: a button holds its stretched ::after to itself. A click opens the plan as the Plans page does *@
                 <a href="plans" class="fav-name fav-open" aria-label="@($"Edit {plan.Name}")" @onclick="() => Edit(plan)" @onclick:preventDefault>@plan.Name</a>
-                <FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(plan)" />
             </div>
             <div class="fav-meta muted small">@meta</div>
             <div class="fav-actions">
@@ -244,6 +244,7 @@ else
                 {
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Run(plan)">Run plan</MudButton>
                 }
+                <span class="fav-star"><FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(plan)" /></span>
             </div>
         </article>;
 
