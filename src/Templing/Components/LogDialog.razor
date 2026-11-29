@@ -92,10 +92,7 @@
     // "free", "piece:<id>" or, from the browse dialog, "piece:<id>/<sectionId>"
     void PickPiece(string key)
     {
-        var (kind, id) = SourceOption.Split(key);
-        string? section = null;
-        if (kind == "piece" && id.IndexOf('/') is var slash and > 0) (id, section) = (id[..slash], id[(slash + 1)..]);
-        _pieceId = kind == "piece" ? id : null;
+        (_pieceId, var section) = SourceOption.PieceOf(key);
         _piece = Store.GetPiece(_pieceId);
         _sectionId = _piece?.Sections.Any(s => s.Id == section) == true ? section : null;
         if (_piece != null) _name = _piece.Name;

@@ -1,4 +1,5 @@
 @inject DataStore Store
+@inject IDialogService Dialogs
 
 <MudDialog>
     <TitleContent>
@@ -66,9 +67,8 @@
                                 }
                                 else
                                 {
-                                    <MudSelect T="string" @bind-Value="s.PieceId" @bind-Value:after="() => s.SectionId = null" Label="Piece" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="ps-piece">
-                                        @foreach (var it in Store.PiecesByRecent(keepId: s.PieceId)) { <MudSelectItem T="string" Value="@it.Id">@it.Name</MudSelectItem> }
-                                    </MudSelect>
+                                    <SourcePicker Label="Piece" BrowseTitle="Choose a piece" Key="@(s.PieceId is null ? "free" : $"piece:{s.PieceId}")" Sections="true"
+                                                  OnPick="key => PickPiece(s, key)" Class="ps-piece" />
                                     @if (piece is { } it2 && it2.Sections.Count > 1)
                                     {
                                         <MudSelect T="string" Value="@(s.SectionId ?? "")" ValueChanged="v => s.SectionId = string.IsNullOrEmpty(v) ? null : v" Label="Section" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="ps-part">
@@ -77,8 +77,8 @@
                                         </MudSelect>
                                     }
                                     <MudToggleGroup T="StepMode" @bind-Value="s.Mode" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="ps-mode" aria-label="Practise with">
-                                        <MudToggleItem Value="StepMode.Metronome"><span class="d-inline-flex align-center gap-1"><MudIcon Icon="@Mdi.Metronome" Size="Size.Small" />Metronome</span></MudToggleItem>
-                                        <MudToggleItem Value="StepMode.Timer"><span class="d-inline-flex align-center gap-1"><MudIcon Icon="@Icons.Material.Rounded.HourglassBottom" Size="Size.Small" />Timer</span></MudToggleItem>
+                                        <MudToggleItem Value="StepMode.Metronome" aria-label="Metronome"><MudTooltip Text="Metronome"><MudIcon Icon="@Mdi.Metronome" Size="Size.Small" /></MudTooltip></MudToggleItem>
+                                        <MudToggleItem Value="StepMode.Timer" aria-label="Timer"><MudTooltip Text="Timer"><MudIcon Icon="@Icons.Material.Rounded.HourglassBottom" Size="Size.Small" /></MudTooltip></MudToggleItem>
                                     </MudToggleGroup>
                                     <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
                                     <MudNumericField T="int" @bind-Value="s.Rounds" Label="Rounds" Min="1" Max="20" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
@@ -233,12 +233,26 @@
         if (IsNew) _m.Name = "";
     }
 
-    void AddPiece()
+    /// <summary>Add practice step: choose its piece (or one of its sections) first; the step starts with that.</summary>
+    async Task AddPiece()
     {
+        var key = await SourcePickerDialog.ShowAsync(Dialogs, "Add a practice step", "free", presets: false, sections: true);
+        if (key is null) return;
         var last = _m.Steps.LastOrDefault(s => s.Kind == PlanStepKind.Piece);
         var step = new PlanStep { Kind = PlanStepKind.Piece, Mode = last?.Mode ?? StepMode.Metronome, Minutes = last?.Minutes ?? 10, Rounds = last?.Rounds ?? 1, RestMin = last?.RestMin ?? 0 };
+        PickPiece(step, key);
+        if (step.PieceId is null) return;
         _m.Steps.Add(step);
         OpenOnly(step);
+    }
+
+    // "piece:<id>" or, from the browse dialog, "piece:<id>/<sectionId>"
+    void PickPiece(PlanStep s, string key)
+    {
+        var (id, section) = SourceOption.PieceOf(key);
+        if (Store.GetPiece(id) is not { } piece) return;
+        s.PieceId = piece.Id;
+        s.SectionId = piece.Sections.Any(x => x.Id == section) ? section : null;
     }
 
     void AddRest()
