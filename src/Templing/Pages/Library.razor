@@ -22,7 +22,7 @@
     <MudTextField @bind-Value="_search" @bind-Value:after="Filter" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search"
                   Immediate="true" DebounceInterval="150" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-box" InputId="library-search" aria-label="Search library" />
     <MudChipSet T="string" @bind-SelectedValue="_type" @bind-SelectedValue:after="Filter" SelectionMode="SelectionMode.SingleSelection" CheckMark="false" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" aria-label="Filter by type">
-        <MudChip T="string" Value="@("all")" Default="true">All</MudChip>
+        <MudChip T="string" Value="@("all")">All</MudChip>
         @foreach (var t in PieceTypeExt.Ordered)
         {
             <MudChip T="string" Value="@t.ToString()" Icon="@t.Icon()">@t.Label()</MudChip>
@@ -247,7 +247,7 @@ else
     int _page = 1;
     List<Row> _pageRows = new();
 
-    void GoToPage(int page) { _page = page; ShowPage(); }
+    void GoToPage(int page) { _page = page; ShowPage(); RememberView(); }
 
     void ShowPage()
     {
@@ -255,14 +255,52 @@ else
     }
 
     // the filters or sort changed: back to page 1
-    void Filter() { _page = 1; Refresh(); }
+    void Filter() { _page = 1; Refresh(); RememberView(); }
 
     void ClearFilters() { _search = null; _type = "all"; _groups = []; Filter(); }
 
-    protected override void OnInitialized()
+    protected override void OnInitialized() => Store.Changed += OnStoreChanged;
+
+    // the filters, sort and page live in the address (replacing its history entry), so Back from a piece comes back to
+    // the same view, and a refresh keeps it; the sidebar's plain "library" link starts afresh
+    [SupplyParameterFromQuery(Name = "q")] public string? QuerySearch { get; set; }
+    [SupplyParameterFromQuery(Name = "type")] public string? QueryType { get; set; }
+    [SupplyParameterFromQuery(Name = "group")] public string[]? QueryGroups { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")] public string? QuerySort { get; set; }
+    [SupplyParameterFromQuery(Name = "archived")] public int? QueryArchived { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] public int? QueryPage { get; set; }
+
+    protected override void OnParametersSet()
     {
-        Store.Changed += OnStoreChanged;
+        var query = new Uri(Nav.Uri).Query;
+        if (query == _query) return;   // our own RememberView
+        _search = QuerySearch;
+        _type = Enum.TryParse<PieceType>(QueryType, out _) ? QueryType : "all";
+        _sort = QuerySort is "name" or "progress" or "time" ? QuerySort : "recent";
+        _groups = QueryGroups?.Distinct().ToList() ?? [];
+        _showArchived = QueryArchived == 1;
+        _page = QueryPage is > 1 and var p ? p : 1;
+        _query = query;
         Refresh();
+    }
+
+    // the query the address has for the current view ("" for the default one)
+    string? _query;
+
+    void RememberView()
+    {
+        var parts = new List<string>();
+        void Add(string key, string value) => parts.Add($"{key}={Uri.EscapeDataString(value)}");
+        if (!string.IsNullOrWhiteSpace(_search)) Add("q", _search);
+        if (_type is { } t && t != "all") Add("type", t);
+        foreach (var g in _groups) Add("group", g);
+        if (_sort != "recent") Add("sort", _sort);
+        if (_showArchived) Add("archived", "1");
+        if (_page > 1) Add("page", _page.ToString());
+        var query = parts.Count == 0 ? "" : "?" + string.Join("&", parts);
+        if (query == _query) return;
+        _query = query;
+        Nav.NavigateTo("library" + query, new NavigationOptions { ReplaceHistoryEntry = true });
     }
 
     void OnStoreChanged() { Refresh(); InvokeAsync(StateHasChanged); }
