@@ -1,0 +1,217 @@
+{
+  "Format": 6,
+  "AppVersion": "0.1.0\u002Ba79b5cc3e493e34890aca49bfe42f73bbec37ef4",
+  "Exported": "2026-11-29T12:00:00+13:00",
+  "Pieces": [
+    {
+      "Id": "aed066ecb10c4e77b47c87b367de8475",
+      "Name": "Spain",
+      "Type": "Exercise",
+      "Unit": "Bpm",
+      "Goal": 140,
+      "StartTempo": null,
+      "Sections": [
+        {
+          "Id": "ea2d9ae2",
+          "Name": "Intro",
+          "Bpm": 90,
+          "BeatsPerBar": 4,
+          "BeatUnit": 4,
+          "Subdivision": 1,
+          "Bars": 0,
+          "ScoreBars": [
+            [
+              0,
+              4,
+              4
+            ],
+            [
+              1,
+              3,
+              4
+            ]
+          ],
+          "FromScore": true,
+          "Length": 2,
+          "MixedMeter": true,
+          "Meter": "4/4 (mixed)",
+          "Division": "1/4"
+        }
+      ],
+      "PlayThrough": false,
+      "Loop": false,
+      "Notes": null,
+      "Link": null,
+      "ScoreFileId": null,
+      "ScoreFileName": null,
+      "ScoreTrack": 0,
+      "ScoreStave": "tab",
+      "Archived": false,
+      "Favourite": false,
+      "Sound": null,
+      "GroupId": "ed3ea0091fa14f5392321840342c2538",
+      "Created": "2026-11-29T22:15:56.9285047+13:00"
+    }
+  ],
+  "Logs": [
+    {
+      "Id": "0dfba6e88701417daffe043e419063ec",
+      "Date": "2026-11-29T00:00:00+13:00",
+      "PieceId": "aed066ecb10c4e77b47c87b367de8475",
+      "PieceName": "Spain",
+      "SectionId": null,
+      "Unit": "Bpm",
+      "ValueMin": 90,
+      "Value": 100,
+      "DurationSec": null,
+      "Notes": null,
+      "Effort": 2,
+      "Logged": null,
+      "Source": "manual",
+      "ValueText": "90\u2013100"
+    }
+  ],
+  "Presets": [
+    {
+      "Id": "e857ad81847446b2ace9c96fe47c707d",
+      "Name": "Odd",
+      "Sections": [
+        {
+          "Id": "fe909a08",
+          "Name": "Main",
+          "Bpm": 120,
+          "BeatsPerBar": 4,
+          "BeatUnit": 4,
+          "Subdivision": 1,
+          "Bars": 0,
+          "ScoreBars": null,
+          "FromScore": false,
+          "Length": 0,
+          "MixedMeter": false,
+          "Meter": "4/4",
+          "Division": "1/4"
+        }
+      ],
+      "PlayThrough": false,
+      "Loop": true,
+      "Sound": null,
+      "Created": "2026-11-29T22:15:56.9862157+13:00",
+      "Favourite": false
+    }
+  ],
+  "Settings": {
+    "Id": "app",
+    "DarkMode": false,
+    "Metronome": {
+      "CountIn": true,
+      "CountInBars": 1,
+      "Volume": 1,
+      "Sound": "",
+      "AccentFirst": true,
+      "Flash": true,
+      "TempoSlider": false,
+      "BeatDisplay": "Strip",
+      "BeatFill": "OnClick",
+      "NewBar": "Clear",
+      "BarPulse": true,
+      "BarPulseIntensity": "Medium",
+      "MarkFirstBeat": true,
+      "ShowSubdivisions": true,
+      "ThinSubdivisions": false,
+      "Training": {
+        "Enabled": false,
+        "Start": 80,
+        "End": 120,
+        "Mode": "OverTime",
+        "DurationMin": 5,
+        "EveryBars": 4,
+        "Increment": 2,
+        "Steps": null,
+        "StopAtEnd": false
+      },
+      "Interval": {
+        "Enabled": false,
+        "WorkMin": 5,
+        "RestMin": 1,
+        "Rounds": 2,
+        "VoiceCues": true
+      },
+      "Timer": {
+        "Enabled": true,
+        "WorkMin": 10,
+        "RestMin": 0,
+        "Rounds": 1,
+        "VoiceCues": true
+      }
+    },
+    "FreeSections": [
+      {
+        "Id": "3d22f163",
+        "Name": "Click",
+        "Bpm": 100,
+        "BeatsPerBar": 4,
+        "BeatUnit": 4,
+        "Subdivision": 1,
+        "Bars": 0,
+        "ScoreBars": null,
+        "FromScore": false,
+        "Length": 0,
+        "MixedMeter": false,
+        "Meter": "4/4",
+        "Division": "1/4"
+      }
+    ],
+    "FreePlayThrough": false,
+    "FreeSound": null,
+    "WeeklyGoalMin": 99,
+    "LibraryList": false,
+    "PlansList": false,
+    "MetronomeIntervalPresets": null,
+    "TimerIntervalPresets": null,
+    "AutoLogPlanSteps": false,
+    "AutoStartPlanSteps": false,
+    "AutoStartPlanStepsOnSkip": false,
+    "CompressBackups": false,
+    "Colours": null,
+    "Analytics": true
+  },
+  "Plans": [
+    {
+      "Id": "76b1b124233c4d3caa748e695fe1b733",
+      "Name": "My routine",
+      "Steps": [
+        {
+          "Id": "fdd60103",
+          "Kind": "Piece",
+          "PieceId": "aed066ecb10c4e77b47c87b367de8475",
+          "SectionId": null,
+          "Mode": "Metronome",
+          "Minutes": 10,
+          "Rounds": 1,
+          "RestMin": 0,
+          "StartTempo": null,
+          "Trainer": true,
+          "TrainerStart": 80,
+          "TrainerEnd": 120,
+          "TrainerMode": "OverTime",
+          "TrainerSteps": null,
+          "TrainerEveryBars": 4,
+          "WorkMinutes": 10,
+          "TotalMinutes": 10,
+          "IntervalText": "10 min"
+        }
+      ],
+      "Created": "2026-11-29T22:15:56.9875752+13:00",
+      "LastRun": null,
+      "Favourite": false,
+      "TotalMinutes": 10
+    }
+  ],
+  "Groups": [
+    {
+      "Id": "ed3ea0091fa14f5392321840342c2538",
+      "Name": "Chick Corea",
+      "Colour": "teal"
+    }
+  ]
+}

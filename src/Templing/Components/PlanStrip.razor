@@ -1,5 +1,5 @@
 @* A plan's steps as one strip of blocks, each as wide as the step is long (rounds and their rests are one block):
-   accent for metronome steps, a lighter accent for timer steps, the rest colour for rests, warning for a step whose piece is gone.
+   accent for metronome steps, a lighter accent for timer steps, stripes of both for free practice, the rest colour for rests, warning for a step whose piece is gone.
    While the plan runs, finished steps fade and the current one is outlined. Drawn from its parameters only. *@
 @inject DataStore Store
 @inject PlanRunner Runner
@@ -23,7 +23,7 @@
     static string Weight(PlanStep s) => Math.Max(s.TotalMinutes, 0.25).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     string Kind(PlanStep s) => PlanStepSummary.IsMissing(s, Store) ? "missing"
-        : s.Kind == PlanStepKind.Rest ? "rest" : s.Mode == StepMode.Timer ? "timer" : "metro";
+        : s.Kind == PlanStepKind.Rest ? "rest" : s.Kind == PlanStepKind.Free ? "free" : s.Mode == StepMode.Timer ? "timer" : "metro";
 
     string Tip(PlanStep s) => $"{(s.Kind == PlanStepKind.Piece && s.PieceId == null ? "No piece" : Runner.Describe(s))} · {Stats.DurationMin(s.TotalMinutes)}";
 

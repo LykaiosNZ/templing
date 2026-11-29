@@ -17,6 +17,7 @@
                 <MudText Typo="Typo.subtitle2">Steps (@_m.Steps.Count) · @Stats.Duration((int)(_m.TotalMinutes * 60)) total</MudText>
                 <div class="d-flex gap-2">
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece">Add practice step</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@PlanStepSummary.FreeIcon" OnClick="AddFree">Add free practice</MudButton>
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.SelfImprovement" OnClick="AddRest">Add rest</MudButton>
                 </div>
             </div>
@@ -64,6 +65,10 @@
                                 @if (s.Kind == PlanStepKind.Rest)
                                 {
                                     <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 120) / 60" Label="Length" MinSeconds="15" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+                                }
+                                else if (s.Kind == PlanStepKind.Free)
+                                {
+                                    <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="Length" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
                                 }
                                 else
                                 {
@@ -253,6 +258,14 @@
         if (Store.GetPiece(id) is not { } piece) return;
         s.PieceId = piece.Id;
         s.SectionId = piece.Sections.Any(x => x.Id == section) ? section : null;
+    }
+
+    /// <summary>Free practice: anything, on the Metronome or Timer, as you like it; the piece is chosen when it's logged.</summary>
+    void AddFree()
+    {
+        var step = new PlanStep { Kind = PlanStepKind.Free, Minutes = 10 };
+        _m.Steps.Add(step);
+        OpenOnly(step);
     }
 
     void AddRest()
