@@ -446,7 +446,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
     .source-cols > .pr-tempo, .source-list .piece-list-head { display: none; }
     .source-list .piece-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
 }
-/* on phones: the whole screen, and each row of chips scrolls sideways rather than wrapping */
+/* on phones: the whole screen, and the chips scroll sideways rather than wrapping */
 @media (max-width: 600px) {
     .mud-dialog.source-picker { margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; }
     .source-filters { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
@@ -859,8 +859,8 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 }
 
 /* library polish */
-.toolbar .mud-chip.mud-chip-selected { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); border-color: var(--mud-palette-primary); }
-.toolbar .mud-chip.mud-chip-selected .mud-icon-root { color: inherit; }
+.toolbar .mud-chip.mud-chip-selected, .source-filters .mud-chip.mud-chip-selected { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); border-color: var(--mud-palette-primary); }
+.toolbar .mud-chip.mud-chip-selected .mud-icon-root, .source-filters .mud-chip.mud-chip-selected .mud-icon-root { color: inherit; }
 .toolbar-end { display: flex; align-items: center; gap: 12px; }
 .not-started { font-size: 1rem; font-weight: 600; color: var(--ink-2); }
 .piece-card-actions { gap: 0; }
