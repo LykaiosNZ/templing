@@ -184,35 +184,48 @@ public class PlanRunnerTests
 
     // ---- free practice ----
 
-    /// <summary>A run on a plan whose second step is 10 minutes of free practice, with that step loaded.</summary>
+    /// <summary>A run on a plan whose second step is free practice (2 × 5 min, 1 min rest), with that step loaded.</summary>
     static async Task<(PlanRunner runner, MetronomeService metro, DataStore store, FakeJs js, FakeNav nav)> InitFree()
     {
         var plan = new PracticePlan
         {
             Id = "f", Name = "Free",
-            Steps = [new PlanStep { Id = "s1", PieceId = "a", Minutes = 5 }, new PlanStep { Id = "free", Kind = PlanStepKind.Free, Minutes = 10 }],
+            Steps =
+            [
+                new PlanStep { Id = "s1", PieceId = "a", Minutes = 5, Trainer = true },
+                new PlanStep { Id = "free", Kind = PlanStepKind.Free, Minutes = 5, Rounds = 2, RestMin = 1 },
+            ],
         };
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", plan); });
         var metro = new MetronomeService(js, store);
         await metro.InitAsync();
         var nav = new FakeNav();
         var runner = new PlanRunner(metro, store, nav);
-        await runner.StartAsync(store.GetPlan("f")!, 1);
+        await runner.StartAsync(store.GetPlan("f")!);
+        await runner.GoToAsync(1); // from a piece step with a trainer: the free step must let go of it
         return (runner, metro, store, js, nav);
     }
 
     static void Playing(MetronomeService metro, double active) => metro.OnEngineEvent($$"""{"running":true,"phase":"work","active":{{active}}}""");
     static void Stopped(MetronomeService metro, double active) => metro.OnEngineEvent($$"""{"running":false,"phase":"stopped","event":"stopped","active":{{active}}}""");
+    static void Finished(MetronomeService metro, string reason, double active) =>
+        metro.OnEngineEvent($$"""{"running":false,"phase":"stopped","event":"finished","reason":"{{reason}}","active":{{active}}}""");
 
     [Fact]
-    public async Task A_free_step_pins_nothing_and_counts_time_across_pieces()
+    public async Task A_free_step_pins_its_intervals_and_nothing_else()
     {
         var (runner, metro, _, _, nav) = await InitFree();
         Assert.Equal("Free practice", runner.Describe(runner.Current));
-        Assert.False(metro.StepPinned);
+        Assert.True(metro.StepPinned);
+        Assert.Equal((true, 300.0, 60.0, 2), metro.EffectiveIntervals);
         Assert.False(metro.TrainingPinned);
-        Assert.Equal("http://localhost/metronome", nav.Uri);
+        Assert.Equal("http://localhost/metronome/piece/a", nav.Uri); // already on a practice page: stays
+    }
 
+    [Fact]
+    public async Task A_free_step_counts_time_across_pieces()
+    {
+        var (runner, metro, _, _, _) = await InitFree();
         Playing(metro, 60);
         Assert.Equal(StepState.Running, runner.State);
         Stopped(metro, 120);
@@ -220,41 +233,28 @@ public class PlanRunnerTests
 
         await metro.LoadPieceAsync(PieceB); // another piece: a new metronome session, but the same step
         Assert.Equal(0, metro.SessionActiveSec);
+        Assert.True(metro.StepPinned);
         Playing(metro, 30);
 
         Assert.Equal(150, runner.FreeElapsedSec);
-        Assert.Equal(450, runner.FreeLeftSec);
     }
 
     [Fact]
-    public async Task A_free_step_finishes_at_its_length()
+    public async Task A_free_step_finishes_when_its_intervals_do()
     {
         var (runner, metro, _, _, _) = await InitFree();
         PlanStep? finished = null;
         runner.StepFinished += s => { finished = s; return Task.CompletedTask; };
 
-        Playing(metro, 300);
-        Stopped(metro, 300);
-        Playing(metro, 200);
+        Playing(metro, 100);
+        Finished(metro, "training", 100); // the user's own trainer reached its target: not the step's end
         Assert.Null(finished);
-        Playing(metro, 300); // 10 minutes in
 
+        Playing(metro, 600);
+        Finished(metro, "interval", 600);
         Assert.Equal("free", finished?.Id);
         Assert.Equal(StepState.Finished, runner.State);
-    }
-
-    [Fact]
-    public async Task The_user_s_own_intervals_ending_don_t_finish_a_free_step()
-    {
-        var (runner, metro, _, _, _) = await InitFree();
-        var finished = false;
-        runner.StepFinished += _ => { finished = true; return Task.CompletedTask; };
-
-        Playing(metro, 60);
-        metro.OnEngineEvent("""{"running":false,"phase":"stopped","event":"finished","reason":"interval","active":60}""");
-
-        Assert.False(finished);
-        Assert.Equal(60, runner.FreeUnloggedSec);
+        Assert.Equal(700, runner.FreeUnloggedSec);
     }
 
     [Fact]
@@ -274,16 +274,16 @@ public class PlanRunnerTests
     [Fact]
     public async Task A_free_step_s_time_survives_a_refresh_but_not_a_new_step()
     {
-        var (runner, metro, store, js, _) = await InitFree();
+        var (_, metro, store, js, _) = await InitFree();
         Playing(metro, 90);
         Stopped(metro, 90);
-
 
         var metro2 = new MetronomeService(js, store);
         await metro2.InitAsync();
         var restored = new PlanRunner(metro2, store, new FakeNav());
         await restored.RestoreAsync();
         Assert.Equal(90, restored.FreeElapsedSec);
+        Assert.True(metro2.StepPinned);
 
         await restored.GoToAsync(0);
         await restored.GoToAsync(1);

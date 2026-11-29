@@ -16,7 +16,7 @@
                 <span class="plan-name">@plan.Name <span class="plan-left">· step @(Runner.Index + 1) of @plan.Steps.Count · about @Stats.Duration((int)(Runner.MinutesLeft * 60)) left</span></span>
                 <span class="plan-step">
                     <strong>@Runner.Describe(step)</strong>
-                    <span class="muted plan-step-meta"> · @step.IntervalText@(step.Kind == PlanStepKind.Free && Runner.FreeElapsedSec >= 1 ? $" · {Stats.Clock(Math.Ceiling(Runner.FreeLeftSec))} left" : "")@(step.Kind == PlanStepKind.Piece ? $" · {(step.Mode == StepMode.Timer ? "timer" : "metronome")}" : "")@(step.TempoText(Store.GetPiece(step.PieceId)?.Unit ?? TempoUnit.Bpm) is { Length: > 0 } tt ? $" · {tt}" : "")</span>
+                    <span class="muted plan-step-meta"> · @step.IntervalText@(step.Kind == PlanStepKind.Piece ? $" · {(step.Mode == StepMode.Timer ? "timer" : "metronome")}" : "")@(step.TempoText(Store.GetPiece(step.PieceId)?.Unit ?? TempoUnit.Bpm) is { Length: > 0 } tt ? $" · {tt}" : "")</span>
                 </span>
                 <span class="plan-next muted">@(Runner.NextStep is { } next ? $"Next: {Runner.Describe(next)} · {next.IntervalText}" : "Last step")</span>
             </div>
