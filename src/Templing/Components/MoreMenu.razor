@@ -1,0 +1,25 @@
+@* An icon-button menu with a tooltip naming it ("More"). The tooltip is off while the menu is open, so it doesn't sit
+   over the menu's first item. Its items are the child content; the menu closes once an item's handler returns, so an
+   item that opens a dialog starts it after (AfterMenu, see DESIGN.md). *@
+
+<MudTooltip Text="@Tooltip" Placement="Placement" Disabled="_open">
+    <MudMenu Icon="@Icon" Size="Size" Variant="Variant" Dense="Dense" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+             AriaLabel="@(AriaLabel ?? Tooltip)" OpenChanged="OpenChanged">
+        @ChildContent
+    </MudMenu>
+</MudTooltip>
+
+@code {
+    [Parameter] public string Tooltip { get; set; } = "More";
+    /// <summary>The button's accessible name, which can say more than the tooltip ("More for Spain"). The tooltip if not set.</summary>
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public string Icon { get; set; } = Icons.Material.Rounded.MoreVert;
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+    [Parameter] public Variant Variant { get; set; } = Variant.Text;
+    [Parameter] public bool Dense { get; set; }
+    [Parameter] public Placement Placement { get; set; } = Placement.Bottom;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    bool _open;
+    void OpenChanged(bool open) => _open = open;
+}

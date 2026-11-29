@@ -36,15 +36,8 @@ else
             <MudTooltip Text="Practise with timer (no click)">
                 <MudIconButton Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.HourglassBottom" Href="@($"timer/piece/{_piece.Id}")" aria-label="Practise with the timer" />
             </MudTooltip>
-            <MudTooltip Text="More">
-                <MudMenu Icon="@Icons.Material.Rounded.MoreHoriz" Variant="Variant.Outlined" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="More actions">
-                    <MudMenuItem Icon="@Icons.Material.Rounded.AddTask" OnClick="() => AfterMenu(AddLog)">Log practice…</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(Edit)">Edit…</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.DriveFileRenameOutline" OnClick="() => AfterMenu(Rename)">Rename…</MudMenuItem>
-                    <MudMenuItem Icon="@(_piece.Archived ? Icons.Material.Rounded.Unarchive : Icons.Material.Rounded.Archive)" OnClick="ToggleArchive">@(_piece.Archived ? "Unarchive" : "Archive")</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(Delete)">Delete…</MudMenuItem>
-                </MudMenu>
-            </MudTooltip>
+            <PieceMenu Piece="_piece" SectionId="@_section" Icon="@Icons.Material.Rounded.MoreHoriz" Size="Size.Medium" Variant="Variant.Outlined" Dense="false"
+                       OnDeleted="@(() => Nav.NavigateTo("library"))" />
         </div>
     </div>
 
@@ -214,8 +207,6 @@ else
 @code {
     async Task ToggleFavourite() { _piece!.Favourite = !_piece.Favourite; await Store.SavePieceAsync(_piece); }
 
-    // MudMenu only closes once a menu item's handler finishes; start dialogs after it closes instead of awaiting them inside the click
-    void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
     [Parameter] public string Id { get; set; } = "";
     Piece? _piece;
     PieceStats _st = default!;
@@ -250,15 +241,6 @@ else
 
     void RangeChanged(int months) { _rangeMonths = months; Refresh(); }
 
-    async Task ToggleArchive()
-    {
-        if (_piece == null) return;
-        _piece.Archived = !_piece.Archived;
-        await Store.SavePieceAsync(_piece);
-        Snackbar.Add(_piece.Archived ? "Archived: hidden from the library unless \"Show archived\" is on" : "Unarchived", Severity.Info);
-    }
-
-
     /// <summary>A new goal, starting from the best tempo so far.</summary>
     async Task RaiseGoal()
     {
@@ -280,7 +262,6 @@ else
             return _weakest is { } w ? $"Avg of {_parts.Count} sections · weakest {w.Section.Name}" : $"Avg of {_parts.Count} sections";
         }
     }
-
 
     string Improvement
     {
@@ -313,40 +294,12 @@ else
             ? _parts.OrderBy(p => p.Progress ?? 0).First() : null;
     }
 
+    async Task Edit() { if (_piece != null) await PieceDialog.ShowAsync(Dialogs, _piece); }
+
     async Task AddLogFor(string sectionId)
     {
         if (_piece == null) return;
         await LogDialog.ShowAsync(Dialogs, new PracticeLog { PieceId = _piece.Id, PieceName = _piece.Name, Unit = _piece.Unit, SectionId = sectionId }, true);
-    }
-
-    async Task Edit() { if (_piece != null) await PieceDialog.ShowAsync(Dialogs, _piece); }
-
-    async Task Rename()
-    {
-        if (_piece == null) return;
-        var name = await PromptDialog.ShowAsync(Dialogs, "Rename piece", "Name", _piece.Name, "Rename");
-        if (name == null || name == _piece.Name) return;
-        _piece.Name = name;
-        await Store.SavePieceAsync(_piece);
-        Snackbar.Add($"Renamed to “{name}”", Severity.Success);
-    }
-
-    async Task AddLog()
-    {
-        if (_piece == null) return;
-        await LogDialog.ShowAsync(Dialogs, new PracticeLog { PieceId = _piece.Id, PieceName = _piece.Name, Unit = _piece.Unit, SectionId = _section }, true);
-    }
-
-    async Task Delete()
-    {
-        if (_piece == null) return;
-        var count = Store.LogsFor(_piece.Id).Count;
-        var logs = count switch { 0 => null, 1 => "Its log entry is deleted too.", _ => $"Its {count} log entries are deleted too." };
-        if (!await ConfirmDialog.DeleteAsync(Dialogs, "piece", _piece.Name, logs)) return;
-        var name = _piece.Name;
-        await Store.DeletePieceAsync(_piece, deleteLogs: true);
-        Snackbar.Add($"Deleted “{name}”", Severity.Info);
-        Nav.NavigateTo("library");
     }
 
     public void Dispose() => Store.Changed -= OnChanged;

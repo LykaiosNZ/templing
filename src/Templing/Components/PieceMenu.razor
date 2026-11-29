@@ -1,0 +1,61 @@
+@* A piece's ⋮ menu: Log practice…, Edit…, Rename…, Archive / Unarchive, Delete…. The same on Library cards and rows and
+   the piece page, which just place it and size it. *@
+@inject DataStore Store
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<MoreMenu AriaLabel="@($"More for {Piece.Name}")" Icon="@Icon" Size="Size" Variant="Variant" Dense="Dense">
+    <MudMenuItem Icon="@Icons.Material.Rounded.AddTask" OnClick="() => AfterMenu(Log)">Log practice…</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(Edit)">Edit…</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.DriveFileRenameOutline" OnClick="() => AfterMenu(Rename)">Rename…</MudMenuItem>
+    <MudMenuItem Icon="@(Piece.Archived ? Icons.Material.Rounded.Unarchive : Icons.Material.Rounded.Archive)" OnClick="ToggleArchive">@(Piece.Archived ? "Unarchive" : "Archive")</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(Delete)">Delete…</MudMenuItem>
+</MoreMenu>
+
+@code {
+    [Parameter, EditorRequired] public Piece Piece { get; set; } = default!;
+    /// <summary>The section Log practice starts on (the piece page's current one), if any.</summary>
+    [Parameter] public string? SectionId { get; set; }
+    /// <summary>After the piece is deleted (the piece page leaves for the Library).</summary>
+    [Parameter] public EventCallback OnDeleted { get; set; }
+    [Parameter] public string Icon { get; set; } = Icons.Material.Rounded.MoreVert;
+    [Parameter] public Size Size { get; set; } = Size.Small;
+    [Parameter] public Variant Variant { get; set; } = Variant.Text;
+    [Parameter] public bool Dense { get; set; } = true;
+
+    // MudMenu only closes once a menu item's handler finishes; start dialogs after it closes instead of awaiting them inside the click
+    void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
+
+    async Task Log() =>
+        await LogDialog.ShowAsync(Dialogs, new PracticeLog { PieceId = Piece.Id, PieceName = Piece.Name, Unit = Piece.Unit, SectionId = SectionId }, true);
+
+    async Task Edit() => await PieceDialog.ShowAsync(Dialogs, Piece);
+
+    async Task Rename()
+    {
+        var name = await PromptDialog.ShowAsync(Dialogs, "Rename piece", "Name", Piece.Name, "Rename");
+        if (name == null || name == Piece.Name) return;
+        Piece.Name = name;
+        await Store.SavePieceAsync(Piece);
+        Snackbar.Add($"Renamed to “{name}”", Severity.Success);
+    }
+
+    async Task ToggleArchive()
+    {
+        Piece.Archived = !Piece.Archived;
+        await Store.SavePieceAsync(Piece);
+        Snackbar.Add(Piece.Archived ? "Archived: hidden from the library unless \"Show archived\" is on" : "Unarchived", Severity.Info);
+    }
+
+    // its log goes with it
+    async Task Delete()
+    {
+        var piece = Piece;
+        var count = Store.LogsFor(piece.Id).Count;
+        var logs = count switch { 0 => null, 1 => "Its log entry is deleted too.", _ => $"Its {count} log entries are deleted too." };
+        if (!await ConfirmDialog.DeleteAsync(Dialogs, "piece", piece.Name, logs)) return;
+        await Store.DeletePieceAsync(piece, deleteLogs: true);
+        Snackbar.Add($"Deleted “{piece.Name}”", Severity.Info);
+        await OnDeleted.InvokeAsync();
+    }
+}

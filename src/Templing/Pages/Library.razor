@@ -3,7 +3,6 @@
 @inject DataStore Store
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
-@inject ISnackbar Snackbar
 
 <PageTitle>Library · Templing</PageTitle>
 
@@ -11,11 +10,9 @@
     <h1 class="page-title" tabindex="-1">Library</h1>
     <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" OverrideStyles="true" Class="split-button" aria-label="Add to library">
         <MudButton StartIcon="@Icons.Material.Rounded.Add" OnClick="Add">Add piece</MudButton>
-        <MudTooltip Text="More ways to add">
-            <MudMenu Icon="@Icons.Material.Rounded.ArrowDropDown" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="More ways to add">
-                <MudMenuItem Icon="@Icons.Material.Rounded.QueueMusic" OnClick="() => AfterMenu(ImportScore)">@(ScoreImportDialog.Title)…</MudMenuItem>
-            </MudMenu>
-        </MudTooltip>
+        <MoreMenu Tooltip="More ways to add" Icon="@Icons.Material.Rounded.ArrowDropDown">
+            <MudMenuItem Icon="@Icons.Material.Rounded.QueueMusic" OnClick="() => AfterMenu(ImportScore)">@(ScoreImportDialog.Title)…</MudMenuItem>
+        </MoreMenu>
     </MudButtonGroup>
 </div>
 
@@ -220,15 +217,7 @@ else
         @<text>
             <FavouriteToggle On="piece.Favourite" Name="@piece.Name" OnToggle="() => ToggleFavourite(piece)" />
             @* the rest in a menu, so a list row keeps room for its columns *@
-            <MudTooltip Text="More">
-                <MudMenu Icon="@Icons.Material.Rounded.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@($"More for {piece.Name}")">
-                    <MudMenuItem Icon="@Icons.Material.Rounded.AddTask" OnClick="() => AfterMenu(() => Log(piece))">Log practice…</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(() => Edit(piece))">Edit…</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.DriveFileRenameOutline" OnClick="() => AfterMenu(() => Rename(piece))">Rename…</MudMenuItem>
-                    <MudMenuItem Icon="@(piece.Archived ? Icons.Material.Rounded.Unarchive : Icons.Material.Rounded.Archive)" OnClick="() => ToggleArchive(piece)">@(piece.Archived ? "Unarchive" : "Archive")</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(() => Delete(piece))">Delete…</MudMenuItem>
-                </MudMenu>
-            </MudTooltip>
+            <PieceMenu Piece="piece" />
         </text>;
 
     async Task ToggleFavourite(Piece p) { p.Favourite = !p.Favourite; await Store.SavePieceAsync(p); }
@@ -339,35 +328,6 @@ else
         if (piece != null) Nav.NavigateTo($"library/{piece.Id}");
     }
 
-    async Task Edit(Piece piece) => await PieceDialog.ShowAsync(Dialogs, piece);
-
-    async Task Rename(Piece piece)
-    {
-        var name = await PromptDialog.ShowAsync(Dialogs, "Rename piece", "Name", piece.Name, "Rename");
-        if (name == null || name == piece.Name) return;
-        piece.Name = name;
-        await Store.SavePieceAsync(piece);
-        Snackbar.Add($"Renamed to “{name}”", Severity.Success);
-    }
-
-    async Task ToggleArchive(Piece piece)
-    {
-        piece.Archived = !piece.Archived;
-        await Store.SavePieceAsync(piece);
-        // an archived piece leaves the list unless archived ones are shown: say where it went
-        if (piece.Archived && !_showArchived) Snackbar.Add($"Archived “{piece.Name}”", Severity.Info);
-    }
-
-    // as the piece page's Delete…: its log goes with it
-    async Task Delete(Piece piece)
-    {
-        var count = Store.LogsFor(piece.Id).Count;
-        var logs = count switch { 0 => null, 1 => "Its log entry is deleted too.", _ => $"Its {count} log entries are deleted too." };
-        if (!await ConfirmDialog.DeleteAsync(Dialogs, "piece", piece.Name, logs)) return;
-        await Store.DeletePieceAsync(piece, deleteLogs: true);
-        Snackbar.Add($"Deleted “{piece.Name}”", Severity.Info);
-    }
-
     async Task ImportScore()
     {
         var r = await ScoreImportDialog.ShowAsync(Dialogs, forExisting: false);
@@ -381,9 +341,6 @@ else
         await Store.SavePieceAsync(piece);
         Nav.NavigateTo($"library/{piece.Id}");
     }
-
-    async Task Log(Piece piece) =>
-        await LogDialog.ShowAsync(Dialogs, new PracticeLog { PieceId = piece.Id, PieceName = piece.Name, Unit = piece.Unit }, true);
 
     public void Dispose() => Store.Changed -= OnStoreChanged;
 }
