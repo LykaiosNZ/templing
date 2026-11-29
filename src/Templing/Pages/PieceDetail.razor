@@ -28,13 +28,19 @@ else
                 <a href="@_piece.Link" target="_blank" rel="noopener" class="small">@_piece.Link</a>
             }
         </div>
+        @* practise as icons, the rest in the menu, as on the Library's cards and rows *@
         <div class="d-flex gap-2 flex-wrap">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Mdi.Metronome" Href="@($"metronome/piece/{_piece.Id}")">Metronome</MudButton>
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.HourglassBottom" Href="@($"timer/piece/{_piece.Id}")">Timer</MudButton>
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="AddLog">Log</MudButton>
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Edit" OnClick="Edit">Edit</MudButton>
+            <MudTooltip Text="Practise with metronome">
+                <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Mdi.Metronome" Href="@($"metronome/piece/{_piece.Id}")" aria-label="Practise with the metronome" />
+            </MudTooltip>
+            <MudTooltip Text="Practise with timer (no click)">
+                <MudIconButton Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.HourglassBottom" Href="@($"timer/piece/{_piece.Id}")" aria-label="Practise with the timer" />
+            </MudTooltip>
             <MudTooltip Text="More">
                 <MudMenu Icon="@Icons.Material.Rounded.MoreHoriz" Variant="Variant.Outlined" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="More actions">
+                    <MudMenuItem Icon="@Icons.Material.Rounded.AddTask" OnClick="() => AfterMenu(AddLog)">Log practice…</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(Edit)">Edit…</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.DriveFileRenameOutline" OnClick="() => AfterMenu(Rename)">Rename…</MudMenuItem>
                     <MudMenuItem Icon="@(_piece.Archived ? Icons.Material.Rounded.Unarchive : Icons.Material.Rounded.Archive)" OnClick="ToggleArchive">@(_piece.Archived ? "Unarchive" : "Archive")</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(Delete)">Delete…</MudMenuItem>
                 </MudMenu>
@@ -314,6 +320,16 @@ else
     }
 
     async Task Edit() { if (_piece != null) await PieceDialog.ShowAsync(Dialogs, _piece); }
+
+    async Task Rename()
+    {
+        if (_piece == null) return;
+        var name = await PromptDialog.ShowAsync(Dialogs, "Rename piece", "Name", _piece.Name, "Rename");
+        if (name == null || name == _piece.Name) return;
+        _piece.Name = name;
+        await Store.SavePieceAsync(_piece);
+        Snackbar.Add($"Renamed to “{name}”", Severity.Success);
+    }
 
     async Task AddLog()
     {
