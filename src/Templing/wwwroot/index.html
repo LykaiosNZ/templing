@@ -51,6 +51,7 @@
             t.setAttribute('data-website-id', 'a2236001-0146-4dd6-8898-cee6ad6a1baa');
             t.setAttribute('data-domains', 'lykaiosnz.github.io');
             t.setAttribute('data-exclude-hash', 'true');   // never a fragment (a pairing link's secret) in a URL or referrer
+            t.setAttribute('data-exclude-search', 'true'); // nor a query (the Library's search and filters); templingUmami drops it too
             t.setAttribute('data-before-send', 'templingUmami');
             document.head.appendChild(t);
         }
