@@ -583,15 +583,16 @@ function finish(t, reason) {
 }
 
 // ------------------------------------------------------------------ visuals + .NET events
-let lastEmit = 0;
+let lastEmit = 0, lastSecond = null;
 function drawLoop() {
     if (!ctx) return;
     const now = ctx.currentTime;
     let changed = false;
     while (queue.length && queue[0].time <= now) if (consume(queue.shift(), true)) changed = true;
     frameDisplays(displayState());
-    const ms = performance.now();
-    if (changed || ms - lastEmit > 500) { emit('state'); lastEmit = ms; }
+    const ms = performance.now(), sec = shownSecond();
+    // as the clock the pages show turns over, so it counts in even seconds (every 500 ms alone made the gaps uneven)
+    if (changed || sec !== lastSecond || ms - lastEmit > 500) { emit('state'); lastEmit = ms; lastSecond = sec; }
     if (st && ((st.running && !st.paused) || queue.length)) raf = requestAnimationFrame(drawLoop);
 }
 
@@ -683,6 +684,15 @@ function snapshot() {
         trainingNext,
         finished: st.finished || null,
     };
+}
+
+// The whole second the pages show: time left rounded up, or time worked rounded down when counting up
+function shownSecond() {
+    if (!st || !st.running) return null;
+    const now = clock();
+    if (st.phase === 'rest') return Math.ceil(st.restEnd - Math.max(now, st.restStart ?? now));
+    if (st.phase !== 'work' || st.workStart == null) return null;
+    return st.phaseEnd !== Infinity ? Math.ceil(st.phaseEnd - Math.max(now, st.workStart)) : Math.floor(Math.max(0, now - st.workStart));
 }
 
 function emit(type, reason) {

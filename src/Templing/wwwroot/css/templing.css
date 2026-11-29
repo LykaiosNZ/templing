@@ -691,14 +691,14 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 }
 .timer-stage.phase-work { --phase: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .timer-stage.phase-rest { --phase: var(--series); border-color: var(--series); }
-.timer-stage.phase-done { --phase: var(--good); }
+.timer-stage.phase-done { --phase: var(--accent); } /* the end pulse: no "finished" colour, as on the Metronome */
 .timer-ring { position: relative; width: min(340px, 78vw); aspect-ratio: 1; }
 .timer-ring svg { width: 100%; height: 100%; }
 .timer-ring .countdown { --cd-on: var(--phase); position: absolute; inset: 0; }
 .timer-ring .countdown svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cd-sonar { fill: none; stroke: var(--cd-on); }
 .timer-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.timer-phase { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; color: var(--phase); }
+.timer-phase { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; color: var(--phase); min-height: 1.5em; }
 .timer-clock { font-family: var(--mono); font-size: clamp(3.2rem, 11vw, 5.4rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
 .timer-sub { color: var(--ink-2); font-size: .9rem; }
 
