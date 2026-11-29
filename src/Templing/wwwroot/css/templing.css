@@ -255,8 +255,11 @@ kbd {
 .fav-open { outline: none; }
 .fav-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
 .fav-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
-.fav-card .fav-toggle, .fav-card .fav-actions > * { position: relative; z-index: 1; }
-.fav-actions { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 4px; }
+.fav-card .fav-actions > * { position: relative; z-index: 1; }
+/* the buttons under a dashed line across the card, the star at their end, as on a Library card (piece-card-actions) */
+.fav-actions { display: flex; align-items: center; gap: 4px; margin: auto -14px -10px; padding: 4px 10px 6px; border-top: 1px dashed var(--ring); }
+.fav-card.in-group .fav-actions { border-top-color: color-mix(in srgb, var(--group) 40%, var(--ring)); }
+.fav-star { margin-left: auto; }
 .fav-running { color: var(--accent); font-weight: 600; }
 .fav-toggle.on.mud-icon-button { color: var(--accent); }
 
