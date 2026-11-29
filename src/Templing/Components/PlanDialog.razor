@@ -70,7 +70,7 @@
                                 }
                                 else if (s.Kind == PlanStepKind.Free)
                                 {
-                                    <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="Length" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+                                    @Intervals(s)
                                 }
                                 else
                                 {
@@ -87,12 +87,7 @@
                                         <MudToggleItem Value="StepMode.Metronome" aria-label="Metronome"><MudTooltip Text="Metronome"><MudIcon Icon="@Mdi.Metronome" Size="Size.Small" /></MudTooltip></MudToggleItem>
                                         <MudToggleItem Value="StepMode.Timer" aria-label="Timer"><MudTooltip Text="Timer"><MudIcon Icon="@Icons.Material.Rounded.HourglassBottom" Size="Size.Small" /></MudTooltip></MudToggleItem>
                                     </MudToggleGroup>
-                                    <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
-                                    <MudNumericField T="int" @bind-Value="s.Rounds" Label="Rounds" Min="1" Max="20" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
-                                    @if (s.Rounds > 1)
-                                    {
-                                        <DurationInput Seconds="s.RestMin * 60" SecondsChanged="v => s.RestMin = (v ?? 0) / 60" Label="Rest" MaxSeconds="1800" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
-                                    }
+                                    @Intervals(s)
                                     @if (s.Mode == StepMode.Metronome)
                                     {
                                         var unit = piece?.Unit ?? TempoUnit.Bpm;
@@ -262,10 +257,22 @@
         s.SectionId = piece.Sections.Any(x => x.Id == section) ? section : null;
     }
 
-    /// <summary>Free practice: anything, on the Metronome or Timer, as you like it; the piece is chosen when it's logged.</summary>
+    /// <summary>A practice or free practice step's intervals: work, rounds and the rest between them.</summary>
+    RenderFragment Intervals(PlanStep s) => __builder =>
+    {
+        <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+        <MudNumericField T="int" @bind-Value="s.Rounds" Label="Rounds" Min="1" Max="20" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
+        @if (s.Rounds > 1)
+        {
+            <DurationInput Seconds="s.RestMin * 60" SecondsChanged="v => s.RestMin = (v ?? 0) / 60" Label="Rest" MaxSeconds="1800" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+        }
+    };
+
+    /// <summary>Free practice: anything, on the Metronome or Timer, with the step's intervals; the piece is chosen when it's logged.</summary>
     void AddFree()
     {
-        var step = new PlanStep { Kind = PlanStepKind.Free, Minutes = 10 };
+        var last = _m.Steps.LastOrDefault(s => s.Kind != PlanStepKind.Rest);
+        var step = new PlanStep { Kind = PlanStepKind.Free, Minutes = last?.Minutes ?? 10, Rounds = last?.Rounds ?? 1, RestMin = last?.RestMin ?? 0 };
         _m.Steps.Add(step);
         OpenOnly(step);
     }

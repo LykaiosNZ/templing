@@ -13,9 +13,9 @@ public record PlanSummary(string Name, int Steps, int Done, int Logs, int Logged
 /// Walks through a practice plan one step at a time. Each step loads its piece into the metronome
 /// (or the click-free timer) with the step's intervals pinned; rest steps run a rest countdown.
 /// When a step finishes, <see cref="StepFinished"/> fires so the UI can log it (ask or auto) and move on.
-/// A free practice step pins nothing: the user plays anything on the Metronome or Timer, and the runner counts the
-/// practice time itself (across pieces, since loading another piece starts a new metronome session), ending the step
-/// once it reaches the step's length. Its time is logged at the end, the piece chosen then.
+/// A free practice step pins only its intervals: the user plays anything on the Metronome or Timer, and the step ends
+/// when its intervals do, like a piece step. The runner counts its practice time itself (across pieces, since loading
+/// another piece starts a new metronome session), and it's logged at the end, the piece chosen then.
 /// The run (plan, step, progress) is saved in the "session" store so a page refresh resumes it.
 /// A running plan can be edited (<see cref="ApplyEditAsync"/>): the changes are saved to the plan, or kept for this run only.
 /// </summary>
@@ -61,11 +61,7 @@ public class PlanRunner
     public double FreeElapsedSec => FreeBankedSec + (_metro.IsRunning ? _metro.State.active : 0);
     /// <summary>A free practice step's practice time not logged yet (seconds).</summary>
     public double FreeUnloggedSec => Math.Max(0, FreeElapsedSec - FreeLoggedSec);
-    /// <summary>What's left of a free practice step (seconds).</summary>
-    public double FreeLeftSec => Current is { Kind: PlanStepKind.Free } s ? Math.Max(0, s.Minutes * 60 - FreeElapsedSec) : 0;
     private double FreeBankedSec, FreeLoggedSec;
-    /// <summary>A free step reached its length and is being stopped: the engine's last events don't restart it.</summary>
-    private bool _freeEnding;
 
     /// <summary>Planned minutes left: the current step and every later step not yet done.</summary>
     public double MinutesLeft => Plan == null ? 0
@@ -279,13 +275,13 @@ public class PlanRunner
         if (navigate && _metro.IsRunning) await _metro.StopAsync();
         State = StepState.Ready;
         Summary = null;
-        _freeEnding = false;
         if (!keepFree) FreeBankedSec = FreeLoggedSec = 0;
         await SaveRunAsync();
         if (s.Kind == PlanStepKind.Free)
         {
-            // nothing pinned: the user's own settings, with whatever's loaded
+            // only the intervals are pinned: the rest is the user's own settings, with whatever's loaded
             await _metro.ClearStepIntervalsAsync();
+            await _metro.SetStepIntervalsAsync(s.Minutes, s.RestMin, s.Rounds);
             if (navigate && !OnPracticePage("metronome") && !OnPracticePage("timer")) _nav.NavigateTo(StepUrl(s));
             Changed?.Invoke();
             if (autoStartPiece) await StartStepAsync();
@@ -317,7 +313,7 @@ public class PlanRunner
     {
         var s = Current;
         if (s == null || State != StepState.Running) return;
-        if (s.Kind == PlanStepKind.Free) return; // the user's own intervals or trainer ended their run, not the step
+        if (s.Kind == PlanStepKind.Free && reason != "interval") return; // the user's own trainer or play-through ended their run, not the step
         if (s.Kind == PlanStepKind.Rest)
         {
             if (reason == "rest") await AdvanceAsync();
@@ -334,7 +330,7 @@ public class PlanRunner
     /// <summary>A run on a free step stopped: its practice time counts towards the step (a late event from the last step doesn't).</summary>
     private async void OnMetroBanked(double sec)
     {
-        if (Current is not { Kind: PlanStepKind.Free } || !(State == StepState.Running || _freeEnding)) return;
+        if (Current is not { Kind: PlanStepKind.Free } || State != StepState.Running) return;
         FreeBankedSec += sec;
         await SaveRunAsync();
     }
@@ -350,24 +346,8 @@ public class PlanRunner
         Changed?.Invoke();
     }
 
-    /// <summary>A free step reached its length: stop whatever's playing, then hand it over to be logged like any finished step.</summary>
-    private async Task FinishFreeAsync(PlanStep s)
-    {
-        _freeEnding = true;
-        State = StepState.Finished;
-        Changed?.Invoke();
-        if (_metro.IsRunning) await _metro.StopAsync();
-        if (StepFinished != null) await StepFinished.Invoke(s);
-    }
-
     private void OnMetroChanged()
     {
-        if (_freeEnding) return;
-        if (Active && State == StepState.Running && Current is { Kind: PlanStepKind.Free } free && FreeElapsedSec >= free.Minutes * 60)
-        {
-            _ = FinishFreeAsync(free);
-            return;
-        }
         // started with Space / the play button instead of the plan bar
         if (Active && State != StepState.Running && _metro.IsRunning)
         {
