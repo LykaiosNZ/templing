@@ -23,6 +23,15 @@ public sealed record SourceOption(SourceKind Kind, string Id, string Name)
     public static (string Kind, string Id) Split(string key) =>
         key.IndexOf(':') is var c and > 0 ? (key[..c], key[(c + 1)..]) : (key, "");
 
+    /// <summary>A pick's piece and section: "piece:abc/s1" (from the browse dialog) → ("abc", "s1"), "piece:abc" →
+    /// ("abc", null); anything else → (null, null).</summary>
+    public static (string? PieceId, string? SectionId) PieceOf(string key)
+    {
+        var (kind, id) = Split(key);
+        if (kind != "piece") return (null, null);
+        return id.IndexOf('/') is var slash and > 0 ? (id[..slash], id[(slash + 1)..]) : (id, null);
+    }
+
     /// <summary>The Library's search: a piece's name, or its group's.</summary>
     public static bool Matches(DataStore store, Piece p, string text) =>
         p.Name.Contains(text, StringComparison.OrdinalIgnoreCase)

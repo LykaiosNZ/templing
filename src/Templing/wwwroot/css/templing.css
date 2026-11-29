@@ -832,6 +832,9 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .ps-piece { flex: 2 1 200px; }
 .ps-part { flex: 1 1 140px; }
 .ps-mode { flex: none; }
+/* icon-only Metronome / Timer: square buttons as tall as the fields, the tooltip over the whole button */
+.ps-mode .mud-toggle-item { padding: 0; min-width: 0; }
+.ps-mode .mud-tooltip-root { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; }
 .ps-num-field { flex: 0 1 100px; max-width: 110px; }
 .ps-ramp { flex: 0 0 auto; }
 .er-actions { display: flex; margin-left: auto; }

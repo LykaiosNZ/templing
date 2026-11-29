@@ -29,8 +29,9 @@
     [Parameter] public bool Form { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Style { get; set; }
-    /// <summary>The first option: "Free metronome" / "Free practice".</summary>
-    [Parameter, EditorRequired] public string FreeLabel { get; set; } = "";
+    /// <summary>The first option: "Free metronome" / "Free practice". None (a plan step): there's no free option, and
+    /// the field is empty until a piece is picked.</summary>
+    [Parameter] public string? FreeLabel { get; set; }
     /// <summary>What's loaded: "free", "piece:<id>" or "preset:<id>".</summary>
     [Parameter, EditorRequired] public string Key { get; set; } = "free";
     /// <summary>Offer custom metronomes (the Metronome page).</summary>
@@ -70,10 +71,10 @@
 
     const int LibraryShown = 6, PresetsShown = 5, MatchesShown = 8;
 
-    SourceOption Free => new(SourceKind.Free, "", FreeLabel);
+    SourceOption? Free => FreeLabel is null ? null : new(SourceKind.Free, "", FreeLabel);
     static readonly SourceOption Browse = new(SourceKind.Browse, "", "Browse all…");
 
-    SourceOption Current
+    SourceOption? Current
     {
         get
         {
@@ -105,7 +106,7 @@
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            list.Add(Free);
+            if (Free is { } free) list.Add(free);
             var pieces = Store.PiecesByRecent();
             var presets = Presets ? Store.Presets.OrderBy(p => p.Name).ToList() : [];
             Section("Favourites", pieces.Where(p => p.Favourite).Select(SourceOption.For)
@@ -131,7 +132,11 @@
         if (o.Kind != SourceKind.Browse) { await OnPick.InvokeAsync(o.Key); return; }
         // put the field back to what's loaded, then browse from what was typed
         var typed = _typed;
-        if (_auto is not null) await _auto.SelectOptionAsync(Current);
+        if (_auto is not null)
+        {
+            if (Current is { } current) await _auto.SelectOptionAsync(current);
+            else await _auto.ClearAsync();
+        }
         var key = await SourcePickerDialog.ShowAsync(Dialogs, BrowseTitle, Key, Presets, Sections, typed);
         if (key is not null) await OnPick.InvokeAsync(key);
     }
