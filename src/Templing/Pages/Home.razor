@@ -212,7 +212,7 @@ else
                 @* the name's link covers the whole card (fav-open), as a Library card opens its piece *@
                 <a href="library/@piece.Id" class="fav-name fav-open">@piece.Name</a>
             </div>
-            <div class="fav-meta muted small">@meta <GoalChip Piece="piece" Last="st.Last" /></div>
+            <div class="fav-meta muted small">@meta</div>
             @if (piece.Goal.HasValue)
             {
                 <GoalBar Progress="st.Progress ?? 0" AriaLabel="@($"{piece.Name} progress")" />

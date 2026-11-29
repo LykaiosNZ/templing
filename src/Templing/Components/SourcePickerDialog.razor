@@ -82,8 +82,7 @@
                                         @if (st.Sessions > 0 && st.Progress is { } pr)
                                         {
                                             <GoalBar Progress="pr" AriaLabel="@($"{piece.Name} progress: {pr:P0}")" />
-                                            @if (GoalChip.Reached(piece, st.Last)) { <GoalChip Piece="piece" Last="st.Last" /> }
-                                            else { <span class="mono small">@pr.ToString("P0")</span> }
+                                            <span class="mono small">@pr.ToString("P0")</span>
                                         }
                                     </span>
                                     <span class="muted small pr-wide">@(st.Sessions > 0 ? Stats.Ago(st.LastDate, DateTime.Today) : "Not started yet")</span>
