@@ -245,8 +245,15 @@ kbd {
 .fav-card { padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 6px; }
 .fav-head { display: flex; align-items: center; gap: 8px; }
 .fav-kind { color: var(--muted); flex: 0 0 auto; }
-.mud-layout a.fav-name { flex: 1; min-width: 0; font-weight: 600; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mud-layout a.fav-name:hover { text-decoration: underline; }
+.mud-layout .fav-name { flex: 1; min-width: 0; font-weight: 600; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the whole card opens its piece or plan, like a Library card: the name's link or button is stretched over it (::after),
+   and the star and buttons sit above that */
+.card.fav-card { position: relative; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.card.fav-card:hover, .card.fav-card:focus-within { border-color: var(--accent); box-shadow: 0 6px 24px rgba(0,0,0,.12); transform: translateY(-1px); }
+.fav-open { outline: none; }
+.fav-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.fav-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fav-card .fav-toggle, .fav-card .fav-actions > * { position: relative; z-index: 1; }
 .fav-actions { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 4px; }
 .fav-running { color: var(--accent); font-weight: 600; }
 .fav-toggle.on.mud-icon-button { color: var(--accent); }
