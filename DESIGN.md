@@ -144,6 +144,10 @@ Never hand-roll a duration format in a page. If `Stats.Duration` doesn't fit, ch
 - **Custom colours** (Settings > Colours, `ColoursEditor`): the user can change the slots in `ThemeColours.Slots` (accent, charts and rests, goals, warnings, errors, background, cards, text) separately for light and dark mode, with MudBlazor's `MudColorPicker`. Changes apply live. Each slot sets both the MudBlazor palette and the CSS tokens (`ThemeColours.Theme` / `ThemeColours.Css`); derived tokens (accent-soft, heatmap shades, `--card-2`) follow by `color-mix`. A new built-in colour that should be customisable becomes a slot, with its default kept in step with `AppTheme` and the token blocks.
 - Accent (blue, `#0361c3`) means primary action, current or active state. Warning (amber) means something needs attention, e.g. a step whose piece was deleted. The data colour (purple, `#6a449f`) is for data (chart bars, ranked bars, the practice heatmap) and for rest phases. These are the built-in colours; the user can change them (see Custom colours).
 
+## Corners
+
+- **Nearly square.** Cards and panels use `--radius` (4px); MudBlazor's buttons, fields, dialogs and menus its `DefaultBorderRadius` (3px, `AppTheme`); anything smaller 3px or less. Only pills (tags, chips: 999px) and circles (dots, round buttons: 50%) are fully round. Use these rather than a new size.
+
 ## Shared components
 
 Reuse these instead of rebuilding them. When two screens show the same thing, they share one component.
