@@ -147,8 +147,11 @@ kbd {
    faster than drawing new ones), so a bar would slide from the last piece's value to this one's: no slide */
 .piece-grid .mud-progress-linear-bar, .piece-list .mud-progress-linear-bar { transition: none; }
 /* a card for a piece in a group (Library, Dashboard) is outlined in its colour (--group, from GroupColours), no tint
-   (a tint was too faint to notice, in dark mode most of all); hover still outlines it in accent */
+   (a tint was too faint to notice, in dark mode most of all). On hover it keeps its colour, at full strength and doubled,
+   rather than turning accent, which a blue or indigo group wouldn't show; the background lifts on every card */
 .piece-card.in-group, .fav-card.in-group { border-color: color-mix(in srgb, var(--group) 75%, transparent); }
+.piece-card.in-group:hover, .piece-card.in-group:focus-within, .card.fav-card.in-group:hover, .card.fav-card.in-group:focus-within {
+    border-color: var(--group); box-shadow: 0 0 0 1px var(--group), 0 6px 24px rgba(0,0,0,.12); }
 .piece-card.in-group .piece-card-actions { border-top-color: color-mix(in srgb, var(--group) 40%, var(--ring)); }
 /* the card's group label sits between its practice and manage buttons */
 .card-group { flex: 1; min-width: 0; display: flex; padding: 0 4px; font-size: .8rem; }
@@ -172,9 +175,9 @@ kbd {
 .group-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .piece-card {
     background: var(--card); border: 1px solid var(--ring); border-radius: var(--radius); display: flex; flex-direction: column;
-    transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+    transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease, background-color .12s ease;
 }
-.piece-card:hover, .piece-card:focus-within { border-color: var(--accent); box-shadow: 0 6px 24px rgba(0,0,0,.12); transform: translateY(-1px); }
+.piece-card:hover, .piece-card:focus-within { background: color-mix(in srgb, var(--ink) 5%, var(--card)); border-color: var(--accent); box-shadow: 0 6px 24px rgba(0,0,0,.12); transform: translateY(-1px); }
 .piece-card.archived { opacity: .55; }
 .mud-layout a.piece-card-link { display: block; padding: 16px 18px 8px; color: var(--ink); text-decoration: none; border-radius: var(--radius) var(--radius) 0 0; flex: 1; }
 .piece-card-top { display: flex; justify-content: space-between; align-items: center; }
@@ -248,8 +251,8 @@ kbd {
 .mud-layout .fav-name { flex: 1; min-width: 0; font-weight: 600; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the whole card opens its piece or plan, like a Library card: the name's link or button is stretched over it (::after),
    and the star and buttons sit above that */
-.card.fav-card { position: relative; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
-.card.fav-card:hover, .card.fav-card:focus-within { border-color: var(--accent); box-shadow: 0 6px 24px rgba(0,0,0,.12); transform: translateY(-1px); }
+.card.fav-card { position: relative; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease, background-color .12s ease; }
+.card.fav-card:hover, .card.fav-card:focus-within { background: color-mix(in srgb, var(--ink) 5%, var(--card)); border-color: var(--accent); box-shadow: 0 6px 24px rgba(0,0,0,.12); transform: translateY(-1px); }
 .fav-open { outline: none; }
 .fav-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
 .fav-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
