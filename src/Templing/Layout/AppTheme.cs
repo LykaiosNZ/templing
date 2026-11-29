@@ -67,6 +67,6 @@ public static class AppTheme
             H6 = new H6Typography { FontFamily = Font, FontWeight = "600" },
             Button = new ButtonTypography { FontFamily = Font, FontWeight = "600", TextTransform = "none" },
         },
-        LayoutProperties = new LayoutProperties { DefaultBorderRadius = "10px", DrawerWidthLeft = "232px" },
+        LayoutProperties = new LayoutProperties { DefaultBorderRadius = "3px", DrawerWidthLeft = "232px" },
     };
 }
