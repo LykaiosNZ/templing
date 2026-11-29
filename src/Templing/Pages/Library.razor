@@ -3,6 +3,7 @@
 @inject DataStore Store
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
+@inject ISnackbar Snackbar
 
 <PageTitle>Library · Templing</PageTitle>
 
@@ -67,9 +68,9 @@ else
     @if (Store.Settings.LibraryList)
     {
         <Pager Total="_rows.Count" PageSize="PageSize" Page="_page" PageChanged="GoToPage" Label="Library pages">
-        <div class="piece-list" role="list">
+        <div class="piece-list library-list" role="list">
             <div class="piece-list-head" aria-hidden="true">
-                <span class="pr-cols"><span></span><span>Piece</span><span class="pr-wide">Group</span><span>Tempo</span><span class="pr-wide">Progress</span><span class="pr-wide">Last practised</span><span class="pr-wide pr-time">Practice time</span></span>
+                <span class="pr-cols"><span></span><span>Piece</span><span class="pr-wide">Group</span><span>Tempo</span><span class="pr-wide">Progress</span><span class="pr-wide pr-last">Last practised</span><span class="pr-wide pr-time">Practice time</span></span>
                 <span></span>
             </div>
             @* one page at a time, drawn in full, and not keyed: see CLAUDE.md, Long lists *@
@@ -102,7 +103,7 @@ else
                                 }
                             }
                         </span>
-                        <span class="muted small pr-wide">@(st.Sessions > 0 ? Stats.Ago(st.LastDate, DateTime.Today) : "Not started yet")</span>
+                        <span class="muted small pr-wide pr-last">@(st.Sessions > 0 ? Stats.Ago(st.LastDate, DateTime.Today) : "Not started yet")</span>
                         <span class="mono pr-wide pr-time" title="@(st.Sessions == 1 ? "1 session" : $"{st.Sessions} sessions")">@(st.Sessions > 0 ? Stats.Duration(st.TotalSec) : "")</span>
                     </a>
                     @* the Group column's menu, laid over the link on the same columns (only that cell takes clicks) *@
@@ -218,11 +219,15 @@ else
     RenderFragment ManageActions(Piece piece) =>
         @<text>
             <FavouriteToggle On="piece.Favourite" Name="@piece.Name" OnToggle="() => ToggleFavourite(piece)" />
-            <MudTooltip Text="Log practice">
-                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.AddTask" aria-label="@($"Log practice for {piece.Name}")" OnClick="() => Log(piece)" />
-            </MudTooltip>
-            <MudTooltip Text="Edit">
-                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@($"Edit {piece.Name}")" OnClick="() => Edit(piece)" />
+            @* the rest in a menu, so a list row keeps room for its columns *@
+            <MudTooltip Text="More">
+                <MudMenu Icon="@Icons.Material.Rounded.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@($"More for {piece.Name}")">
+                    <MudMenuItem Icon="@Icons.Material.Rounded.AddTask" OnClick="() => AfterMenu(() => Log(piece))">Log practice…</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(() => Edit(piece))">Edit…</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.DriveFileRenameOutline" OnClick="() => AfterMenu(() => Rename(piece))">Rename…</MudMenuItem>
+                    <MudMenuItem Icon="@(piece.Archived ? Icons.Material.Rounded.Unarchive : Icons.Material.Rounded.Archive)" OnClick="() => ToggleArchive(piece)">@(piece.Archived ? "Unarchive" : "Archive")</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(() => Delete(piece))">Delete…</MudMenuItem>
+                </MudMenu>
             </MudTooltip>
         </text>;
 
@@ -335,6 +340,33 @@ else
     }
 
     async Task Edit(Piece piece) => await PieceDialog.ShowAsync(Dialogs, piece);
+
+    async Task Rename(Piece piece)
+    {
+        var name = await PromptDialog.ShowAsync(Dialogs, "Rename piece", "Name", piece.Name, "Rename");
+        if (name == null || name == piece.Name) return;
+        piece.Name = name;
+        await Store.SavePieceAsync(piece);
+        Snackbar.Add($"Renamed to “{name}”", Severity.Success);
+    }
+
+    async Task ToggleArchive(Piece piece)
+    {
+        piece.Archived = !piece.Archived;
+        await Store.SavePieceAsync(piece);
+        // an archived piece leaves the list unless archived ones are shown: say where it went
+        if (piece.Archived && !_showArchived) Snackbar.Add($"Archived “{piece.Name}”", Severity.Info);
+    }
+
+    // as the piece page's Delete…: its log goes with it
+    async Task Delete(Piece piece)
+    {
+        var count = Store.LogsFor(piece.Id).Count;
+        var logs = count switch { 0 => null, 1 => "Its log entry is deleted too.", _ => $"Its {count} log entries are deleted too." };
+        if (!await ConfirmDialog.DeleteAsync(Dialogs, "piece", piece.Name, logs)) return;
+        await Store.DeletePieceAsync(piece, deleteLogs: true);
+        Snackbar.Add($"Deleted “{piece.Name}”", Severity.Info);
+    }
 
     async Task ImportScore()
     {
