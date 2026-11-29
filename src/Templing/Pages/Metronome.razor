@@ -237,14 +237,12 @@
             <SourcePicker Label="Metronome" BrowseTitle="Load into metronome" FreeLabel="Free metronome" Key="@SourceKey" Presets="true" Sections="true" OnPick="LoadSource" />
             @if (Metro.Source == MetronomeSource.Preset)
             {
-                <MudTooltip Text="More" Placement="Placement.Left">
-                    <MudMenu Icon="@Icons.Material.Rounded.MoreVert" Variant="Variant.Outlined" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@($"More for {Metro.Title}")">
-                        <MudMenuItem Icon="@Icons.Material.Rounded.Save" OnClick="() => AfterMenu(SavePreset)">Save changes</MudMenuItem>
-                        <MudMenuItem Icon="@Icons.Material.Rounded.ViewAgenda" OnClick="() => AfterMenu(EditPresetSections)">Edit sections…</MudMenuItem>
-                        <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(RenamePreset)">Rename…</MudMenuItem>
-                        <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(DeletePreset)">Delete…</MudMenuItem>
-                    </MudMenu>
-                </MudTooltip>
+                <MoreMenu AriaLabel="@($"More for {Metro.Title}")" Variant="Variant.Outlined" Placement="Placement.Left">
+                    <MudMenuItem Icon="@Icons.Material.Rounded.Save" OnClick="() => AfterMenu(SavePreset)">Save changes</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.ViewAgenda" OnClick="() => AfterMenu(EditPresetSections)">Edit sections…</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(RenamePreset)">Rename…</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(DeletePreset)">Delete…</MudMenuItem>
+                </MoreMenu>
             }
             else if (Metro.Source == MetronomeSource.Free)
             {

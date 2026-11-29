@@ -136,12 +136,10 @@ else
     bool IsRunning(PracticePlan p) => Runner.Active && Runner.Plan?.Id == p.Id;
 
     RenderFragment More(PracticePlan p) =>
-        @<MudTooltip Text="More">
-            <MudMenu Icon="@Icons.Material.Rounded.MoreVert" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="@($"More for {p.Name}")">
-                <MudMenuItem Icon="@Icons.Material.Rounded.ContentCopy" OnClick="() => Duplicate(p)">Duplicate</MudMenuItem>
-                <MudMenuItem Icon="@Icons.Material.Rounded.Delete" OnClick="() => AfterMenu(() => Delete(p))">Delete…</MudMenuItem>
-            </MudMenu>
-        </MudTooltip>;
+        @<MoreMenu AriaLabel="@($"More for {p.Name}")" Size="Size.Small" Dense="true">
+            <MudMenuItem Icon="@Icons.Material.Rounded.ContentCopy" OnClick="() => Duplicate(p)">Duplicate</MudMenuItem>
+            <MudMenuItem Icon="@Icons.Material.Rounded.Delete" OnClick="() => AfterMenu(() => Delete(p))">Delete…</MudMenuItem>
+        </MoreMenu>;
 
     async Task SetListView(bool list) { Store.Settings.PlansList = list; await Store.SaveSettingsAsync(); }
 
