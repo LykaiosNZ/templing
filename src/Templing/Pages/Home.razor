@@ -156,7 +156,6 @@ else
 
         DashCard PieceCard(Piece p, string meta) { shown.Add(p.Id); return new(p, null, stats[p.Id], meta); }
         DashCard PlanCard(PracticePlan p, string meta) { shown.Add(p.Id); return new(null, p, null, meta); }
-        string Ago(DateTime d) => Stats.Ago(d, today) is var s && s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
         string LastLine(Piece p) => latest.TryGetValue(p.Id, out var l) ? $"{Ago(l.Date)} · {l.ValueText}" : "Not practised yet";
 
         // Favourites first: they claim their pieces and plans before the other rows
@@ -196,9 +195,12 @@ else
             .ToList();
     }
 
+    // "Today", "3 days ago": the start of a card's line
+    static string Ago(DateTime d) => Stats.Ago(d, DateTime.Today) is var s && s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+
+    // when first, as a piece's line ("Today · 132"): "3 days ago · 6 steps · 53 min"
     string PlanMeta(PracticePlan p) =>
-        $"{p.Steps.Count} step{(p.Steps.Count == 1 ? "" : "s")} · {Stats.Duration((int)(p.TotalMinutes * 60))}" +
-        (p.LastRun is { } lr ? $" · last run {Stats.Ago(lr, DateTime.Today)}" : "");
+        $"{(p.LastRun is { } lr ? Ago(lr) : "Not run yet")} · {p.Steps.Count} step{(p.Steps.Count == 1 ? "" : "s")} · {Stats.Duration((int)(p.TotalMinutes * 60))}";
 
     RenderFragment Card(DashCard c) => c.Plan is { } plan ? PlanCardView(plan, c.Meta) : PieceCardView(c.Piece!, c.Stats!, c.Meta);
 
