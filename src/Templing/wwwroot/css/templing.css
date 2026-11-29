@@ -757,6 +757,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .ps-step { flex: 1 1 0; min-width: 3px; background: var(--accent); }
 .ps-step.timer { background: color-mix(in srgb, var(--accent) 55%, var(--card)); }
 .ps-step.rest { background: color-mix(in srgb, var(--rest) 60%, var(--card)); }
+.ps-step.free { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, color-mix(in srgb, var(--accent) 55%, var(--card)) 4px 8px); }
 .ps-step.missing { background: var(--mud-palette-warning); }
 .ps-step.done { opacity: .35; }
 .ps-step.on { box-shadow: inset 0 0 0 2px var(--ink); }

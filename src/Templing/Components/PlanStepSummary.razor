@@ -1,4 +1,4 @@
-@* One-line summary of a plan step: number, mode icon, piece (or Rest) and its timing/tempo.
+@* One-line summary of a plan step: number, mode icon, piece (or Rest, or Free practice) and its timing/tempo.
    Shared by the Plans list and the plan editor's collapsed rows so they read the same. *@
 @inject DataStore Store
 @inject PlanRunner Runner
@@ -19,12 +19,16 @@
 
     bool Missing => IsMissing(Step, Store);
 
+    /// <summary>A free practice step's icon (also its Add button's in the plan editor).</summary>
+    public const string FreeIcon = Icons.Material.Rounded.MusicNote;
+
     string Icon => Missing ? Icons.Material.Rounded.WarningAmber
         : Step.Kind == PlanStepKind.Rest ? Icons.Material.Rounded.SelfImprovement
+        : Step.Kind == PlanStepKind.Free ? FreeIcon
         : Step.Mode == StepMode.Timer ? Icons.Material.Rounded.HourglassBottom : Mdi.Metronome;
 
     string IconLabel => Missing ? (Step.PieceId == null ? "No piece" : "Piece deleted")
-        : Step.Kind == PlanStepKind.Rest ? "Rest" : Step.Mode == StepMode.Timer ? "Timer" : "Metronome";
+        : Step.Kind == PlanStepKind.Rest ? "Rest" : Step.Kind == PlanStepKind.Free ? "Free practice" : Step.Mode == StepMode.Timer ? "Timer" : "Metronome";
 
     string Name => Step.Kind == PlanStepKind.Piece && Step.PieceId == null ? "No piece" : Runner.Describe(Step);
 
@@ -32,7 +36,7 @@
     {
         get
         {
-            var time = Step.Kind == PlanStepKind.Rest ? Stats.DurationMin(Step.Minutes) : Step.IntervalText;
+            var time = Step.Kind != PlanStepKind.Piece ? Stats.DurationMin(Step.Minutes) : Step.IntervalText;
             var tempo = Step.TempoText(Piece?.Unit ?? TempoUnit.Bpm);
             return tempo.Length > 0 ? $"{time} · {tempo}" : time;
         }

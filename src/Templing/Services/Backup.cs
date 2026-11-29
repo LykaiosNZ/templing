@@ -38,8 +38,9 @@ public static class Backup
     /// 4 = the format number is "Format" (it was "Version", which read like the app's version), and the file
     ///     records the app version that wrote it ("AppVersion") and when ("Exported").
     /// 5 = + groups (library groups; pieces carry "GroupId").
+    /// 6 = plan steps can be free practice (step kind "Free"), which older builds can't read.
     /// </summary>
-    public const int Format = 5;
+    public const int Format = 6;
 
     /// <summary>The oldest format that still restores. Never raise it: that breaks people's backups.</summary>
     public const int OldestSupported = 3;
@@ -52,6 +53,7 @@ public static class Backup
     {
         [3] = b => b.Remove("Version"),
         [4] = _ => { },   // groups are new: an older backup has none, and its pieces none either
+        [5] = _ => { },   // a new step kind: an older backup has no free practice steps
     };
 
     /// <summary>The backup file. New fields must be nullable with a default so older files still deserialize.</summary>

@@ -210,6 +210,7 @@ public static class DemoData
                     new() { Id = "s3", Kind = PlanStepKind.Rest, Minutes = 3 },
                     new() { Id = "s4", PieceId = dover.Id, Minutes = 15 },
                     new() { Id = "s5", PieceId = odd.Id, Mode = StepMode.Timer, Minutes = 5 },
+                    new() { Id = "s6", Kind = PlanStepKind.Free, Minutes = 10 },
                 ],
             },
         };

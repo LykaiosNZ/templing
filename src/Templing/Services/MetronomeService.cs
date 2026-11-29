@@ -184,6 +184,8 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
     }
 
     public event Action? Changed;
+    /// <summary>A run stopped or finished with this much practice time (seconds), just added to the session. Fires before <see cref="Changed"/>.</summary>
+    public event Action<double>? Banked;
     /// <summary>Raised when an interval / training / play-through run completes on its own.</summary>
     public event Action<string>? Finished;
 
@@ -558,6 +560,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
             if (_override is { RestOnly: true }) s.active = 0; // rest countdown isn't practice
             _override = null;
             SessionBankedSec += s.active;
+            if (s.active > 0) Banked?.Invoke(s.active);
             // keep showing where the ramp got to, as a factor only: the free metronome's saved tempo stays as you set it
             if (Training.Enabled) Factor = s.factor;
         }

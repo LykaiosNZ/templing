@@ -239,12 +239,12 @@ public static class Effort
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum PlanStepKind { Piece, Rest }
+public enum PlanStepKind { Piece, Rest, Free }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum StepMode { Metronome, Timer }
 
-/// <summary>One step of a practice plan: practise an piece for a while, or rest.</summary>
+/// <summary>One step of a practice plan: practise a piece for a while, rest, or practise freely (anything, metronome or timer, the piece chosen when it's logged).</summary>
 public class PlanStep
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
@@ -253,7 +253,7 @@ public class PlanStep
     /// <summary>Optional part/section of the piece to practise.</summary>
     public string? SectionId { get; set; }
     public StepMode Mode { get; set; } = StepMode.Metronome;
-    /// <summary>Work minutes per round (or rest length for rest steps).</summary>
+    /// <summary>Work minutes per round (or the length of a rest or free practice step).</summary>
     public double Minutes { get; set; } = 10;
     public int Rounds { get; set; } = 1;
     /// <summary>Rest between rounds, in minutes.</summary>
@@ -290,8 +290,9 @@ public class PlanStep
         return StartTempo is { } t ? $"start {t:0}{u}" : "";
     }
 
-    public double TotalMinutes => Kind == PlanStepKind.Rest ? Minutes : Minutes * Math.Max(1, Rounds) + RestMin * Math.Max(0, Rounds - 1);
+    public double TotalMinutes => Kind != PlanStepKind.Piece ? Minutes : Minutes * Math.Max(1, Rounds) + RestMin * Math.Max(0, Rounds - 1);
     public string IntervalText => Kind == PlanStepKind.Rest ? $"{Dur(Minutes)} rest"
+        : Kind == PlanStepKind.Free ? Dur(Minutes)
         : Rounds > 1 ? $"{Rounds} × {Dur(Minutes)}{(RestMin > 0 ? $", {Dur(RestMin)} rests" : "")}" : Dur(Minutes);
 
     static string Dur(double min) => Templing.Services.Stats.DurationMin(min);

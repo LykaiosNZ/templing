@@ -31,7 +31,10 @@
     <section aria-labelledby="set-plans">
         <h2 class="settings-heading" id="set-plans">Plans</h2>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Log finished steps automatically</div></div>
+            <div class="setting-text">
+                <div class="setting-title">Log finished steps automatically</div>
+                <div class="setting-desc">Free practice always asks, so you can pick the piece.</div>
+            </div>
             <div class="setting-control">
                 <MudSwitch T="bool" @bind-Value="Store.Settings.AutoLogPlanSteps" @bind-Value:after="Save" Color="Color.Primary" aria-label="Log finished plan steps automatically" Class="ma-0" />
             </div>
