@@ -95,7 +95,7 @@ kbd {
 /* library */
 /* Library list view: one row per piece, same columns as the header; the link is the row, actions sit at the end */
 .piece-list { display: flex; flex-direction: column; }
-.piece-list-head, .piece-row { display: grid; grid-template-columns: minmax(0, 1fr) 168px; align-items: center; gap: 8px; }
+.piece-list-head, .piece-row { display: grid; grid-template-columns: minmax(0, 1fr) 136px; align-items: center; gap: 8px; }
 /* a row's Group column is a menu (Library.razor), laid over the row's link on the same columns: only that cell takes clicks */
 .pr-main { position: relative; min-width: 0; }
 .pr-overlay { position: absolute; inset: 0; pointer-events: none; }
@@ -125,9 +125,16 @@ kbd {
 .pr-progress .mud-progress-linear { flex: 1; }
 .pr-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0; }
 .view-toggle .mud-toggle-item { padding: 4px 8px; }
-@media (max-width: 1100px) { .pr-cols { grid-template-columns: 22px minmax(120px, 2fr) minmax(80px, 1fr) minmax(120px, 1fr) 150px 90px; }
+/* the Library's columns give way by the list's own width, not the window's (the sidebar takes some of it): practice
+   time goes first, then the progress bar (its % stays), then last practised; then the phone layout, name and tempo */
+.library-list { container: library-list / inline-size; }
+@container library-list (max-width: 999px) { .pr-cols { grid-template-columns: 22px minmax(140px, 2fr) minmax(90px, 1fr) minmax(130px, 1fr) 170px 100px; }
     .pr-cols > .pr-time { display: none; } }
-@media (max-width: 700px) {
+@container library-list (max-width: 879px) { .pr-cols { grid-template-columns: 22px minmax(120px, 2fr) minmax(80px, 1fr) minmax(110px, 1fr) 108px 90px; }
+    .pr-progress .mud-progress-linear { display: none; } }
+@container library-list (max-width: 759px) { .pr-cols { grid-template-columns: 22px minmax(120px, 2fr) minmax(80px, 1fr) minmax(110px, 1fr) 108px; }
+    .pr-cols > .pr-last { display: none; } }
+@container library-list (max-width: 649px) {
     .piece-list-head { display: none; }
     .piece-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .pr-cols { grid-template-columns: 22px minmax(0, 1fr) auto; }
@@ -443,7 +450,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 @media (max-width: 700px) {
     /* just the name: the tempo would squeeze it */
     .source-cols { grid-template-columns: 22px minmax(0, 1fr); }
-    .source-cols > .pr-tempo, .source-list .piece-list-head { display: none; }
+    .source-cols > .pr-tempo, .source-cols > .pr-wide, .source-list .piece-list-head { display: none; }
     .source-list .piece-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
 }
 /* on phones: the whole screen, and the chips scroll sideways rather than wrapping */
