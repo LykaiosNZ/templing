@@ -207,7 +207,8 @@ else
                   style="@(Store.GetGroup(piece.GroupId) is { } group ? $"--group:{GroupColours.Hex(group.Colour)}" : null)">
             <div class="fav-head">
                 <MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" Class="fav-kind" />
-                <a href="library/@piece.Id" class="fav-name">@piece.Name</a>
+                @* the name's link covers the whole card (fav-open), as a Library card opens its piece *@
+                <a href="library/@piece.Id" class="fav-name fav-open">@piece.Name</a>
                 <FavouriteToggle On="piece.Favourite" Name="@piece.Name" OnToggle="() => ToggleFavourite(piece)" />
             </div>
             <div class="fav-meta muted small">@meta <GoalChip Piece="piece" Last="st.Last" /></div>
@@ -229,7 +230,8 @@ else
         @<article class="card fav-card">
             <div class="fav-head">
                 <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" Class="fav-kind" />
-                <a href="plans" class="fav-name">@plan.Name</a>
+                @* a link, not a button: a button holds its stretched ::after to itself. A click opens the plan as the Plans page does *@
+                <a href="plans" class="fav-name fav-open" aria-label="@($"Edit {plan.Name}")" @onclick="() => Edit(plan)" @onclick:preventDefault>@plan.Name</a>
                 <FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(plan)" />
             </div>
             <div class="fav-meta muted small">@meta</div>
@@ -244,6 +246,13 @@ else
                 }
             </div>
         </article>;
+
+    // as on the Plans page: the running plan is edited through the plan bar, which can apply it to this session only
+    async Task Edit(PracticePlan p)
+    {
+        if (Runner.Active && Runner.Plan?.Id == p.Id) await Runner.RequestEditAsync();
+        else await PlanDialog.ShowAsync(Dialogs, p);
+    }
 
     async Task Run(PracticePlan p)
     {
