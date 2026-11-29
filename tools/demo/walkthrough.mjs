@@ -180,7 +180,7 @@ const scenes = {
         await click('.mud-dialog button::-p-text(Save)', { pause: 1500 });
     },
 
-    // library groups: tinted cards, the Group filter, moving pieces from a card, a list row and the piece page, a new group
+    // library groups: outlined cards, the Group filter, moving pieces from a card, a list row and the piece page, a new group
     async groups() {
         await nav('library');
         if (await page.$('.piece-row')) await click('.view-toggle button:first-of-type', { pause: 800 });   // cards

@@ -132,7 +132,7 @@ else
     RenderFragment Card(Row row) =>
         @<text>
             @{ var piece = row.Piece; var st = row.Stats; var cardGroup = Store.GetGroup(piece.GroupId); }
-            @* a piece in a group is tinted with its colour *@
+            @* a piece in a group is outlined in its colour *@
             <article class="piece-card @(piece.Archived ? "archived" : "") @(cardGroup is null ? "" : "in-group")" role="listitem"
                      style="@(cardGroup is null ? null : $"--group:{GroupColours.Hex(cardGroup.Colour)}")">
                 <a class="piece-card-link" href="library/@piece.Id" aria-label="@($"{piece.Name} details")">

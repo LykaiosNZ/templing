@@ -162,7 +162,7 @@ public class PieceGroup
 }
 
 /// <summary>
-/// The colours a group can have: a fixed palette that tints well in light and dark mode. Groups store the key, never a
+/// The colours a group can have: a fixed palette that reads well in light and dark mode. Groups store the key, never a
 /// colour value, so a backup from elsewhere can't put anything else into a style attribute.
 /// </summary>
 public static class GroupColours
