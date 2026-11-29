@@ -176,7 +176,7 @@ else
                     && stats[p.Id] is { Progress: < 1, LastDate: { } d } && d >= today.AddDays(-30))
             .OrderByDescending(p => stats[p.Id].Progress)
             .Take(PerRow).ToList()
-            .Select(p => PieceCard(p, $"{stats[p.Id].Last:0} of {p.Goal:0}{p.Unit.Suffix()} · {Ago(stats[p.Id].LastDate!.Value)}"))
+            .Select(p => PieceCard(p, $"{Ago(stats[p.Id].LastDate!.Value)} · {stats[p.Id].Last:0} of {p.Goal:0}{p.Unit.Suffix()}"))
             .ToList();
 
         // Ready for a new goal: at or past the goal, most recently practised first
@@ -191,7 +191,7 @@ else
                     && stats[p.Id] is { Progress: < 1, LastDate: { } d } && d < today.AddDays(-14))
             .OrderBy(p => stats[p.Id].LastDate)
             .Take(PerRow).ToList()
-            .Select(p => PieceCard(p, $"Last practised {Stats.Ago(stats[p.Id].LastDate, today)}"))
+            .Select(p => PieceCard(p, LastLine(p)))
             .ToList();
     }
 
