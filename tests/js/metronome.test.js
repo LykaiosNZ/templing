@@ -183,6 +183,23 @@ describe('intervals', () => {
         expect(audio.sounds.find(s => s.time > 9.08 && !s.kind.startsWith('cue')).time).toBeCloseTo(9.43);
     });
 
+    it('reports each second of the countdown as it turns over', async () => {
+        // at 100 bpm, so beats (which also report) don't fall on the seconds
+        await configure({ steps: [{ bpm: 100, beatsPerBar: 4, beatUnit: 4, subdivision: 1, bars: 0 }], interval: { enabled: true, workSec: 5, restSec: 3, rounds: 2 } });
+        m.start();
+        advance(9);
+        const shown = (e, rem) => ({ phase: e.phase, sec: Math.ceil(rem), rem });
+        const seen = events.filter(e => e.running && e.remaining != null).map(e => shown(e, e.remaining));
+        // the first report showing each second comes within a frame of it turning over
+        for (const [phase, secs] of [['work', [4, 3, 2, 1]], ['rest', [2, 1]]]) {
+            for (const n of secs) {
+                const first = seen.find(s => s.phase === phase && s.sec === n);
+                expect(first, `${phase} ${n}`).toBeDefined();
+                expect(n - first.rem, `${phase} ${n}`).toBeLessThan(0.02);
+            }
+        }
+    });
+
     it('a rest can be skipped', async () => {
         await configure({ interval: { enabled: true, workSec: 2, restSec: 60, rounds: 2 } });
         m.start();

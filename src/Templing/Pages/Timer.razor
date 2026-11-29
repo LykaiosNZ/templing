@@ -125,7 +125,7 @@
     string PhaseClass => (!Metro.IsRunning ? (ShowEndPanel ? "phase-done" : "phase-idle") : Rest ? "phase-rest" : "phase-work")
         + (Metro.IsPaused ? " paused" : "");
 
-    string PhaseLabel => !Metro.IsRunning ? (ShowEndPanel ? "Finished" : "Ready")
+    string PhaseLabel => !Metro.IsRunning ? (ShowEndPanel ? "" : "Ready")
         : Metro.IsPaused ? "Paused"
         : Metro.RestOnlyRunning ? "Rest"
         : Rest ? "Rest"
