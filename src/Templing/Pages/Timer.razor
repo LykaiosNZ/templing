@@ -48,7 +48,6 @@
 
 <div class="practice-col">
     <section class="timer-stage @PhaseClass" aria-label="Timer">
-        <div class="timer-flash" @key="_flashKey" aria-hidden="true"></div>
         <div class="timer-ring">
             @* drawn by countdown.js, with the same ring as the Metronome's rest *@
             <div id="timer-ring" class="countdown" data-full="@(RingFull ? "1" : "0")" data-paused="@(Metro.IsPaused ? "1" : "0")"></div>
@@ -112,7 +111,6 @@
 @code {
     [Parameter] public string? PieceId { get; set; }
     string? _lastPhase;
-    int _flashKey;
     bool _dismissed;
 
     bool Rest => Metro.IsRunning && Metro.State.phase == "rest";
@@ -199,17 +197,10 @@
         var phase = Metro.IsRunning ? Metro.State.phase : "stopped";
         if (phase != _lastPhase)
         {
-            if (_lastPhase != null) { _flashKey++; Vibrate(); }
             if (Metro.IsRunning) _dismissed = false;
             _lastPhase = phase;
         }
         InvokeAsync(StateHasChanged);
-    }
-
-    [Inject] IJSRuntime JS { get; set; } = default!;
-    async void Vibrate()
-    {
-        try { await JS.InvokeVoidAsync("navigator.vibrate", (object)new[] { 120, 60, 120 }); } catch { /* not supported */ }
     }
 
     Task StartTimer()

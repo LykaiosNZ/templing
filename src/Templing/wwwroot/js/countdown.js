@@ -3,13 +3,49 @@
 //
 // metronome.js drives it: frame(state) on every animation frame while running, and once on pause / stop.
 // host data: full 1|0, what to show with no countdown running (a full ring before a timed block, else empty)
+//
+// When a block ends (work turns to rest or back, or the run finishes: metronome.js calls pulse()), two echoes ripple
+// out from the ring, as the beat display's bar pulse does, in the colour of what comes next. Never on opening the page.
 
-import { svgEl, countdownRing } from './shapes.js';
+import { svgEl, countdownRing, RING } from './shapes.js';
 
-let view = null;  // { host, observer, ring }
+let view = null;  // { host, observer, ring, sonar }
 let state = { phase: 'stopped' };
+let pulseAt = null; // performance.now() when the last pulse started, while it runs
 
-export function frame(s) { state = s; draw(); }
+export function frame(s) {
+    const was = state.phase;
+    state = s;
+    if (was !== s.phase && (was === 'work' || was === 'rest') && (s.phase === 'work' || s.phase === 'rest')) pulse();
+    draw();
+}
+
+// A block ended: ripple the ring (only if the Timer page is showing it) and buzz a phone
+export function pulse() {
+    if (!document.getElementById('timer-ring')) return;
+    try { navigator.vibrate?.([120, 60, 120]); } catch { /* not supported */ }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const running = pulseAt != null;
+    pulseAt = performance.now();
+    if (!running) requestAnimationFrame(drawPulse);
+}
+
+const PULSE_SEC = .7, ECHO_SEC = .14;
+function drawPulse() {
+    draw();
+    const t0 = (performance.now() - pulseAt) / 1000;
+    const sonar = view ? view.sonar : [];
+    sonar.forEach((c, j) => {
+        const t = t0 - j * ECHO_SEC, p = t / PULSE_SEC, on = t >= 0 && p < 1;
+        c.setAttribute('opacity', on ? (Math.pow(1 - p, 1.5) * (j ? .45 : .8)).toFixed(3) : '0');
+        if (on) {
+            c.setAttribute('r', (RING.R + 2 + p * 20).toFixed(2));
+            c.setAttribute('stroke-width', (3.2 * (1 - p) + .6).toFixed(2));
+        }
+    });
+    if (view && t0 < PULSE_SEC + ECHO_SEC) requestAnimationFrame(drawPulse);
+    else pulseAt = null;
+}
 
 function draw() {
     const host = document.getElementById('timer-ring');
@@ -18,7 +54,9 @@ function draw() {
         if (view) view.observer.disconnect();
         const svg = svgEl('svg', { viewBox: '-100 -100 200 200', 'aria-hidden': 'true' });
         host.replaceChildren(svg);
-        view = { host, ring: countdownRing(svg), observer: new MutationObserver(() => draw()) };
+        const ring = countdownRing(svg);
+        const sonar = [0, 1].map(() => svgEl('circle', { class: 'cd-sonar', r: RING.R, opacity: 0 }, svg));
+        view = { host, ring, sonar, observer: new MutationObserver(() => draw()) };
         view.observer.observe(host, { attributes: true, attributeFilter: ['data-full'] });
     }
     view.ring.set(fraction(state, host.dataset.full === '1'));
