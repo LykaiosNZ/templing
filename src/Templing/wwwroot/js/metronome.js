@@ -579,7 +579,7 @@ function finish(t, reason) {
     st.finished = reason;
     st.running = false;
     stopTicker();
-    setTimeout(() => { stopInternal(false); emit('finished', reason); }, Math.max(0, (t - ctx.currentTime) * 1000) + 50);
+    setTimeout(() => { stopInternal(false); countdown.pulse(); emit('finished', reason); }, Math.max(0, (t - ctx.currentTime) * 1000) + 50);
 }
 
 // ------------------------------------------------------------------ visuals + .NET events
