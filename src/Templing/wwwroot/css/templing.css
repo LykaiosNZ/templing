@@ -10,7 +10,7 @@
     --series: #6a449f; --accent: #0361c3; --accent-soft: rgba(3,97,195,.12); --good: #0a8a0a; --rest: #6a449f;
     --hm-0: #ebeae5; --hm-1: #cbbedd; --hm-2: #977cbc; --hm-3: #6a449f; --hm-4: #40295f;
     --tip-bg: #0b0b0b; --tip-ink: #f0efec; --tip-muted: #c3c2b7;
-    --icon-hover-accent: 16%;
+    --hover-neutral-strength: 14%; --hover-accent-strength: 16%;
 }
 .theme-dark, :root:has(.theme-dark) {
     --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8d87;
@@ -18,8 +18,31 @@
     --series: #6a449f; --accent: #0361c3; --accent-soft: rgba(3,97,195,.14); --good: #0ca30c; --rest: #6a449f;
     --hm-0: #252523; --hm-1: #251838; --hm-2: #4a306f; --hm-3: #6a449f; --hm-4: #a68fc5;
     --tip-bg: #f0efec; --tip-ink: #0b0b0b; --tip-muted: #52514e;
-    --icon-hover-accent: 34%;
+    --hover-neutral-strength: 14%; --hover-accent-strength: 34%; /* the accent is dark against a dark card, so its tint needs more */
 }
+/* Hover: one look for every control (button, icon button, toggle, chip, menu button, clickable text). Change these, not the
+   controls (DESIGN.md, Hover). --hover-neutral and --hover-accent tint a control in its own colour; --hover-filled is a filled
+   accent button's hover (darker in light mode, lighter in dark); --hover-lit is hovering an on/off toggle that's on, stronger
+   than its resting tint so on and hovered don't look alike; --outline is a non-accent outlined control's border. */
+.theme-light, .theme-dark, :root:has(.theme-light), :root:has(.theme-dark) {
+    --hover-neutral: color-mix(in srgb, var(--mud-palette-action-default) var(--hover-neutral-strength), transparent);
+    --hover-accent: color-mix(in srgb, var(--accent) var(--hover-accent-strength), transparent);
+    --hover-filled: color-mix(in srgb, var(--accent) 80%, var(--ink));
+    --hover-lit: color-mix(in srgb, var(--accent) 34%, transparent);
+    --outline: var(--mud-palette-lines-inputs);
+}
+/* MudBlazor's controls hover with these palette variables (6% by default, too faint in dark mode). They're set on the controls
+   rather than the root, because MudBlazor also uses them for things at rest (the current page in the nav, alerts), which keep
+   their look. This reaches icon buttons, text, outlined and filled buttons, toggle groups, menu buttons and chips. */
+.mud-button-root, .mud-chip {
+    --mud-palette-action-default-hover: var(--hover-neutral);
+    --mud-palette-primary-hover: var(--hover-accent);
+    --mud-palette-primary-darken: var(--hover-filled);
+}
+/* a lit favourite star is accent, but not a Color.Primary button */
+.fav-toggle.on { --mud-palette-action-default-hover: var(--hover-accent); }
+/* outlined buttons that aren't accent get the fields' outline, not a full-strength text-coloured border */
+.mud-button-outlined:is(.mud-button-outlined-default, .mud-button-outlined-inherit) { border-color: var(--outline); }
 body { -webkit-font-smoothing: antialiased; }
 .mud-layout { background: var(--mud-palette-background); min-height: 100vh; }
 .muted { color: var(--muted) !important; }
@@ -57,7 +80,7 @@ kbd {
 
 .show-phone { display: none !important; }
 @media (max-width: 700px) { .hide-phone { display: none !important; } .show-phone { display: inline-flex !important; } }
-.appbar-log { margin: 0 6px; border-color: var(--mud-palette-lines-inputs) !important; }
+.appbar-log { margin: 0 6px; }
 /* the demo build: a label next to the brand */
 .demo-chip { margin-left: 10px; }
 
@@ -105,7 +128,7 @@ kbd {
 .pr-overlay .group-pick-menu, .pr-overlay .group-pick-menu .mud-menu-activator, .pr-overlay .group-pick-menu .mud-tooltip-root { display: flex; width: 100%; height: 100%; min-width: 0; }
 .group-pick { display: flex; align-items: center; gap: 2px; width: 100%; height: 100%; min-width: 0; margin-left: -6px; padding: 0 6px; border: 0; border-radius: 6px;
     background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.group-pick:hover, .group-pick:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.group-pick:hover, .group-pick:focus-visible { background: var(--hover-neutral); }
 .group-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* the dropdown arrow shows on hover; a piece in no group reads "Add group", shown while its row or card is hovered */
 .group-pick-hint { color: var(--muted); opacity: 0; flex: none; transition: opacity .12s ease; }
@@ -315,7 +338,7 @@ kbd {
 .tempo-value { font-family: var(--mono); font-size: 6.5rem; font-weight: 700; line-height: 1; letter-spacing: -.05em; color: var(--ink); position: relative; z-index: 1; font-variant-numeric: tabular-nums; }
 .tempo-unit { font-size: 2.5rem; color: var(--ink-2); }
 button.tempo-value { background: none; border: 0; padding: 0 8px; border-radius: 4px; cursor: pointer; }
-button.tempo-value:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+button.tempo-value:hover { background: var(--hover-neutral); }
 button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .tempo-step { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .tempo-step .tempo-step5 { min-width: 0; padding: 2px 10px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
@@ -383,30 +406,20 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .play-btn:active { transform: scale(.97); }
 .play-btn.on { background: linear-gradient(135deg, #52514e, #2c2c2a); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
 .tap-btn { min-width: 64px; font-family: var(--mono); }
-/* Icon buttons: nearly square (--radius, like the cards and the Cards / List toggle) and a hover you can see in dark mode too:
-   a 14% grey tint (MudBlazor's 6% hardly showed). Accent icons (Color.Primary, a lit star) keep an accent tint, stronger in dark mode
-   (--icon-hover-accent), where the accent is dark against the card; MudBlazor's own primary hover is !important, hence ours.
-   Filled and outlined ones (.mud-button) already have MudBlazor's radius and hover; checkboxes, radios and switches keep their round knobs. */
+/* Icon buttons are nearly square (--radius, like the cards and the Cards / List toggle); their hover is the shared one (Hover, top).
+   Filled and outlined ones (.mud-button) already have MudBlazor's radius; checkboxes, radios and switches keep their round knobs. */
 .mud-icon-button:not(.mud-button):not(.mud-switch-base):not(:where(.mud-checkbox, .mud-radio) *) { border-radius: var(--radius); }
-@media (hover: hover) and (pointer: fine) {
-    .mud-icon-button:not(.mud-button):not(.mud-switch-base):not(:where(.mud-checkbox, .mud-radio) *):not(:disabled):is(:hover, :focus-visible) {
-        background-color: color-mix(in srgb, var(--mud-palette-action-default) 14%, transparent);
-    }
-    .mud-icon-button:is(.mud-primary-text, .fav-toggle.on):not(.mud-button):not(:disabled):is(:hover, :focus-visible) {
-        background-color: color-mix(in srgb, var(--accent) var(--icon-hover-accent), transparent) !important;
-    }
-}
 /* On/off toggles: lit is a soft accent tint with an accent edge; hovering a lit one deepens the tint and doubles the edge,
    so lit and hovered don't read the same. The rail section's icon (.rail-sec-dot) is the same toggle, so it follows. */
 .opt-toggle.mud-icon-button, .rail-sec-dot { border: 1px solid var(--ring); color: var(--ink-2); }
 .opt-toggle.on.mud-icon-button, .rail-sec.on .rail-sec-dot { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 @media (hover: hover) and (pointer: fine) {
     .opt-toggle.mud-icon-button:not(:disabled):is(:hover, :focus-visible), .rail-sec-toggle:not(:disabled):is(:hover, :focus-visible) .rail-sec-dot {
-        border-color: color-mix(in srgb, var(--mud-palette-action-default) 30%, transparent); color: var(--ink);
+        border-color: var(--outline); color: var(--ink);
     }
-    .rail-sec-toggle:not(:disabled):is(:hover, :focus-visible) .rail-sec-dot { background: color-mix(in srgb, var(--ink-2) 14%, transparent); }
+    .rail-sec-toggle:not(:disabled):is(:hover, :focus-visible) .rail-sec-dot { background: var(--hover-neutral); }
     .opt-toggle.on.mud-icon-button:not(:disabled):is(:hover, :focus-visible), .rail-sec.on .rail-sec-toggle:not(:disabled):is(:hover, :focus-visible) .rail-sec-dot {
-        background: color-mix(in srgb, var(--accent) 34%, transparent); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+        background: var(--hover-lit); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
         color: color-mix(in srgb, var(--accent) 70%, var(--ink));
     }
 }
@@ -484,7 +497,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .source-sections { grid-column: 1 / -1; display: flex; flex-direction: column; padding: 0 0 8px 34px; }
 .source-section { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 8px; border: 0; border-radius: 6px;
     background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.source-section:hover, .source-section:focus-visible { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.source-section:hover, .source-section:focus-visible { background: var(--hover-neutral); }
 .source-section:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width: 700px) {
     /* just the name: the tempo would squeeze it */
@@ -809,7 +822,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .plan-card-actions { display: flex; align-items: center; gap: 0; padding: 2px 10px 8px; border-top: 1px dashed var(--ring); }
 .plan-card-toggle { display: inline-flex; align-items: center; gap: 4px; margin: 0 auto 0 4px; padding: 4px 8px 4px 4px; background: none; border: 0; border-radius: 3px;
     color: var(--ink-2); font: inherit; font-size: .85rem; cursor: pointer; }
-.plan-card-toggle:hover { background: var(--card-2); }
+.plan-card-toggle:hover { background: var(--hover-neutral); }
 .plan-card-toggle:focus-visible { outline: 2px solid var(--accent); }
 /* points down to open the steps, up to close them */
 .plan-card-chevron { transition: transform .15s; color: var(--muted); }
@@ -905,6 +918,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 /* library polish */
 .toolbar .mud-chip.mud-chip-selected, .source-filters .mud-chip.mud-chip-selected { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); border-color: var(--mud-palette-primary); }
 .toolbar .mud-chip.mud-chip-selected .mud-icon-root, .source-filters .mud-chip.mud-chip-selected .mud-icon-root { color: inherit; }
+.toolbar .mud-chip.mud-chip-selected.mud-clickable:hover:not(.mud-disabled), .source-filters .mud-chip.mud-chip-selected.mud-clickable:hover:not(.mud-disabled) { background: var(--hover-filled); border-color: var(--hover-filled); }
 .toolbar-end { display: flex; align-items: center; gap: 12px; }
 .not-started { font-size: 1rem; font-weight: 600; color: var(--ink-2); }
 .piece-card-actions { gap: 0; }
@@ -930,7 +944,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
     background: var(--mud-palette-primary); color: var(--mud-palette-primary-text);
     border-left: 1px solid color-mix(in srgb, var(--mud-palette-primary-text) 35%, transparent);
 }
-.split-button .mud-menu-icon-button-activator:hover { background: var(--mud-palette-primary-darken); }
+.split-button .mud-menu-icon-button-activator:hover { background: var(--hover-filled); }
 .split-button > .mud-button-root { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; border-right: none !important; }
 
 /* fixed-width select whose text truncates instead of resizing the control */
