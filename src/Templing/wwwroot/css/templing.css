@@ -8,6 +8,7 @@
     --ink: #0b0b0b; --ink-2: #52514e; --muted: #77756f;
     --grid: #e1e0d9; --axis: #c3c2b7; --card: #fcfcfb; --card-2: #f1f0ec; --ring: rgba(11,11,11,.09);
     --series: #6a449f; --accent: #0361c3; --accent-soft: rgba(3,97,195,.12); --good: #0a8a0a; --rest: #6a449f;
+    --star: #c08b00; /* a lit favourite star: gold, dark enough for 3:1 on a card */
     --hm-0: #ebeae5; --hm-1: #cbbedd; --hm-2: #977cbc; --hm-3: #6a449f; --hm-4: #40295f;
     --tip-bg: #0b0b0b; --tip-ink: #f0efec; --tip-muted: #c3c2b7;
     --hover-neutral-strength: 14%; --hover-accent-strength: 16%;
@@ -16,6 +17,7 @@
     --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8d87;
     --grid: #2c2c2a; --axis: #383835; --card: #1a1a19; --card-2: #232321; --ring: rgba(255,255,255,.07);
     --series: #6a449f; --accent: #0361c3; --accent-soft: rgba(3,97,195,.14); --good: #0ca30c; --rest: #6a449f;
+    --star: #f2b705;
     --hm-0: #252523; --hm-1: #251838; --hm-2: #4a306f; --hm-3: #6a449f; --hm-4: #a68fc5;
     --tip-bg: #f0efec; --tip-ink: #0b0b0b; --tip-muted: #52514e;
     --hover-neutral-strength: 14%; --hover-accent-strength: 34%; /* the accent is dark against a dark card, so its tint needs more */
@@ -39,8 +41,8 @@
     --mud-palette-primary-hover: var(--hover-accent);
     --mud-palette-primary-darken: var(--hover-filled);
 }
-/* a lit favourite star is accent, but not a Color.Primary button */
-.fav-toggle.on { --mud-palette-action-default-hover: var(--hover-accent); }
+/* a lit favourite star is gold (--star), and hovers in its own colour */
+.fav-toggle.on { --mud-palette-action-default-hover: color-mix(in srgb, var(--star) var(--hover-accent-strength), transparent); }
 /* outlined buttons that aren't accent get the fields' outline, not a full-strength text-coloured border */
 .mud-button-outlined:is(.mud-button-outlined-default, .mud-button-outlined-inherit) { border-color: var(--outline); }
 body { -webkit-font-smoothing: antialiased; }
@@ -310,7 +312,7 @@ kbd {
 .fav-card.in-group .fav-actions { border-top-color: color-mix(in srgb, var(--group) 40%, var(--ring)); }
 .fav-star { margin-left: auto; }
 .fav-running { color: var(--accent); font-weight: 600; }
-.fav-toggle.on.mud-icon-button { color: var(--accent); }
+.fav-toggle.on.mud-icon-button { color: var(--star); }
 
 /* tables: every list of rows shares one look, the Library list view's (DESIGN.md, Tables). The Library list is a grid of
    links (.piece-list) rather than a <table>, so each shared rule names both: change the look here, never per table. */
