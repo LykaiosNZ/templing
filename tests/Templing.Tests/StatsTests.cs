@@ -23,6 +23,17 @@ public class StatsTests
     public void DurationMin_rounds_to_the_second() => Assert.Equal("2 min", Stats.DurationMin(2.004));
 
     [Theory]
+    [InlineData(0, "0 min")]
+    [InlineData(0.75, "45 sec")]
+    [InlineData(2.5, "2 min 30 sec")]
+    [InlineData(10, "10 min")]
+    [InlineData(60, "1 hr")]
+    [InlineData(65.5, "1 hr 5 min 30 sec")]
+    [InlineData(60.5, "1 hr 30 sec")]
+    public void DurationMin_keeps_seconds_so_a_set_length_reads_as_set(double min, string expected) =>
+        Assert.Equal(expected, Stats.DurationMin(min));
+
+    [Theory]
     [InlineData(0, "0:00")]
     [InlineData(65.9, "1:05")]
     [InlineData(3599, "59:59")]
