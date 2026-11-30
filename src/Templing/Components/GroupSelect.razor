@@ -1,0 +1,49 @@
+@* A group as a form field (the piece editor): the same choices as GroupPicker's menu, the groups, No group, then
+   New group…, which opens GroupDialog and picks the new group (cancelling it leaves the field as it was). *@
+@inject DataStore Store
+@inject IDialogService Dialogs
+
+<MudSelect T="string" Value="_shown" ValueChanged="Picked" Label="@Label" Class="@Class">
+    @foreach (var g in Store.Groups)
+    {
+        var group = g;
+        <MudSelectItem T="string" Value="@group.Id"><GroupTag Group="group" /></MudSelectItem>
+    }
+    <MudSelectItem T="string" Value="@null">No group</MudSelectItem>
+    <MudSelectItem T="string" Value="NewKey" Class="select-action">
+        <span class="select-action-label"><MudIcon Icon="@Icons.Material.Rounded.CreateNewFolder" Size="Size.Small" />New group…</span>
+    </MudSelectItem>
+</MudSelect>
+
+@code {
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Group";
+    [Parameter] public string? Class { get; set; }
+
+    const string NewKey = "__new-group";
+    string? _shown;
+
+    protected override void OnParametersSet() => _shown = Value;
+
+    async Task Picked(string? v)
+    {
+        if (v != NewKey)
+        {
+            _shown = v;
+            await ValueChanged.InvokeAsync(v);
+            return;
+        }
+        // the select has taken "New group…" as its value: put the current group back before the dialog opens
+        _shown = NewKey;
+        StateHasChanged();
+        await Task.Yield();
+        _shown = Value;
+        StateHasChanged();
+        if (await GroupDialog.ShowAsync(Dialogs) is { } g)
+        {
+            _shown = g.Id;
+            await ValueChanged.InvokeAsync(g.Id);
+        }
+    }
+}

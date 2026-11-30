@@ -10,41 +10,30 @@
             @* the error shows once the name has been typed and cleared, or Save was pressed; not on open or when focus moves *@
             <MudTextField T="string" Value="_m.Name" ValueChanged="v => { _m.Name = v; _nameTouched = true; }" Label="Name" AutoFocus="true" Immediate="true"
                           Error="@(_nameTouched && string.IsNullOrWhiteSpace(_m.Name))" ErrorText="Enter a name" />
-            <div>
-                <MudText Typo="Typo.subtitle2" Class="mb-1">Type</MudText>
-                <MudToggleGroup T="PieceType" Value="_m.Type" ValueChanged="TypeChanged" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" aria-label="Type">
+            <div class="pd-row pd-type-group">
+                <MudSelect T="PieceType" Value="_m.Type" ValueChanged="TypeChanged" Label="Type">
                     @foreach (var t in PieceTypeExt.Ordered)
                     {
-                        <MudToggleItem Value="t">
-                            <span class="d-inline-flex align-center gap-1"><MudIcon Icon="@t.Icon()" Size="Size.Small" />@t.Label()</span>
-                        </MudToggleItem>
-                    }
-                </MudToggleGroup>
-            </div>
-            <div class="d-flex gap-1 align-end">
-                <MudSelect T="string" @bind-Value="_m.GroupId" Label="Group" Style="max-width:320px">
-                    <MudSelectItem T="string" Value="@null">No group</MudSelectItem>
-                    @foreach (var g in Store.Groups)
-                    {
-                        <MudSelectItem T="string" Value="@g.Id"><GroupTag Group="g" /></MudSelectItem>
+                        var type = t;
+                        <MudSelectItem T="PieceType" Value="type">
+                            <span class="type-opt type-@type"><MudIcon Icon="@type.Icon()" />@type.Label()</span>
+                        </MudSelectItem>
                     }
                 </MudSelect>
-                <MudTooltip Text="New group">
-                    <MudIconButton Icon="@Icons.Material.Rounded.CreateNewFolder" aria-label="New group" OnClick="NewGroup" />
-                </MudTooltip>
+                <GroupSelect @bind-Value="_m.GroupId" />
             </div>
-            <div class="d-flex gap-4 align-end flex-wrap">
-                <div>
-                    <MudText Typo="Typo.subtitle2" Class="mb-1">Measure progress in</MudText>
-                    <MudToggleGroup T="TempoUnit" @bind-Value="_m.Unit" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="true" Style="width:320px">
-                        <MudToggleItem Value="TempoUnit.Bpm" Text="BPM" />
-                        <MudToggleItem Value="TempoUnit.Percent" Text="% of full tempo" />
-                    </MudToggleGroup>
-                </div>
-                <MudNumericField T="double?" @bind-Value="_m.StartTempo" Label="@($"Start at ({(_m.Unit == TempoUnit.Percent ? "%" : "bpm")})")" Min="TempoLimits.Min(_m.Unit)" Max="TempoLimits.Max(_m.Unit)" Style="max-width:160px"
-                                 Placeholder="Last start" />
-                <MudNumericField T="double?" @bind-Value="_m.Goal" Label="@($"Goal ({(_m.Unit == TempoUnit.Percent ? "%" : "bpm")})")" Min="TempoLimits.Min(_m.Unit)" Max="TempoLimits.Max(_m.Unit)" Style="max-width:160px" />
+            <div class="pd-heading">Progress</div>
+            <div class="pd-row pd-tempo">
+                <MudSelect T="TempoUnit" @bind-Value="_m.Unit" Label="Measure in">
+                    <MudSelectItem T="TempoUnit" Value="TempoUnit.Bpm">BPM</MudSelectItem>
+                    <MudSelectItem T="TempoUnit" Value="TempoUnit.Percent">% of full tempo</MudSelectItem>
+                </MudSelect>
+                <MudNumericField T="double?" @bind-Value="_m.StartTempo" Label="Start at" Placeholder="Last start" HideSpinButtons="true"
+                                 Adornment="Adornment.End" AdornmentText="@UnitText" Min="TempoLimits.Min(_m.Unit)" Max="TempoLimits.Max(_m.Unit)" />
+                <MudNumericField T="double?" @bind-Value="_m.Goal" Label="Goal" HideSpinButtons="true"
+                                 Adornment="Adornment.End" AdornmentText="@UnitText" Min="TempoLimits.Min(_m.Unit)" Max="TempoLimits.Max(_m.Unit)" />
             </div>
+            <div class="pd-divider"></div>
             <SectionsEditor Sections="_m.Sections" BpmLabel="@(_m.Unit == TempoUnit.Percent ? "Full BPM" : "BPM")" ReplaceDefault="IsNew" OnChanged="StateHasChanged">
                 <HeaderContent>
                     @if (_m.ScoreFileName != null)
@@ -56,15 +45,17 @@
                     </MudButton>
                 </HeaderContent>
             </SectionsEditor>
+            <div class="pd-divider"></div>
             <MudTextField @bind-Value="_m.Link" Label="Link" />
             <MudTextField @bind-Value="_m.Notes" Label="Notes" Lines="2" Sizing="InputSizing.Auto" MaxLines="8" />
-            @if (!IsNew)
-            {
-                <MudSwitch T="bool" @bind-Value="_m.Archived" Color="Color.Primary" Label="Archived" />
-            }
         </div>
     </DialogContent>
     <DialogActions>
+        @if (!IsNew)
+        {
+            <MudSwitch T="bool" @bind-Value="_m.Archived" Color="Color.Primary" Label="Archived" Class="pd-archived" />
+        }
+        <MudSpacer />
         <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
         <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="string.IsNullOrWhiteSpace(_m.Name)" OnClick="Save">Save</MudButton>
     </DialogActions>
@@ -76,6 +67,7 @@
     [Parameter] public bool IsNew { get; set; }
     Piece _m = new();
     bool _nameTouched;
+    string UnitText => _m.Unit == TempoUnit.Percent ? "%" : "bpm";
 
     public static async Task<Piece?> ShowAsync(IDialogService dialogs, Piece? piece = null)
     {
@@ -90,11 +82,6 @@
     {
         // edit a copy so Cancel discards changes
         _m = System.Text.Json.JsonSerializer.Deserialize<Piece>(System.Text.Json.JsonSerializer.Serialize(Piece, DataStore.Json), DataStore.Json)!;
-    }
-
-    async Task NewGroup()
-    {
-        if (await GroupDialog.ShowAsync(Dialogs) is { } g) _m.GroupId = g.Id;
     }
 
     void TypeChanged(PieceType t)

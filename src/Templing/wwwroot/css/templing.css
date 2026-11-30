@@ -219,6 +219,30 @@ kbd {
 .type-Exercise .mud-icon-root { color: var(--series); }
 .type-RiffLick .mud-icon-root { color: var(--accent); }
 .type-Song .mud-icon-root { color: #1baf7a; }
+/* type select (piece editor): coloured icon + label, colours kept on the list's selected row; Other is muted there */
+.type-opt { display: inline-flex; align-items: center; gap: 8px; }
+.type-opt .mud-icon-root { font-size: 20px; }
+.type-opt.type-Other .mud-icon-root { color: var(--muted); }
+.mud-selected-item .type-opt.type-Exercise .mud-icon-root { color: var(--series); }
+.mud-selected-item .type-opt.type-RiffLick .mud-icon-root { color: var(--accent); }
+.mud-selected-item .type-opt.type-Song .mud-icon-root { color: #1baf7a; }
+.mud-selected-item .type-opt.type-Other .mud-icon-root { color: var(--muted); }
+/* an action at the end of a select's list (GroupSelect's New group…), set off by a rule */
+.mud-list-item.select-action { border-top: 1px solid var(--mud-palette-divider); margin-top: 4px; }
+.select-action-label { display: inline-flex; align-items: center; gap: 8px; }
+
+/* piece editor (PieceDialog) */
+.pd-row { display: grid; gap: 16px; align-items: end; }
+.pd-type-group { grid-template-columns: 200px minmax(0, 1fr); }
+.pd-tempo { grid-template-columns: 200px 160px 160px; }
+.pd-heading { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 8px 0 -6px; }
+.pd-divider { border-top: 1px solid var(--ring); margin: 4px 0; }
+.pd-archived { margin-left: 8px; }
+@media (max-width: 600px) {
+    .pd-type-group { grid-template-columns: minmax(0, 1fr); }
+    .pd-tempo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .pd-tempo > :first-child { grid-column: 1 / -1; }
+}
 
 /* charts */
 .viz { width: 100%; position: relative; }
