@@ -122,7 +122,7 @@ else
     RenderFragment More(PracticePlan p) =>
         @<MoreMenu AriaLabel="@($"More for {p.Name}")" Size="Size.Small" Dense="true">
             <MudMenuItem Icon="@Icons.Material.Rounded.ContentCopy" OnClick="() => Duplicate(p)">Duplicate</MudMenuItem>
-            <MudMenuItem Icon="@Icons.Material.Rounded.Delete" OnClick="() => AfterMenu(() => Delete(p))">Delete…</MudMenuItem>
+            <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(() => Delete(p))">Delete…</MudMenuItem>
         </MoreMenu>;
 
     // the same button on cards and list rows: Run, or End for the running plan
