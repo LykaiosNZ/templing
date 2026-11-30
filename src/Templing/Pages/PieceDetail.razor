@@ -36,7 +36,7 @@ else
             <MudTooltip Text="Practise with timer (no click)">
                 <MudIconButton Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.HourglassBottom" Href="@($"timer/piece/{_piece.Id}")" aria-label="Practise with the timer" />
             </MudTooltip>
-            <PieceMenu Piece="_piece" SectionId="@_section" Icon="@Icons.Material.Rounded.MoreHoriz" Size="Size.Medium" Variant="Variant.Outlined" Dense="false"
+            <PieceMenu Piece="_piece" SectionId="@_section" Size="Size.Medium" Variant="Variant.Outlined" Dense="false"
                        OnDeleted="@(() => Nav.NavigateTo("library"))" />
         </div>
     </div>
