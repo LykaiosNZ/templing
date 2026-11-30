@@ -212,6 +212,17 @@ const scenes = {
         await click('.view-toggle button:first-of-type', { pause: 2500 });
     },
 
+    // a plan's page: its days, what was practised in it and its log
+    async plans() {
+        await nav('plans');
+        await page.waitForSelector('a[href="plans/demo-plan-warmup"]', { visible: true });
+        await wait(1500);
+        await click('a[href="plans/demo-plan-warmup"]', { pause: 2500 });
+        await scroll(450, 2500);   // practised in this plan, steps
+        await scroll(600, 2500);   // the log
+        await scroll(-1050, 1000);
+    },
+
     async stats() {
         await nav('stats');
         await wait(2500);

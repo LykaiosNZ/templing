@@ -1,0 +1,60 @@
+@* A plan's ⋮ menu: Edit…, Duplicate, Delete…. The same on Plans cards and rows and the plan's page, which just place it
+   and size it. The running plan is edited through the plan bar, which can apply the change to this session only. *@
+@inject DataStore Store
+@inject PlanRunner Runner
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+<MoreMenu AriaLabel="@($"More for {Plan.Name}")" Size="Size" Variant="Variant" Dense="Dense">
+    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(Edit)">Edit…</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.ContentCopy" OnClick="Duplicate">Duplicate</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(Delete)">Delete…</MudMenuItem>
+</MoreMenu>
+
+@code {
+    [Parameter, EditorRequired] public PracticePlan Plan { get; set; } = default!;
+    /// <summary>After the plan is deleted (the plan's page leaves for Plans).</summary>
+    [Parameter] public EventCallback OnDeleted { get; set; }
+    [Parameter] public Size Size { get; set; } = Size.Small;
+    [Parameter] public Variant Variant { get; set; } = Variant.Text;
+    [Parameter] public bool Dense { get; set; } = true;
+
+    // MudMenu only closes once a menu item's handler finishes; start dialogs after it closes instead of awaiting them inside the click
+    void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
+
+    bool Running => Runner.Active && Runner.Plan?.Id == Plan.Id;
+
+    /// <summary>Starts a run (the Run buttons on the Plans page and the plan's page), warning about steps whose piece is gone.</summary>
+    public static async Task RunAsync(PracticePlan plan, DataStore store, PlanRunner runner, ISnackbar snackbar, int from = 0)
+    {
+        if (plan.Steps.Any(s => s.Kind == PlanStepKind.Piece && store.GetPiece(s.PieceId) == null))
+            snackbar.Add("Some steps refer to deleted pieces; skip them when they come up.", Severity.Warning);
+        await runner.StartAsync(plan, from);
+    }
+
+    async Task Edit()
+    {
+        if (Running) await Runner.RequestEditAsync();
+        else await PlanDialog.ShowAsync(Dialogs, Plan);
+    }
+
+    async Task Duplicate()
+    {
+        var copy = System.Text.Json.JsonSerializer.Deserialize<PracticePlan>(System.Text.Json.JsonSerializer.Serialize(Plan, DataStore.Json), DataStore.Json)!;
+        copy.Id = Guid.NewGuid().ToString("N");
+        copy.Name = $"{Plan.Name} (copy)";
+        copy.Created = DateTime.Now;
+        copy.LastRun = null;
+        await Store.SavePlanAsync(copy);
+    }
+
+    async Task Delete()
+    {
+        var plan = Plan;
+        if (!await ConfirmDialog.DeleteAsync(Dialogs, "plan", plan.Name, "Your practice logs are kept.")) return;
+        if (Runner.Plan?.Id == plan.Id) await Runner.EndAsync();
+        await Store.DeletePlanAsync(plan);
+        Snackbar.Add($"Deleted “{plan.Name}”", Severity.Info);
+        await OnDeleted.InvokeAsync();
+    }
+}

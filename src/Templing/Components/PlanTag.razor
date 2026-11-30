@@ -1,0 +1,25 @@
+@* The plan a log was practised in, after its piece in a log list: the plan's name (as it was logged, once the plan is gone),
+   opening the plan's page while it exists. *@
+@inject DataStore Store
+
+@if (Log.PlanId != null)
+{
+    var plan = Store.GetPlan(Log.PlanId);
+    var name = plan?.Name ?? Log.PlanName ?? "Deleted plan";
+    @if (plan != null)
+    {
+        <a class="plan-tag" href="plans/@plan.Id" title="@($"Practised in the plan {name}")" @onclick:stopPropagation="true">
+            <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" aria-hidden="true" /><span>@name</span>
+        </a>
+    }
+    else
+    {
+        <span class="plan-tag gone" title="@($"Practised in the plan {name}, since deleted")">
+            <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" aria-hidden="true" /><span>@name</span>
+        </span>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public PracticeLog Log { get; set; } = default!;
+}

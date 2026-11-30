@@ -207,8 +207,12 @@ public class PracticeLog
     public int? Effort { get; set; }
     /// <summary>When the entry was first saved; orders entries within a day. Null for entries saved before this existed.</summary>
     public DateTime? Logged { get; set; }
-    /// <summary>"manual", "metronome", "import".</summary>
+    /// <summary>"manual", "metronome", "plan", "import".</summary>
     public string Source { get; set; } = "manual";
+    /// <summary>The plan this was practised in: a session logged while the plan ran. Null outside a plan.</summary>
+    public string? PlanId { get; set; }
+    /// <summary>The plan's name when this was logged, shown once the plan is gone.</summary>
+    public string? PlanName { get; set; }
 
     public string ValueText
     {

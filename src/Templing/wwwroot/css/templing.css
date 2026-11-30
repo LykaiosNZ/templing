@@ -714,6 +714,14 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .effort-tick:hover { border-color: var(--tick-color); }
 .effort-tick.on { border-color: var(--tick-color); color: var(--tick-color); font-weight: 700; background: color-mix(in srgb, var(--tick-color) 12%, transparent); }
 
+/* the plan a log was practised in, after its piece (LogTable) */
+.plan-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 0 6px; border-radius: var(--radius); font-size: .74rem; font-weight: 600;
+    line-height: 1.4; white-space: nowrap; vertical-align: middle; color: var(--accent); background: var(--accent-soft); }  /* no taller than the row's text */
+.plan-tag .mud-icon-root { font-size: .95rem; }
+.mud-layout a.plan-tag { text-decoration: none; }
+.mud-layout a.plan-tag:hover { background: var(--hover-accent); }
+.plan-tag.gone { color: var(--ink-2); background: var(--card-2); }
+.log-row-sub .plan-tag { margin-left: 0; }
 .feel-pill { display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; white-space: nowrap; color: var(--ink-2); }
 .feel-pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--feel); }
 .feel-hint { margin-top: 8px;
@@ -840,6 +848,11 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .plan-card.running { border: 2px solid var(--accent); margin: -1px; }
 .plan-card-open { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 16px 18px 12px; background: none; border: 0; color: var(--ink); font: inherit; text-align: left;
     cursor: pointer; border-radius: var(--radius) var(--radius) 0 0; }
+.mud-layout a.plan-card-open, .mud-layout a.plt-open { color: var(--ink); text-decoration: none; }
+/* the plan's page (PlanDetail) */
+.plan-page-meta { color: var(--ink-2); font-size: .9rem; }
+/* Practised in this plan: a row is one line, so a long piece name is cut short (it's a link to the piece) */
+.plan-pieces tbody th { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plan-card-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .plan-card-open .plan-strip { margin-top: 10px; }
 .plan-card-name { font-size: 1.08rem; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -35,7 +35,7 @@ public class DataStore(IJSRuntime js)
 
     // Lookups built from the lists on first use and dropped on every change, so screens don't scan
     // every log for every piece (pieces × logs) each time they refresh.
-    private Dictionary<string, List<PracticeLog>>? _logsByPiece;
+    private Dictionary<string, List<PracticeLog>>? _logsByPiece, _logsByPlan;
     private Dictionary<string, Piece>? _pieceById;
     // each piece's stats, worked out when first asked for (often only for the cards on screen) and kept until the next change,
     // so Home, Library, Stats and the Metronome share them, and opening a screen again costs nothing
@@ -44,7 +44,7 @@ public class DataStore(IJSRuntime js)
     private readonly Dictionary<string, (Piece of, PracticeLog? log)> _lastRated = new();
     private readonly Dictionary<string, (Piece of, List<SectionStats> parts)> _parts = new();
 
-    private void Invalidate() { _logsByPiece = null; _pieceById = null; _stats.Clear(); _lastRated.Clear(); _parts.Clear(); }
+    private void Invalidate() { _logsByPiece = null; _logsByPlan = null; _pieceById = null; _stats.Clear(); _lastRated.Clear(); _parts.Clear(); }
     private void Notify() { Invalidate(); Changed?.Invoke(); }
 
     public Task EnsureLoadedAsync() => _loading ??= LoadAsync();
@@ -173,6 +173,12 @@ public class DataStore(IJSRuntime js)
         pieceId is null ? NoLogs
         : (_logsByPiece ??= Logs.Where(l => l.PieceId != null).OrderBy(l => l.Date).GroupBy(l => l.PieceId!).ToDictionary(g => g.Key, g => g.ToList()))
             .GetValueOrDefault(pieceId, NoLogs);
+
+    /// <summary>The logs practised in a plan (<see cref="PracticeLog.PlanId"/>), oldest first.</summary>
+    public IReadOnlyList<PracticeLog> LogsForPlan(string? planId) =>
+        planId is null ? NoLogs
+        : (_logsByPlan ??= Logs.Where(l => l.PlanId != null).OrderBy(l => l.Date).GroupBy(l => l.PlanId!).ToDictionary(g => g.Key, g => g.ToList()))
+            .GetValueOrDefault(planId, NoLogs);
 
     /// <summary>The piece's stats over all its logs (<see cref="Stats.ForPiece"/>), kept until the data changes.</summary>
     public PieceStats StatsFor(Piece piece) =>

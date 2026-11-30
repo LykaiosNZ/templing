@@ -233,8 +233,8 @@ else
         @<article class="card fav-card">
             <div class="fav-head">
                 <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" Class="fav-kind" />
-                @* a link, not a button: a button holds its stretched ::after to itself. A click opens the plan as the Plans page does *@
-                <a href="plans" class="fav-name fav-open" aria-label="@($"Edit {plan.Name}")" @onclick="() => Edit(plan)" @onclick:preventDefault>@plan.Name</a>
+                @* the name's link covers the whole card (fav-open): it opens the plan's page, as a Plans card does *@
+                <a href="plans/@plan.Id" class="fav-name fav-open">@plan.Name</a>
             </div>
             <div class="fav-meta muted small">@meta</div>
             <div class="fav-actions">
@@ -252,19 +252,7 @@ else
             </div>
         </article>;
 
-    // as on the Plans page: the running plan is edited through the plan bar, which can apply it to this session only
-    async Task Edit(PracticePlan p)
-    {
-        if (Runner.Active && Runner.Plan?.Id == p.Id) await Runner.RequestEditAsync();
-        else await PlanDialog.ShowAsync(Dialogs, p);
-    }
-
-    async Task Run(PracticePlan p)
-    {
-        if (p.Steps.Any(s => s.Kind == PlanStepKind.Piece && Store.GetPiece(s.PieceId) == null))
-            Snackbar.Add("Some steps refer to deleted pieces; skip them when they come up.", Severity.Warning);
-        await Runner.StartAsync(p);
-    }
+    Task Run(PracticePlan p) => PlanMenu.RunAsync(p, Store, Runner, Snackbar);
 
     async Task AddPiece()
     {

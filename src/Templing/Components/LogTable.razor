@@ -45,6 +45,7 @@ else
                             <td>
                                 @if (piece != null) { <a class="row-name" href="library/@piece.Id" @onclick:stopPropagation="true">@l.PieceName</a> } else { <span class="row-name">@l.PieceName</span> }
                                 @if (section != null) { <span class="muted small"> · @section</span> }
+                                @if (ShowPlan) { <PlanTag Log="l" /> }
                             </td>
                         }
                         else if (_hasParts)
@@ -86,9 +87,10 @@ else
                             <span class="mono muted">@(l.DurationSec is { } d ? Stats.Duration(d) : "—")</span>
                             <span class="log-edit" @onclick:stopPropagation="true"><MudTooltip Text="Edit entry"><MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@($"Edit entry {l.PieceName} {l.Date:d MMM}")" OnClick="() => Edit(log)" /></MudTooltip></span>
                         </div>
-                        @if (Effort.Get(l.Effort) is { } feel || !string.IsNullOrWhiteSpace(l.Notes))
+                        @if (Effort.Get(l.Effort) is { } feel || !string.IsNullOrWhiteSpace(l.Notes) || (ShowPiece && ShowPlan && l.PlanId != null))
                         {
                             <div class="log-row-sub">
+                                @if (ShowPiece && ShowPlan) { <PlanTag Log="l" /> }
                                 @if (Effort.Get(l.Effort) is { } f2) { <span class="feel-pill" style="--feel:@f2.Color">@f2.Label</span> }
                                 @if (!string.IsNullOrWhiteSpace(l.Notes)) { <span class="muted">@l.Notes</span> }
                             </div>
@@ -104,6 +106,8 @@ else
 @code {
     [Parameter] public List<PracticeLog> Logs { get; set; } = new();
     [Parameter] public bool ShowPiece { get; set; } = true;
+    /// <summary>With <see cref="ShowPiece"/>: tag each log practised in a plan with the plan (off on the plan's own page).</summary>
+    [Parameter] public bool ShowPlan { get; set; } = true;
     [Parameter] public int PageSize { get; set; } = 25;
     /// <summary>Shown instead of the default "No entries yet" when the list is empty (e.g. filtered to nothing).</summary>
     [Parameter] public RenderFragment? Empty { get; set; }
