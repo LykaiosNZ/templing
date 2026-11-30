@@ -38,7 +38,7 @@
                     <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Download" OnClick="() => AskFor(device)">Get data</MudButton>
                 }
                 <MudMenu Icon="@Icons.Material.Rounded.MoreVert" AriaLabel="@($"More for {device.Name}")" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-                    <MudMenuItem Icon="@Icons.Material.Rounded.LinkOff" OnClick="() => AfterMenu(() => Forget(device))">Forget…</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Rounded.LinkOff" IconColor="Color.Error" OnClick="() => AfterMenu(() => Forget(device))">Forget…</MudMenuItem>
                 </MudMenu>
             </div>
         </div>
