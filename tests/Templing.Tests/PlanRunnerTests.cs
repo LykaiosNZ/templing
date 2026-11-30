@@ -289,4 +289,45 @@ public class PlanRunnerTests
         await restored.GoToAsync(1);
         Assert.Equal(0, restored.FreeElapsedSec);
     }
+    [Fact]
+    public async Task A_session_logged_while_a_plan_runs_belongs_to_it()
+    {
+        var (runner, store, js, _) = await Init();
+        var metro = new MetronomeService(js, store);
+        await metro.InitAsync();
+        var during = new PlanRunner(metro, store, new FakeNav());
+        await during.StartAsync(store.GetPlan("p")!);
+
+        var log = metro.BuildSessionLog();
+        Assert.Equal("p", log.PlanId);
+        Assert.Equal("Routine", log.PlanName);
+
+        await during.EndAsync();
+        Assert.Null(metro.BuildSessionLog().PlanId);
+    }
+
+    [Fact]
+    public async Task A_log_made_during_a_free_step_is_marked_as_the_plan_s()
+    {
+        var (_, _, store, js, _) = await InitFree();
+
+        // Log practice with nothing loaded: not a session log, so not marked until the runner sees it
+        await store.SaveLogAsync(new PracticeLog { Id = "manual", PieceId = "a", PieceName = "A", DurationSec = 60 });
+
+        Assert.Equal("f", store.Logs.Single(l => l.Id == "manual").PlanId);
+        Assert.Equal("f", js.Db.Row<PracticeLog>("logs", "manual")!.PlanId);
+        Assert.Equal(["manual"], store.LogsForPlan("f").Select(l => l.Id));
+    }
+
+    [Fact]
+    public async Task Logs_made_outside_a_run_aren_t_marked()
+    {
+        var (runner, store, _, _) = await Init();
+        await runner.EndAsync();
+
+        await store.SaveLogAsync(new PracticeLog { Id = "later", PieceId = "a", PieceName = "A", DurationSec = 60 });
+
+        Assert.Null(store.Logs.Single(l => l.Id == "later").PlanId);
+        Assert.Empty(store.LogsForPlan("p"));
+    }
 }

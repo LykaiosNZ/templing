@@ -1,0 +1,218 @@
+@page "/plans/{Id}"
+@implements IDisposable
+@inject DataStore Store
+@inject PlanRunner Runner
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+@if (_plan is null)
+{
+    <MudAlert Severity="Severity.Warning">Plan not found. <a href="plans">Back to plans</a></MudAlert>
+}
+else
+{
+    var running = Running;
+    // the run's own steps, which may have been changed for this session only
+    var shown = running ? Runner.Plan! : _plan;
+    <PageTitle>@shown.Name · Templing</PageTitle>
+    <nav aria-label="Breadcrumb" class="crumbs"><a href="plans">Plans</a> <span aria-hidden="true">›</span> <span>@shown.Name</span></nav>
+    <div class="page-head">
+        <div>
+            <div class="d-flex align-center gap-1">
+                <h1 class="page-title" tabindex="-1">@shown.Name</h1>
+                <FavouriteToggle On="_plan.Favourite" Name="@_plan.Name" Size="Size.Medium" OnToggle="ToggleFavourite" />
+            </div>
+            <div class="plan-page-meta">@Meta(shown, running)</div>
+        </div>
+        @* run as an icon, the rest in the menu, as on the Plans page's cards and rows *@
+        <div class="d-flex gap-2 flex-wrap">
+            @if (running)
+            {
+                <MudTooltip Text="End plan">
+                    <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.Stop" aria-label="@($"End {shown.Name}")" OnClick="() => Runner.EndAsync()" />
+                </MudTooltip>
+            }
+            else
+            {
+                <MudTooltip Text="Run plan">
+                    <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {shown.Name}")" OnClick="() => Run()" />
+                </MudTooltip>
+            }
+            <PlanMenu Plan="_plan" Size="Size.Medium" Variant="Variant.Outlined" Dense="false" OnDeleted="@(() => Nav.NavigateTo("plans"))" />
+        </div>
+    </div>
+
+    <div class="mb-5"><PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" /></div>
+
+    <div class="tiles">
+        <StatTile Label="Days run" Value="@_days.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@DaysSub" />
+        <StatTile Label="Time logged" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@LogsSub" />
+        <StatTile Label="Average day" Seconds="@(_days > 0 ? _totalSec / _days : 0)" Icon="@Icons.Material.Rounded.AvTimer" Sub="@PiecesSub" />
+        <StatTile Label="Last run" Value="@(_plan.LastRun is { } lr ? Stats.Ago(lr, DateTime.Today) : "Not yet")" Icon="@Icons.Material.Rounded.History"
+                  Sub="@(_plan.LastRun is { } d ? Stats.Day(d) : null)" />
+    </div>
+
+    <MudGrid Spacing="4" Class="mt-1 equal-cards">
+        <MudItem xs="12" lg="6">
+            <section class="card chart-card">
+                <h2 class="card-title">Weekly practice time</h2>
+                <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true" Height="260" Fill="true" AriaLabel="Practice time in this plan per week" />
+            </section>
+        </MudItem>
+        <MudItem xs="12" lg="6">
+            <section class="card">
+                <h2 class="card-title">Practised in this plan</h2>
+                @if (_pieces.Count == 0)
+                {
+                    <MudText Class="muted">Nothing logged in this plan yet.</MudText>
+                }
+                else
+                {
+                    <div class="data-table-wrap">
+                        <table class="data-table plan-pieces">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Piece</th>
+                                    <th scope="col" class="num">Tempo</th>
+                                    <th scope="col" class="num">Logs</th>
+                                    <th scope="col" class="num">Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in _pieces)
+                                {
+                                    <tr>
+                                        <th scope="row">
+                                            @if (p.Piece != null) { <a class="row-name" href="library/@p.Piece.Id">@p.Piece.Name</a> }
+                                            else { <span class="row-name">@p.Name</span> }
+                                        </th>
+                                        <td class="num mono" title="@(p.First != null ? "First logged in this plan → latest" : null)">@p.Tempo</td>
+                                        <td class="num mono">@p.Logs</td>
+                                        <td class="num mono">@Stats.Duration(p.Sec)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </MudItem>
+        <MudItem xs="12">
+            <section class="card collapsible @(StepsOpen ? "open" : "")">
+                <div class="card-head">
+                    <button type="button" class="collapse-toggle" aria-expanded="@(StepsOpen ? "true" : "false")" aria-controls="plan-steps-body" @onclick="() => _stepsOpen = !StepsOpen">
+                        <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Class="collapse-chevron" Size="Size.Small" />
+                        <h2 class="card-title">Steps</h2>
+                        @if (!StepsOpen)
+                        {
+                            <span class="collapse-summary muted">@StepsSummary(shown)</span>
+                        }
+                    </button>
+                </div>
+                <div id="plan-steps-body" hidden="@(!StepsOpen)">
+                    <ol class="plan-list">
+                        @for (int i = 0; i < shown.Steps.Count; i++)
+                        {
+                            var s = shown.Steps[i];
+                            var idx = i;
+                            var missing = PlanStepSummary.IsMissing(s, Store);
+                            <li class="@(s.Kind == PlanStepKind.Rest ? "rest" : "") @(missing ? "missing" : "") @(running && Runner.Index == idx ? "on" : "")">
+                                <PlanStepSummary Step="s" Index="idx" />
+                                @if (!running)
+                                {
+                                    <MudTooltip Text="Start from this step" RootClass="pl-start">
+                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {shown.Name} from step {idx + 1}")" OnClick="() => Run(idx)" />
+                                    </MudTooltip>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </div>
+            </section>
+        </MudItem>
+        <MudItem xs="12">
+            @* on the page, not in a card, like a piece's log and History *@
+            <section class="piece-log">
+                <h2 class="card-title">Log</h2>
+                @* the key: another plan's log starts on page 1 *@
+                <LogTable @key="_plan.Id" Logs="_logs" ShowPlan="false">
+                    <Empty><MudText Class="muted pa-4">Nothing logged yet. Practice you log while this plan runs is listed here.</MudText></Empty>
+                </LogTable>
+            </section>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    /// <summary>A piece practised in the plan: its tempo the first and latest time it was logged here, how often and for how long.</summary>
+    record PieceRow(string Name, Piece? Piece, string? First, string Tempo, int Logs, int Sec, DateTime Last);
+
+    PracticePlan? _plan;
+    List<PracticeLog> _logs = new();
+    List<PieceRow> _pieces = new();
+    int _days, _totalSec, _daysThisMonth;
+    List<string> _weekLabels = new(), _weekTips = new();
+    List<double> _weekValues = new();
+    bool? _stepsOpen;
+
+    bool Running => _plan != null && Runner.Active && Runner.Plan?.Id == _plan.Id;
+    bool StepsOpen => _stepsOpen ?? true;
+
+    string? DaysSub => _days == 0 ? "Nothing logged yet" : $"{_daysThisMonth} this month";
+    string LogsSub => _logs.Count == 1 ? "in 1 log" : $"in {_logs.Count} logs";
+    string? PiecesSub => _pieces.Count switch { 0 => null, 1 => "1 piece", var n => $"{n} pieces in all" };
+
+    static string StepsSummary(PracticePlan p) => $"{p.Steps.Count} step{(p.Steps.Count == 1 ? "" : "s")} · {Stats.DurationMin(p.TotalMinutes)}";
+
+    string Meta(PracticePlan p, bool running)
+    {
+        var parts = new List<string> { StepsSummary(p) };
+        if (running) parts.Add($"Step {Runner.Index + 1} of {p.Steps.Count}{(Runner.EditedForSession ? " · changed for this session" : "")}");
+        else parts.Add($"created {Stats.Day(p.Created)}");
+        return string.Join(" · ", parts);
+    }
+
+    protected override void OnInitialized() { Store.Changed += OnChanged; Runner.Changed += OnRunnerChanged; }
+    protected override void OnParametersSet() { _stepsOpen = null; Refresh(); }
+    void OnChanged() { Refresh(); InvokeAsync(StateHasChanged); }
+    void OnRunnerChanged() => InvokeAsync(StateHasChanged);
+
+    void Refresh()
+    {
+        _plan = Store.GetPlan(Id);
+        if (_plan == null) return;
+        var logs = Store.LogsForPlan(_plan.Id);
+        _logs = logs.ToList();
+        _totalSec = logs.Sum(l => l.DurationSec ?? 0);
+        var days = logs.Select(l => l.Date.Date).Distinct().ToList();
+        _days = days.Count;
+        var month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        _daysThisMonth = days.Count(d => d >= month);
+        var weeks = Stats.WeeklySeconds(logs, DateTime.Today, 12);
+        _weekLabels = Stats.WeekLabels(weeks);
+        _weekTips = Stats.WeekTips(weeks);
+        _weekValues = weeks.Select(w => w.sec / 60.0).ToList();
+        _pieces = logs.GroupBy(l => l.PieceId ?? "name:" + l.PieceName).Select(g =>
+        {
+            var piece = Store.GetPiece(g.First().PieceId);
+            var last = g.Last();
+            // tempo in the unit of the latest log that has one (a piece's unit can change)
+            var valued = g.Where(l => l.Value.HasValue).ToList();
+            var unit = valued.LastOrDefault()?.Unit;
+            valued = valued.Where(l => l.Unit == unit).ToList();
+            var suffix = unit == TempoUnit.Percent ? "%" : "";
+            string? first = valued.Count > 1 ? $"{valued[0].Value:0}{suffix}" : null;
+            var latest = valued.LastOrDefault() is { } lv ? $"{lv.Value:0}{suffix}" : "—";
+            return new PieceRow(piece?.Name ?? last.PieceName, piece, first, first != null && first != latest ? $"{first} → {latest}" : latest,
+                g.Count(), g.Sum(l => l.DurationSec ?? 0), last.Date);
+        }).OrderByDescending(p => p.Last).ThenByDescending(p => p.Sec).ToList();
+    }
+
+    async Task ToggleFavourite() { _plan!.Favourite = !_plan.Favourite; await Store.SavePlanAsync(_plan); }
+
+    Task Run(int from = 0) => PlanMenu.RunAsync(_plan!, Store, Runner, Snackbar, from);
+
+    public void Dispose() { Store.Changed -= OnChanged; Runner.Changed -= OnRunnerChanged; }
+}

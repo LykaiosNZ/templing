@@ -215,6 +215,27 @@ public static class DemoData
             },
         };
 
+        // morning sessions of the warm-ups were the warm-up plan, and from its first month, evening sessions of its songs on
+        // Tuesdays, Thursdays and Saturdays were Repertoire, so both plans' pages have a history
+        var warmup = practicePlans[0];
+        var songs = practicePlans[1];
+        var warmupPieces = warmup.Steps.Select(s => s.PieceId).OfType<string>().ToHashSet();
+        var songPieces = songs.Steps.Select(s => s.PieceId).OfType<string>().ToHashSet();
+        foreach (var log in logs)
+        {
+            var morning = log.Logged?.Hour < 12;
+            var plan = morning && warmupPieces.Contains(log.PieceId ?? "") ? warmup
+                : !morning && log.Date >= songs.Created && songPieces.Contains(log.PieceId ?? "")
+                  && log.Date.DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday or DayOfWeek.Saturday ? songs
+                : null;
+            if (plan == null) continue;
+            log.PlanId = plan.Id;
+            log.PlanName = plan.Name;
+            log.Source = "plan";
+        }
+        foreach (var plan in practicePlans)
+            plan.LastRun = logs.LastOrDefault(l => l.PlanId == plan.Id)?.Logged ?? plan.LastRun;
+
         // two groups, and a few pieces left out of both, so the Library shows "No group" too
         var repertoire = new PieceGroup { Id = "demo-group-repertoire", Name = "Repertoire", Colour = "purple" };
         var warmups = new PieceGroup { Id = "demo-group-warmups", Name = "Warm-ups", Colour = "green" };

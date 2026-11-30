@@ -598,9 +598,14 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
             Value = Silent ? null : Math.Round(max),
             ValueMin = !Silent && min.HasValue && Math.Round(min.Value) < Math.Round(max) - 0.5 ? Math.Round(min.Value) : null,
             DurationSec = (int)Math.Round(SessionActiveSec),
-            Source = "metronome"
+            Source = "metronome",
+            PlanId = RunningPlan?.Id,
+            PlanName = RunningPlan?.Name,
         };
     }
+
+    /// <summary>The plan being run (kept in step by <see cref="PlanRunner"/>): a session logged meanwhile belongs to it.</summary>
+    public PracticePlan? RunningPlan { get; set; }
 
     public async ValueTask DisposeAsync()
     {

@@ -7,7 +7,7 @@ namespace Templing.Services;
 public enum StepState { Ready, Running, Finished }
 
 /// <summary>Shown after the last step: what got done.</summary>
-public record PlanSummary(string Name, int Steps, int Done, int Logs, int LoggedSec);
+public record PlanSummary(string PlanId, string Name, int Steps, int Done, int Logs, int LoggedSec);
 
 /// <summary>
 /// Walks through a practice plan one step at a time. Each step loads its piece into the metronome
@@ -41,7 +41,8 @@ public class PlanRunner
     }
 
     /// <summary>The plan being run: the saved plan, or this run's own copy once it was changed for this session only.</summary>
-    public PracticePlan? Plan { get; private set; }
+    public PracticePlan? Plan { get => _plan; private set { _plan = value; _metro.RunningPlan = value; } }
+    private PracticePlan? _plan;
     /// <summary>The run's steps were changed for this session only (the saved plan is as it was).</summary>
     public bool EditedForSession { get; private set; }
     public int Index { get; private set; }
@@ -202,7 +203,7 @@ public class PlanRunner
     {
         await _metro.StopAsync();
         await _metro.ClearStepIntervalsAsync();
-        Summary = finished && Plan != null ? new PlanSummary(Plan.Name, Plan.Steps.Count, Completed.Count, Logs, LoggedSec) : null;
+        Summary = finished && Plan != null ? new PlanSummary(Plan.Id, Plan.Name, Plan.Steps.Count, Completed.Count, Logs, LoggedSec) : null;
         Plan = null;
         EditedForSession = false;
         await _store.RemoveSessionAsync(RunKey);
@@ -335,13 +336,22 @@ public class PlanRunner
         await SaveRunAsync();
     }
 
-    /// <summary>Practice logged during a free step (as it ends, or with Log practice meanwhile) is the plan's, and no longer unlogged.</summary>
+    /// <summary>
+    /// Practice logged during a free step (as it ends, or with Log practice meanwhile) is the plan's, and no longer unlogged.
+    /// A log made there without a session (Log practice with nothing loaded) is marked as the plan's here.
+    /// </summary>
     private async void OnLogAdded(PracticeLog log)
     {
-        if (Current is not { Kind: PlanStepKind.Free }) return;
+        if (Current is not { Kind: PlanStepKind.Free } || Plan is not { } plan) return;
         Logs++;
         LoggedSec += log.DurationSec ?? 0;
         FreeLoggedSec += log.DurationSec ?? 0;
+        if (log.PlanId == null)
+        {
+            log.PlanId = plan.Id;
+            log.PlanName = plan.Name;
+            await _store.SaveLogAsync(log);
+        }
         await SaveRunAsync();
         Changed?.Invoke();
     }

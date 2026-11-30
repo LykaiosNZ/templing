@@ -72,8 +72,8 @@ else if (Runner.Summary is { } sum)
                 </span>
             </div>
             <div class="plan-bar-actions">
-                <MudTooltip Text="View history">
-                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.History" Href="history" aria-label="View history" OnClick="() => Runner.DismissSummary()" />
+                <MudTooltip Text="Plan history">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.History" Href="@($"plans/{sum.PlanId}")" aria-label="@($"{sum.Name} history")" OnClick="() => Runner.DismissSummary()" />
                 </MudTooltip>
                 <MudTooltip Text="Dismiss">
                     <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" aria-label="Dismiss" OnClick="() => Runner.DismissSummary()" />
