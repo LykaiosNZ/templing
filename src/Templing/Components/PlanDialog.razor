@@ -14,7 +14,7 @@
                 <MudText Typo="Typo.body2" Class="muted">This plan is running. Changing or removing the step you're on starts it over.</MudText>
             }
             <div class="d-flex justify-space-between align-center flex-wrap gap-2">
-                <MudText Typo="Typo.subtitle2">Steps (@_m.Steps.Count) · @Stats.Duration((int)(_m.TotalMinutes * 60)) total</MudText>
+                <MudText Typo="Typo.subtitle2">Steps (@_m.Steps.Count) · @Stats.DurationMin(_m.TotalMinutes) total</MudText>
                 <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" OverrideStyles="true" Class="split-button" aria-label="Add a step">
                     <MudButton StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece">Add piece</MudButton>
                     <MoreMenu Tooltip="More steps" Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Dense="true">

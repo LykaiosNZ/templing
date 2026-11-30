@@ -200,7 +200,7 @@ else
 
     // when first, as a piece's line ("Today · 132"): "3 days ago · 6 steps · 53 min"
     string PlanMeta(PracticePlan p) =>
-        $"{(p.LastRun is { } lr ? Ago(lr) : "Not run yet")} · {p.Steps.Count} step{(p.Steps.Count == 1 ? "" : "s")} · {Stats.Duration((int)(p.TotalMinutes * 60))}";
+        $"{(p.LastRun is { } lr ? Ago(lr) : "Not run yet")} · {p.Steps.Count} step{(p.Steps.Count == 1 ? "" : "s")} · {Stats.DurationMin(p.TotalMinutes)}";
 
     RenderFragment Card(DashCard c) => c.Plan is { } plan ? PlanCardView(plan, c.Meta) : PieceCardView(c.Piece!, c.Stats!, c.Meta);
 

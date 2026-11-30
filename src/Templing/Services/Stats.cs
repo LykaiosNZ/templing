@@ -137,7 +137,21 @@ public static class Stats
         return sec <= 0 ? "0 min" : $"{sec} sec";
     }
 
-    public static string DurationMin(double min) => Duration((int)Math.Round(min * 60));
+    /// <summary>
+    /// A set length in minutes (plan steps, goals), to the second: "2 min 30 sec", "1 hr 5 min". Unlike
+    /// <see cref="Duration"/>, which rounds practised time down to the minute, a step set to 2:30 must not read "2 min".
+    /// </summary>
+    public static string DurationMin(double min)
+    {
+        var sec = (int)Math.Round(min * 60);
+        if (sec <= 0) return "0 min";
+        var ts = TimeSpan.FromSeconds(sec);
+        var parts = new List<string>(3);
+        if (ts.TotalHours >= 1) parts.Add($"{(int)ts.TotalHours} hr");
+        if (ts.Minutes > 0) parts.Add($"{ts.Minutes} min");
+        if (ts.Seconds > 0) parts.Add($"{ts.Seconds} sec");
+        return string.Join(" ", parts);
+    }
 
     public static string Clock(double sec)
     {

@@ -17,7 +17,7 @@ The house rules for how screens look and read. Follow them when building or chan
 
 | What | Format | Helper |
 | --- | --- | --- |
-| Durations in text | `45 sec`, `10 min`, `1 hr`, `1 hr 5 min`: always `hr`, `min`, `sec` | `Stats.Duration(sec)` |
+| Durations in text | `45 sec`, `10 min`, `1 hr`, `1 hr 5 min`: always `hr`, `min`, `sec` | `Stats.Duration(sec)` for practised time (rounded down to the minute); `Stats.DurationMin(min)` for set lengths (plan steps and totals, goals), which keeps seconds: `2 min 30 sec` |
 | Running clocks / countdowns | `m:ss`, `h:mm:ss` | `Stats.Clock(sec)` |
 | Duration inputs | h:mm:ss as one field of three numbers with fixed colons | `<DurationInput>` (never number fields or `MudTimePicker`) |
 | Chart axis ticks and tooltips | durations in round steps ("30 min", "1 hr 30 min"), same format as text | `BarChart Minutes` (C# formats every tick and tooltip and sends the text to charts.js) |
