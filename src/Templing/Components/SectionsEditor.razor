@@ -20,6 +20,18 @@
             }
         </div>
     }
+    @if (SameTempo is { } same)
+    {
+        @* one tempo for the whole piece (an exercise played through at one speed, e.g. one bar of each division) *@
+        <div class="d-flex flex-wrap gap-3 align-center sec-shared">
+            <MudSwitch T="bool" Value="same" ValueChanged="SetSameTempo" Color="Color.Primary" Label="Same tempo for all sections" />
+            @if (same && Sections.Count > 0)
+            {
+                <MudNumericField T="double" Value="Sections[0].Bpm" ValueChanged="SetSharedBpm" Label="@BpmLabel" Min="TempoLimits.MinBpm" Max="TempoLimits.MaxBpm"
+                                 Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-num" />
+            }
+        </div>
+    }
     <div class="edit-rows" role="list" aria-label="Sections">
         @for (int i = 0; i < Sections.Count; i++)
         {
@@ -55,7 +67,10 @@
                 {
                     <div class="er-body sec-body" id="@($"sec-body-{s.Id}")">
                         <MudTextField @bind-Value="s.Name" @bind-Value:after="Changed" Label="Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-name" />
-                        <MudNumericField T="double" @bind-Value="s.Bpm" @bind-Value:after="Changed" Label="@BpmLabel" Min="TempoLimits.MinBpm" Max="TempoLimits.MaxBpm" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-num" />
+                        @if (SameTempo != true)
+                        {
+                            <MudNumericField T="double" @bind-Value="s.Bpm" @bind-Value:after="Changed" Label="@BpmLabel" Min="TempoLimits.MinBpm" Max="TempoLimits.MaxBpm" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-num" />
+                        }
                         @if (!s.FromScore)
                         {
                             <MeterInput Section="s" OnChanged="Changed" />
@@ -96,6 +111,12 @@
     [Parameter] public bool QuickAdd { get; set; } = true;
     /// <summary>A new piece: the first named section replaces the untouched default "Main" instead of adding beside it.</summary>
     [Parameter] public bool ReplaceDefault { get; set; }
+    /// <summary>
+    /// Null: every section has its own tempo field. Otherwise a "Same tempo for all sections" switch, and while it's on
+    /// one tempo field that sets every section (nothing new is stored: the sections just all have that tempo).
+    /// </summary>
+    [Parameter] public bool? SameTempo { get; set; }
+    [Parameter] public EventCallback<bool> SameTempoChanged { get; set; }
 
     // sections whose fields are showing; the rest show as one-line summaries
     readonly HashSet<string> _open = new();
@@ -126,6 +147,20 @@
     }
 
     Task Changed() => OnChanged.InvokeAsync();
+
+    /// <summary>Switching it on gives every section the first one's tempo.</summary>
+    async Task SetSameTempo(bool on)
+    {
+        if (on && Sections.Count > 0) foreach (var x in Sections) x.Bpm = Sections[0].Bpm;
+        await SameTempoChanged.InvokeAsync(on);
+        await Changed();
+    }
+
+    Task SetSharedBpm(double bpm)
+    {
+        foreach (var x in Sections) x.Bpm = bpm;
+        return Changed();
+    }
 
     void Toggle(Section s) { if (!_open.Remove(s.Id)) _open.Add(s.Id); }
     void OpenOnly(Section s) { _open.Clear(); _open.Add(s.Id); }

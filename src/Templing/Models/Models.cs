@@ -130,8 +130,8 @@ public class Piece
     /// </summary>
     public double? StartTempo { get; set; }
     public List<Section> Sections { get; set; } = new() { new Section() };
-    /// <summary>The metronome plays the sections in order (false: it loops the current one). Remembered from the last change.</summary>
-    public bool PlayThrough { get; set; }
+    /// <summary>The metronome plays the sections in order (false: it loops the current one). Remembered from the last change; new pieces play through.</summary>
+    public bool PlayThrough { get; set; } = true;
     /// <summary>When playing through: go back to the first section at the end (false: stop there).</summary>
     public bool Loop { get; set; }
     public string? Notes { get; set; }
@@ -320,9 +320,9 @@ public class MetronomePreset
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "Custom";
     public List<Section> Sections { get; set; } = new() { new Section() };
-    public bool PlayThrough { get; set; }
+    public bool PlayThrough { get; set; } = true;
     /// <summary>When playing through: go back to the first section at the end (false: stop there).</summary>
-    public bool Loop { get; set; } = true;
+    public bool Loop { get; set; }
     /// <summary>The click for this custom metronome (a <c>ClickSounds</c> id); null = the default from Settings.</summary>
     public string? Sound { get; set; }
     public DateTime Created { get; set; } = DateTime.Now;

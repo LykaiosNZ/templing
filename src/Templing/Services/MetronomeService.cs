@@ -485,9 +485,16 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
 
     public int TapCount => _taps.Count;
 
+    /// <summary>Every section at its own written tempo (×1). Mid-run it's a manual tempo change, so it ends a speed-trainer ramp.</summary>
     public async Task ResetFactorAsync()
     {
-        Factor = 1; await PushConfig(); Changed?.Invoke();
+        Factor = 1;
+        if (IsRunning)
+        {
+            if (Training.Enabled) Training.Enabled = false;
+            State.factor = Factor;
+        }
+        await PushConfig(); Changed?.Invoke();
     }
 
     // ------------------------------------------------------------ config
