@@ -1,24 +1,24 @@
-@* The volume slider, with a mute button before it (ShowMute). Used in the rail's Sound section and, without the
-   button (the strip's own button mutes), in the strip's volume pop-up.
+@* The volume slider. In the rail's Sound section it's a row with a mute button before it; in the strip's pop-up it's
+   upright (Vertical), with no mute button, since the strip's own button above it mutes.
    Muting isn't saved (it's the M key's mute); moving the slider turns the sound back on. *@
 @implements IDisposable
 @inject MetronomeService Metro
 
-<div class="volume-row @(Metro.Muted ? "is-muted" : "")">
-    @if (ShowMute)
+<div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Metro.Muted ? "is-muted" : "")">
+    @if (!Vertical)
     {
         <MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")">
             <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small"
                            aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
         </MudTooltip>
     }
-    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" aria-label="Volume" Class="volume-slider" />
+    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" Vertical="Vertical" aria-label="Volume" Class="volume-slider" />
     <span class="volume-value">@Percent</span>
 </div>
 
 @code {
-    /// <summary>Show the mute button before the slider (off where another button beside it already mutes).</summary>
-    [Parameter] public bool ShowMute { get; set; } = true;
+    /// <summary>Upright, without the mute button: the strip's pop-up, under its own mute button.</summary>
+    [Parameter] public bool Vertical { get; set; }
 
     protected override void OnInitialized() => Metro.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
