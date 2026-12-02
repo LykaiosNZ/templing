@@ -1,4 +1,5 @@
-@* The volume slider with a mute button, for the app bar (VolumeButton): a row with the button first on wider
+@* The volume slider (its level shows over the thumb while it's dragged: the gain runs 0–1, the "0%" format shows
+   0–100%) with a mute button, for the app bar (VolumeButton): a row with the button first on wider
    screens, or upright (Vertical) with the button at its foot in the phones' pop-up.
    Muting isn't saved (it's the M key's mute); moving the slider turns the sound back on. *@
 @implements IDisposable
@@ -6,8 +7,7 @@
 
 <div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Metro.Muted ? "is-muted" : "")">
     @if (!Vertical) { @Mute }
-    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" Vertical="Vertical" aria-label="Volume" Class="volume-slider" />
-    <span class="volume-value">@Percent</span>
+    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" Vertical="Vertical" ValueLabel="true" ValueLabelFormat="0%" aria-label="Volume" Class="volume-slider" />
     @if (Vertical) { @Mute }
 </div>
 
@@ -23,9 +23,6 @@
     protected override void OnInitialized() => Metro.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
     public void Dispose() => Metro.Changed -= OnChanged;
-
-    // the gain runs 0–1, shown as 0–100%
-    string Percent => $"{Math.Round(Metro.Settings.Volume * 100):0}%";
 
     async Task SetVolume(double v)
     {

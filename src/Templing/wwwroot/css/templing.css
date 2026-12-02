@@ -569,13 +569,12 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .volume-row { display: flex; align-items: center; gap: 8px; }
 .volume-row .volume-slider { flex: 1; }
 .volume-row.is-muted .volume-slider { opacity: .4; }
-.volume-row .volume-value { flex: none; min-width: 4ch; text-align: right; color: var(--ink-2); font-size: .85rem; font-variant-numeric: tabular-nums; }
-.volume-row.is-muted .volume-value { opacity: .4; }
 .volume-row.vertical { flex-direction: column; gap: 4px; }
 /* MudBlazor turns a vertical slider with a rotate, which leaves its box lying down: give it a length and height, and
    margins of half their difference, so it takes up its upright size */
 .volume-row.vertical .volume-slider.mud-slider { flex: none; width: 120px; height: 24px; margin: 48px -48px; }
-.volume-row.vertical .volume-value { min-width: 0; text-align: center; }
+/* the rotated slider's "above" is the left: turned back upright, it reads beside the thumb */
+.volume-row.vertical .mud-slider .mud-slider-value-label { transform: translateX(-50%) translateY(-230%) rotate(90deg); }
 .click-sound-picker { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .click-sound-picker .click-sound-select { flex: 1; min-width: 0; }
 .setting-control .click-sound-picker { width: 300px; max-width: 100%; }
@@ -586,6 +585,8 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .vol-inline { margin: 0 4px; }
 .vol-inline .volume-row { gap: 6px; }
 .vol-inline .volume-row .volume-slider { flex: none; width: 110px; }
+/* the level shows while dragging (ValueLabel): below the thumb in the bar, where above would be off the top of the screen */
+.vol-inline .mud-slider .mud-slider-value-label { top: 100%; transform: translateX(-50%) translateY(6px); }
 .vol-pop { padding: 12px 4px 8px; width: 48px; }
 .options-sheet.mud-drawer { max-height: 80vh; height: auto !important; border-radius: 5px 5px 0 0; }
 @media (max-width: 600px) {
