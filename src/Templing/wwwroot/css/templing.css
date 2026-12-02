@@ -583,6 +583,9 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .setting-row-sub .setting-text { padding-left: 20px; }
 .rail-strip { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; }
 .rail-strip-divider.mud-divider { width: 24px; margin: 2px 0; }
+.vol-inline { margin: 0 8px 0 4px; }
+.vol-inline .volume-row { gap: 6px; }
+.vol-inline .volume-row .volume-slider { flex: none; width: 110px; }
 .vol-pop { padding: 12px 4px 8px; width: 48px; }
 .options-sheet.mud-drawer { max-height: 80vh; height: auto !important; border-radius: 5px 5px 0 0; }
 @media (max-width: 600px) {

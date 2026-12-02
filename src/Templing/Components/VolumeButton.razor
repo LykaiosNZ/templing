@@ -1,9 +1,13 @@
-@* The app bar's sound button (volume is app-wide): a click mutes / unmutes, the icon showing which; hovering shows an
-   upright volume slider straight below it, clear of the tooltip on its left. *@
+@* The app bar's volume (it's app-wide). Wider screens: the mute button and slider sit in the bar (vol-inline). Phones
+   (hide-phone / show-phone, as the Log button): just the button, a click mutes / unmutes, the icon showing which, and
+   hovering shows an upright volume slider straight below it, clear of the tooltip on its left. *@
 @implements IDisposable
 @inject MetronomeService Metro
 
-<div class="vol-button" @onmouseenter="Enter" @onmouseleave="Leave" @onfocusin="Enter" @onfocusout="Leave">
+<div class="vol-inline hide-phone">
+    <VolumeControl />
+</div>
+<div class="vol-button show-phone" @onmouseenter="Enter" @onmouseleave="Leave" @onfocusin="Enter" @onfocusout="Leave">
     <MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")" Placement="Placement.Left">
         <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
                        aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
