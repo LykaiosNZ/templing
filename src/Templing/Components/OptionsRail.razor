@@ -41,7 +41,7 @@
 @code {
     /// <summary>The sections (<see cref="RailSection"/>), plus anything always shown at the top such as the source select.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
-    /// <summary>Quick controls for the hidden rail: <see cref="RailToggle"/>s and <see cref="RailVolume"/>.</summary>
+    /// <summary>Quick controls for the hidden rail: <see cref="RailToggle"/>s.</summary>
     [Parameter] public RenderFragment? Strip { get; set; }
 
     // starts hidden (the open rail floats over the page); kept for the session (shared by the Metronome and Timer pages) but not saved

@@ -239,8 +239,6 @@
         <RailToggle Title="Speed trainer" Icon="@Icons.Material.Rounded.TrendingUp" On="Metro.Training.Enabled" OnToggle="() => SetTraining(!Metro.Training.Enabled)" Disabled="Metro.TrainingPinned" />
         <RailToggle Title="Intervals" Icon="@Icons.Material.Rounded.Timelapse" On="Metro.EffectiveIntervals.Enabled" OnToggle="() => SetIntervals(!Metro.Settings.Interval.Enabled)" Disabled="Metro.StepPinned" />
         <RailToggle Title="Count-in" Icon="@Icons.Material.Rounded.HourglassTop" On="Metro.Settings.CountIn" OnToggle="() => SetCountIn(!Metro.Settings.CountIn)" />
-        <MudDivider Class="rail-strip-divider" />
-        <RailVolume />
     </Strip>
     <ChildContent>
         <div class="rail-src">
