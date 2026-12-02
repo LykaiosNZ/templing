@@ -169,4 +169,19 @@ public class MetronomeServiceTests
         Assert.Equal(75, metro.Value);
         Assert.Equal(75, metro.Training.Start);
     }
+
+    [Fact]
+    public async Task Play_as_written_plays_every_section_at_its_own_tempo()
+    {
+        var piece = new Piece { StartTempo = 96, Sections = [new Section { Bpm = 120 }, new Section { Bpm = 90 }], PlayThrough = true };
+        var (metro, js) = await Init(piece);
+        await metro.LoadPieceAsync(piece);
+        Assert.Equal(0.8, Config(js).GetProperty("factor").GetDouble(), 9);
+
+        await metro.ResetFactorAsync();
+        Assert.Equal(1, Config(js).GetProperty("factor").GetDouble(), 9);
+        Assert.Equal(120, metro.Value);
+        await metro.SetStepAsync(1);
+        Assert.Equal(90, metro.Value);
+    }
 }
