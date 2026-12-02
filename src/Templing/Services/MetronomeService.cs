@@ -229,8 +229,45 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         _ref = DotNetObjectReference.Create(this);
         await _mod.InvokeVoidAsync("init", _ref);
         LoadFreeInternal();
+        store.Changed += OnStoreChanged;
         await PushConfig();
         Changed?.Invoke(); // listeners that rendered before init (the mini player) show the loaded tempo
+    }
+
+    /// <summary>
+    /// Editing a piece saves a new copy (the piece dialog works on one), so the loaded piece would keep its old
+    /// sections, and saving the playback or click from here would write the old copy back over the edit.
+    /// </summary>
+    void OnStoreChanged()
+    {
+        if (Source == MetronomeSource.Piece && Piece != null && store.GetPiece(Piece.Id) is { } fresh && !ReferenceEquals(fresh, Piece))
+            _ = AdoptPieceAsync(fresh);
+    }
+
+    /// <summary>
+    /// Takes in an edited copy of the loaded piece, even mid-run: its sections, playback and click. It stays on the same
+    /// section (by id) and tempo; a new tempo unit opens it again where it would open (the old tempo means nothing in it).
+    /// </summary>
+    async Task AdoptPieceAsync(Piece fresh)
+    {
+        var oldUnit = Unit;
+        var shown = ToValue(Factor);
+        var stepId = Sections[Math.Clamp(IsRunning ? State.step : CurrentStep, 0, Sections.Count - 1)].Id;
+        Piece = fresh;
+        SourceSound = fresh.Sound;
+        Sections = fresh.Sections.Count > 0 ? fresh.Sections.Select(s => s.Clone()).ToList() : [new Section()];
+        PlayThrough = fresh.PlayThrough && Sections.Count > 1; Loop = fresh.Loop;
+        CurrentStep = Math.Max(0, Sections.FindIndex(s => s.Id == stepId));
+        if (fresh.Unit == oldUnit) Factor = ToFactor(shown);
+        else
+        {
+            var start = OpeningTempo(fresh);
+            Factor = ToFactor(start);
+            if (_pieceTraining != null) { _pieceTraining.Start = Math.Round(start); _pieceTraining.End = Math.Round(TrainerEnd(fresh, start)); }
+        }
+        if (IsRunning && !Training.Enabled) State.factor = Factor;
+        await PushConfig();
+        Changed?.Invoke();
     }
 
     // ------------------------------------------------------------ loading
@@ -609,6 +646,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        store.Changed -= OnStoreChanged;
         if (_mod != null) { try { await _mod.InvokeVoidAsync("stop"); await _mod.DisposeAsync(); } catch { } }
         _ref?.Dispose();
     }
