@@ -1,4 +1,4 @@
-@* The volume slider. In the rail's Sound section it's a row with a mute button before it; in the strip's pop-up it's
+@* The volume slider. In the rail's Sound section and the app bar (wider screens) it's a row with a mute button before it; in the strip's pop-up it's
    upright (Vertical), with no mute button, since the strip's own button above it mutes.
    Muting isn't saved (it's the M key's mute); moving the slider turns the sound back on. *@
 @implements IDisposable
@@ -8,7 +8,7 @@
     @if (!Vertical)
     {
         <MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")">
-            <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small"
+            <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
                            aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
         </MudTooltip>
     }
