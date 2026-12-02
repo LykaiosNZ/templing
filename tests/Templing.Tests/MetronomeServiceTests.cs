@@ -103,4 +103,70 @@ public class MetronomeServiceTests
         await metro.SetMutedAsync(true);
         Assert.Equal(0, Config(js).GetProperty("volume").GetDouble());
     }
+
+    /// <summary>An edited copy, as the piece dialog saves it.</summary>
+    static Piece Copy(Piece p) => JsonSerializer.Deserialize<Piece>(JsonSerializer.Serialize(p, DataStore.Json), DataStore.Json)!;
+
+    static async Task<(MetronomeService metro, DataStore store, FakeJs js, Piece loaded)> LoadStored(Piece piece)
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("pieces", piece));
+        var metro = new MetronomeService(js, store);
+        await metro.InitAsync();
+        var loaded = store.GetPiece(piece.Id)!;
+        await metro.LoadPieceAsync(loaded);
+        return (metro, store, js, loaded);
+    }
+
+    [Fact]
+    public async Task Editing_the_loaded_piece_reaches_the_metronome()
+    {
+        var piece = new Piece { StartTempo = 95, Sections = [new Section { Id = "a", Bpm = 100 }, new Section { Id = "b", Bpm = 100 }] };
+        var (metro, store, js, loaded) = await LoadStored(piece);
+        await metro.SetStepAsync(1);
+
+        var edit = Copy(loaded);
+        edit.Sections[1].Bpm = 120; edit.Sections[1].Bars = 2; edit.Sections[1].Subdivision = 2;
+        edit.PlayThrough = true;
+        await store.SavePieceAsync(edit);
+
+        Assert.Same(edit, metro.Piece);
+        Assert.Equal(1, metro.CurrentStep);
+        Assert.Equal(95, metro.Value); // the tempo shown stays where it was
+        var cfg = Config(js);
+        Assert.True(cfg.GetProperty("playThrough").GetBoolean());
+        var step = cfg.GetProperty("steps")[1];
+        Assert.Equal(120, step.GetProperty("bpm").GetDouble());
+        Assert.Equal(2, step.GetProperty("bars").GetInt32());
+        Assert.Equal(2, step.GetProperty("subdivision").GetInt32());
+    }
+
+    [Fact]
+    public async Task Changing_playback_after_an_edit_keeps_the_edit()
+    {
+        var piece = new Piece { Sections = [new Section { Bpm = 100 }, new Section { Bpm = 100 }] };
+        var (metro, store, js, loaded) = await LoadStored(piece);
+
+        var edit = Copy(loaded);
+        edit.Sections[0].Bpm = 60;
+        await store.SavePieceAsync(edit);
+        await metro.SetPlaybackAsync(true, true);
+
+        Assert.Equal(60, store.GetPiece(piece.Id)!.Sections[0].Bpm);
+        Assert.Equal(60, js.Db.Row<Piece>("pieces", piece.Id)!.Sections[0].Bpm);
+    }
+
+    [Fact]
+    public async Task A_new_unit_opens_the_piece_again()
+    {
+        var piece = new Piece { StartTempo = 90, Sections = [new Section { Bpm = 120 }] };
+        var (metro, store, _, loaded) = await LoadStored(piece);
+
+        var edit = Copy(loaded);
+        edit.Unit = TempoUnit.Percent; edit.StartTempo = 75;
+        await store.SavePieceAsync(edit);
+
+        Assert.Equal(TempoUnit.Percent, metro.Unit);
+        Assert.Equal(75, metro.Value);
+        Assert.Equal(75, metro.Training.Start);
+    }
 }
