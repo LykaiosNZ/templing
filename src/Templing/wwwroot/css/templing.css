@@ -545,6 +545,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .rail-sec-title { font-size: .95rem; font-weight: 700; margin: 0; flex: 1; letter-spacing: -.01em; }
 /* a feature's section: the whole header switches it on and off; the icon circle matches the hidden rail's strip buttons */
 .rail-sec-heading { margin: 0; }
+.rail-sec-tip { display: block; width: 100%; }
 .rail-sec-toggle { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .rail-sec-toggle:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .rail-sec-toggle:disabled { cursor: default; color: inherit; }
