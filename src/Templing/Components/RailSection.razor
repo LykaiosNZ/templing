@@ -1,16 +1,19 @@
 @* A section of the options rail. With OnChanged (e.g. @bind-On) the whole header is the feature's on/off switch:
    its icon sits in a circle that's lit while on (the same look as the hidden rail's strip buttons), and the fields
-   show only while it's on. Without OnChanged it's always open (Sound, Time signature, Countdown): plain icon and title.
+   show only while it's on; a tooltip says what a click does ("Enable speed trainer"). Without OnChanged it's always
+   open (Sound, Time signature, Countdown): plain icon and title.
    Switches inside a section are its own options (Stop at end, Audio cues). *@
 
 <section class="rail-sec @(Switchable ? (On ? "on" : "off") : "always")" aria-label="@Title">
     @if (Switchable)
     {
         <h3 class="rail-sec-heading">
-            <button type="button" class="rail-sec-head rail-sec-toggle" role="switch" aria-checked="@(On ? "true" : "false")" disabled="@Disabled" @onclick="Toggle">
-                <span class="rail-sec-dot" aria-hidden="true"><MudIcon Icon="@Icon" Size="Size.Small" /></span>
-                <span class="rail-sec-title">@Title</span>
-            </button>
+            <MudTooltip Text="@($"{(On ? "Disable" : "Enable")} {Title.ToLowerInvariant()}")" Placement="Placement.Top" Inline="false" RootClass="rail-sec-tip">
+                <button type="button" class="rail-sec-head rail-sec-toggle" role="switch" aria-checked="@(On ? "true" : "false")" disabled="@Disabled" @onclick="Toggle">
+                    <span class="rail-sec-dot" aria-hidden="true"><MudIcon Icon="@Icon" Size="Size.Small" /></span>
+                    <span class="rail-sec-title">@Title</span>
+                </button>
+            </MudTooltip>
         </h3>
     }
     else
