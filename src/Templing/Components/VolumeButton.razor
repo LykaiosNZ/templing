@@ -1,14 +1,14 @@
-@* The hidden rail's sound button: a click mutes / unmutes (lit while sound is on), hovering shows an upright volume slider
-   straight below it, clear of the tooltip on its left. *@
+@* The app bar's sound button (volume is app-wide): a click mutes / unmutes, the icon showing which; hovering shows an
+   upright volume slider straight below it, clear of the tooltip on its left. *@
 @implements IDisposable
 @inject MetronomeService Metro
 
-<div class="rail-vol" @onmouseenter="Enter" @onmouseleave="Leave" @onfocusin="Enter" @onfocusout="Leave">
+<div class="vol-button" @onmouseenter="Enter" @onmouseleave="Leave" @onfocusin="Enter" @onfocusout="Leave">
     <MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")" Placement="Placement.Left">
-        <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Class="@(Metro.Muted ? "opt-toggle" : "opt-toggle on")"
+        <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
                        aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
     </MudTooltip>
-    <MudPopover Open="_show" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="rail-vol-pop">
+    <MudPopover Open="_show" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="vol-pop">
         <div @onmouseenter="Enter" @onmouseleave="Leave">
             <VolumeControl Vertical />
         </div>
