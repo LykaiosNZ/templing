@@ -315,7 +315,6 @@
         <RailSection Title="Sound" Icon="@Icons.Material.Rounded.VolumeUp">
             @{ var s = Metro.Settings; }
             <ClickSoundPicker Value="@Metro.SourceSound" ValueChanged="Metro.SetSoundAsync" DefaultOption="true" Label="Click sound" />
-            <VolumeControl />
             <MudSwitch T="bool" @bind-Value="s.AccentFirst" @bind-Value:after="Apply" Color="Color.Primary" Label="Accent the first beat" Class="rail-line-switch" />
         </RailSection>
     </ChildContent>
