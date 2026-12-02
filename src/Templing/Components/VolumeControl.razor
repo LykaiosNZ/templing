@@ -1,24 +1,24 @@
-@* The volume slider. In the rail's Sound section and the app bar (wider screens) it's a row with a mute button before it; in the strip's pop-up it's
-   upright (Vertical), with no mute button, since the strip's own button above it mutes.
+@* The volume slider with a mute button, for the app bar (VolumeButton): a row with the button first on wider
+   screens, or upright (Vertical) with the button at its foot in the phones' pop-up.
    Muting isn't saved (it's the M key's mute); moving the slider turns the sound back on. *@
 @implements IDisposable
 @inject MetronomeService Metro
 
 <div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Metro.Muted ? "is-muted" : "")">
-    @if (!Vertical)
-    {
-        <MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")">
-            <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
-                           aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
-        </MudTooltip>
-    }
+    @if (!Vertical) { @Mute }
     <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" Vertical="Vertical" aria-label="Volume" Class="volume-slider" />
     <span class="volume-value">@Percent</span>
+    @if (Vertical) { @Mute }
 </div>
 
 @code {
-    /// <summary>Upright, without the mute button: the strip's pop-up, under its own mute button.</summary>
+    /// <summary>Upright, the mute button at its foot (the phones' pop-up).</summary>
     [Parameter] public bool Vertical { get; set; }
+
+    RenderFragment Mute => @<MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")">
+        <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
+                       aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
+    </MudTooltip>;
 
     protected override void OnInitialized() => Metro.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);

@@ -1,41 +1,29 @@
-@* The app bar's volume (it's app-wide). Wider screens: the mute button and slider sit in the bar (vol-inline). Phones
-   (hide-phone / show-phone, as the Log button): just the button, a click mutes / unmutes, the icon showing which, and
-   hovering shows an upright volume slider straight below it, clear of the tooltip on its left. *@
+@* The app bar's volume (it's app-wide, and the only volume control in the app). Wider screens: the mute button and
+   slider sit in the bar (vol-inline). Phones (hide-phone / show-phone, as the Log button): a Volume button, its icon
+   showing muted or not, that opens and closes a pop-up below it with an upright slider and a mute button at its foot.
+   A tap, not a hover, so touch screens can reach it; a tap elsewhere closes it. *@
 @implements IDisposable
 @inject MetronomeService Metro
 
 <div class="vol-inline hide-phone">
     <VolumeControl />
 </div>
-<div class="vol-button show-phone" @onmouseenter="Enter" @onmouseleave="Leave" @onfocusin="Enter" @onfocusout="Leave">
-    <MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")" Placement="Placement.Left">
+<div class="vol-button show-phone">
+    <MudTooltip Text="Volume" Placement="Placement.Left" Disabled="_open">
         <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
-                       aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
+                       aria-label="Volume" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open" />
     </MudTooltip>
-    <MudPopover Open="_show" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="vol-pop">
-        <div @onmouseenter="Enter" @onmouseleave="Leave">
-            <VolumeControl Vertical />
-        </div>
+    <MudPopover Open="_open" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="vol-pop">
+        <VolumeControl Vertical />
     </MudPopover>
 </div>
+@* catches a tap anywhere else on the page, which closes the pop-up *@
+<MudOverlay Visible="_open" OnClick="() => _open = false" LockScroll="false" />
 
 @code {
-    bool _show;
-    CancellationTokenSource? _hide;
+    bool _open;
 
     protected override void OnInitialized() => Metro.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
-
-    void Enter() { _hide?.Cancel(); _show = true; }
-
-    // a short grace period, so moving from the button across to the pop-up doesn't close it
-    async Task Leave()
-    {
-        _hide?.Cancel();
-        var cts = _hide = new CancellationTokenSource();
-        try { await Task.Delay(250, cts.Token); } catch (TaskCanceledException) { return; }
-        _show = false;
-    }
-
-    public void Dispose() { Metro.Changed -= OnChanged; _hide?.Cancel(); }
+    public void Dispose() => Metro.Changed -= OnChanged;
 }
