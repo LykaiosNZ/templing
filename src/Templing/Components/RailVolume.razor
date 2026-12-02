@@ -1,5 +1,5 @@
-@* The hidden rail's sound button: a click mutes / unmutes (lit while sound is on), hovering shows the volume slider below
-   its left edge, out of the way of the tooltip on its left. *@
+@* The hidden rail's sound button: a click mutes / unmutes (lit while sound is on), hovering shows an upright volume slider
+   straight below it, clear of the tooltip on its left. *@
 @implements IDisposable
 @inject MetronomeService Metro
 
@@ -8,9 +8,9 @@
         <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Class="@(Metro.Muted ? "opt-toggle" : "opt-toggle on")"
                        aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
     </MudTooltip>
-    <MudPopover Open="_show" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopRight" Class="rail-vol-pop">
+    <MudPopover Open="_show" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="rail-vol-pop">
         <div @onmouseenter="Enter" @onmouseleave="Leave">
-            <VolumeControl ShowMute="false" />
+            <VolumeControl Vertical />
         </div>
     </MudPopover>
 </div>
