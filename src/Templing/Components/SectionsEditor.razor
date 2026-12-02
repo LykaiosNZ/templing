@@ -85,7 +85,7 @@
                         else
                         {
                             var loop = s.Bars == 0;
-                            <MudTooltip Text="@($"Loop: {(loop ? "on" : "off")}")">
+                            <MudTooltip Text="@(loop ? "Set a length in bars" : "Loop section")">
                                 <MudIconButton Icon="@Icons.Material.Rounded.Repeat" Size="Size.Small" Class="@(loop ? "opt-toggle on" : "opt-toggle")" aria-label="Loop"
                                                aria-pressed="@(loop ? "true" : "false")" OnClick="() => ToggleLoop(s)" />
                             </MudTooltip>

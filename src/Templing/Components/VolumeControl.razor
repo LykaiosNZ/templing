@@ -1,18 +1,25 @@
-@* Sound on/off button plus the volume slider. Used in the rail's Sound section and the strip's volume pop-up.
+@* The volume slider, with a mute button before it (ShowMute). Used in the rail's Sound section and, without the
+   button (the strip's own button mutes), in the strip's volume pop-up.
    Muting isn't saved (it's the M key's mute); moving the slider turns the sound back on. *@
 @implements IDisposable
 @inject MetronomeService Metro
 
 <div class="volume-row @(Metro.Muted ? "is-muted" : "")">
-    <MudTooltip Text="@($"Sound: {(Metro.Muted ? "off" : "on")}")">
-        <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small"
-                       aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
-    </MudTooltip>
+    @if (ShowMute)
+    {
+        <MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")">
+            <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small"
+                           aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
+        </MudTooltip>
+    }
     <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" aria-label="Volume" Class="volume-slider" />
     <span class="volume-value">@Percent</span>
 </div>
 
 @code {
+    /// <summary>Show the mute button before the slider (off where another button beside it already mutes).</summary>
+    [Parameter] public bool ShowMute { get; set; } = true;
+
     protected override void OnInitialized() => Metro.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
     public void Dispose() => Metro.Changed -= OnChanged;

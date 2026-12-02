@@ -93,7 +93,7 @@
                                         var unit = piece?.Unit ?? TempoUnit.Bpm;
                                         var u = unit == TempoUnit.Percent ? "%" : "bpm";
                                         <div class="ps-tempo">
-                                            <MudTooltip Text="@($"Speed trainer: {(s.Trainer ? "on" : "off")}")">
+                                            <MudTooltip Text="@(s.Trainer ? "Turn off speed trainer" : "Turn on speed trainer")">
                                                 <MudIconButton Icon="@Icons.Material.Rounded.TrendingUp" Size="Size.Small" Class="@(s.Trainer ? "opt-toggle on" : "opt-toggle")" aria-label="Speed trainer"
                                                                aria-pressed="@(s.Trainer ? "true" : "false")" OnClick="() => ToggleTrainer(s, piece)" />
                                             </MudTooltip>

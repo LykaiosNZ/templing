@@ -2,7 +2,7 @@
    section's Loop toggle; turning Repeat off brings back the last count. *@
 
 <div class="rounds-input">
-    <MudTooltip Text="@($"Repeat until stopped: {(Endless ? "on" : "off")}")">
+    <MudTooltip Text="@(Endless ? "Set a number of rounds" : "Repeat until stopped")">
         <MudIconButton Icon="@Icons.Material.Rounded.Repeat" Size="Size.Small" Class="@(Endless ? "opt-toggle on" : "opt-toggle")"
                        aria-label="@($"Repeat until stopped{(AriaName is { } n ? $" ({n})" : "")}")" aria-pressed="@(Endless ? "true" : "false")" Disabled="Disabled" OnClick="ToggleEndless" />
     </MudTooltip>
