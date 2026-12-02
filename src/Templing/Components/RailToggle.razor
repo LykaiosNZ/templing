@@ -1,6 +1,6 @@
 @* An on/off button in the hidden rail's strip, e.g. Speed trainer. Lit while on; the tooltip says what a click does. *@
 
-<MudTooltip Text="@($"Turn {(On ? "off" : "on")} {Title.ToLowerInvariant()}")" Placement="Placement.Left">
+<MudTooltip Text="@($"{(On ? "Disable" : "Enable")} {Title.ToLowerInvariant()}")" Placement="Placement.Left">
     <MudIconButton Icon="@Icon" Class="@(On ? "opt-toggle on" : "opt-toggle")" aria-label="@Title" aria-pressed="@(On ? "true" : "false")" Disabled="Disabled" OnClick="OnToggle" />
 </MudTooltip>
 
