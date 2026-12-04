@@ -623,8 +623,9 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 }
 
 /* Phones: dialogs with a form or a list in them (phone-full) take the whole screen, their content scrolls between the
-   title and the actions, and a row of two fields (field-pair) stacks. Short ones (confirm, name, tempo) stay centred. */
+   title and the actions, and a row of two fields (field-pair) stacks. Short ones (confirm, name, tempo) stay centred, 12px from the sides. */
 @media (max-width: 600px) {
+    .mud-dialog-width-full { width: calc(100% - 24px); } /* the short ones: MudBlazor leaves 32px either side */
     .mud-dialog.phone-full { margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; }
     .field-pair { flex-direction: column; }
     .field-pair > * { flex: none !important; width: 100%; }
