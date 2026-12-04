@@ -18,10 +18,8 @@
                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Class="search-box" aria-label="Search notes and pieces" />
     <MudSpacer />
     <div class="toolbar-end">
-    <MudSelect T="string" @bind-Value="_piece" @bind-Value:after="Refresh" Label="Piece" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
-        <MudSelectItem T="string" Value="@("")">All pieces</MudSelectItem>
-        @foreach (var i in Store.PiecesByRecent(includeArchived: true)) { <MudSelectItem T="string" Value="@i.Id">@i.Name</MudSelectItem> }
-    </MudSelect>
+    <SourcePicker Label="Piece" BrowseTitle="Choose a piece" FreeLabel="All pieces" Key="@(_piece == "" ? "free" : $"piece:{_piece}")" Archived="true"
+                  Class="toolbar-select" OnPick="PickPiece" />
     <MudSelect T="int" @bind-Value="_range" @bind-Value:after="Refresh" Label="Period" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
         <MudSelectItem T="int" Value="7">Last 7 days</MudSelectItem>
         <MudSelectItem T="int" Value="30">Last 30 days</MudSelectItem>
@@ -65,6 +63,12 @@ else
 
     protected override void OnInitialized() { Store.Changed += OnChanged; Refresh(); }
     void OnChanged() { Load(); InvokeAsync(StateHasChanged); }
+
+    void PickPiece(string key)
+    {
+        _piece = SourceOption.PieceOf(key).PieceId ?? "";
+        Refresh();
+    }
 
     // the filters changed: back to page 1
     void Refresh() { Load(); _version++; }
