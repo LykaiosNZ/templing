@@ -115,12 +115,12 @@ else
                             <thead>
                                 <tr>
                                     <th scope="col">Section</th>
-                                    <th scope="col">Tempo · meter</th>
+                                    <th scope="col" class="hide-phone">Tempo · meter</th>
                                     <th scope="col" class="num">Latest</th>
-                                    <th scope="col" class="num">Best</th>
+                                    <th scope="col" class="num hide-phone">Best</th>
                                     <th scope="col" style="min-width:140px">Progress</th>
-                                    <th scope="col">Feel</th>
-                                    <th scope="col">Last worked on</th>
+                                    <th scope="col" class="hide-phone">Feel</th>
+                                    <th scope="col" class="hide-phone">Last worked on</th>
                                     <th scope="col"><span class="sr-only">Actions</span></th>
                                 </tr>
                             </thead>
@@ -135,22 +135,22 @@ else
                                             @s.Name
                                             @if (weakest) { <span class="weak-tag">needs work</span> }
                                         </th>
-                                        <td class="mono small">@s.Bpm.ToString("0") bpm · @s.Meter · <DivisionIcon Subdivision="s.Subdivision" BeatUnit="s.BeatUnit" />@(s.Length > 0 ? $" · {s.Length} bars" : "")</td>
+                                        <td class="mono small hide-phone">@s.Bpm.ToString("0") bpm · @s.Meter · <DivisionIcon Subdivision="s.Subdivision" BeatUnit="s.BeatUnit" />@(s.Length > 0 ? $" · {s.Length} bars" : "")</td>
                                         <td class="num mono">@(ps.Last is { } pl ? pl.ToString("0") + pctSuffix : "—")</td>
-                                        <td class="num mono muted">@(ps.Best is { } pb ? pb.ToString("0") + pctSuffix : "—")</td>
+                                        <td class="num mono muted hide-phone">@(ps.Best is { } pb ? pb.ToString("0") + pctSuffix : "—")</td>
                                         <td>
                                             <div class="d-flex align-center gap-2">
                                                 <GoalBar Progress="ps.Progress" Class="flex-grow-1" AriaLabel="@($"{s.Name} progress")" />
                                                 <span class="mono small" style="min-width:38px;text-align:right">@(ps.Progress is { } pp ? pp.ToString("P0") : "—")</span>
                                             </div>
                                         </td>
-                                        <td>
+                                        <td class="hide-phone">
                                             @if (Effort.Get(ps.Effort) is { } f)
                                             {
                                                 <span class="feel-pill" style="--feel:@f.Color" title="@f.Advice">@f.Label</span>
                                             }
                                         </td>
-                                        <td class="small muted">@(ps.LastDate is null ? "not yet" : Stats.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Stats.Duration(ps.TotalSec)}" : "")</td>
+                                        <td class="small muted hide-phone">@(ps.LastDate is null ? "not yet" : Stats.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Stats.Duration(ps.TotalSec)}" : "")</td>
                                         <td class="act">
                                             <MudTooltip Text="Log practice">
                                                 <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.AddTask" aria-label="@($"Log {s.Name}")" OnClick="() => AddLogFor(s.Id)" />

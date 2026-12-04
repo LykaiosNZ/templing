@@ -4,7 +4,7 @@
    and by the plan editor's Add piece. *@
 @inject DataStore Store
 
-<MudDialog Class="source-picker" ContentClass="source-dialog">
+<MudDialog Class="source-picker phone-full" ContentClass="source-dialog">
     <DialogContent>
         <div class="toolbar">
             <MudTextField @ref="_field" T="string" @bind-Value="_search" @bind-Value:after="Filter" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search"

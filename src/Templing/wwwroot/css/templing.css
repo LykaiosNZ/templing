@@ -283,7 +283,7 @@ kbd {
 .dash-heading { font-size: 1rem; font-weight: 700; margin: 0 0 10px; letter-spacing: -.01em; }
 .dash-rows { display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
 /* rows other than Favourites get up to 8 cards (Home.PerRow) and show what fits on one line: n columns of
-   ≥220px with 12px gaps need n×232−12px. Below five columns they keep four (wrapping, or scrolling on phones). */
+   ≥220px with 12px gaps need n×232−12px. Below five columns they keep four (wrapping; one column on phones). */
 .fav-grid.one-row > :nth-child(n+5) { display: none; }
 @container (min-width: 1148px) { .fav-grid.one-row > :nth-child(5) { display: flex; } }
 @container (min-width: 1380px) { .fav-grid.one-row > :nth-child(6) { display: flex; } }
@@ -293,8 +293,8 @@ kbd {
 .fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 /* Favourites with nothing starred: one dashed card in the same slot */
 .fav-placeholder { border: 1px dashed var(--mud-palette-lines-inputs); border-radius: var(--radius); color: var(--muted); align-items: center; justify-content: center; text-align: center; min-height: 120px; gap: 8px; font-size: .88rem; }
-/* phones: each row scrolls sideways (the next card peeks in) instead of stacking 16 cards */
-@media (max-width: 600px) { .fav-grid { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; } .fav-grid > * { scroll-snap-align: start; } }
+/* phones: one column, as the Library (the rows keep their four cards) */
+@media (max-width: 600px) { .fav-grid { grid-template-columns: minmax(0, 1fr); } }
 .fav-card { padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 6px; }
 .fav-head { display: flex; align-items: center; gap: 8px; }
 .fav-kind { color: var(--muted); flex: 0 0 auto; }
@@ -324,6 +324,8 @@ kbd {
 /* <table class="data-table">: cells line up with the Library list's (8 px in from the row's edge, 12 px between columns,
    rounded hover); separate borders, because cells in a collapsed table can't be rounded */
 .data-table-wrap { overflow-x: auto; }
+/* a grid item may be narrower than a wide table in it, which then scrolls in its wrap rather than widening the page */
+.mud-grid-item { min-width: 0; }
 .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .data-table th, .data-table td { padding: 10px 6px; text-align: left; vertical-align: middle; }
 .data-table thead th { padding-top: 0; padding-bottom: 6px; }
@@ -388,7 +390,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .beat-display { --bd-on: var(--accent); --bd-track: color-mix(in srgb, var(--ink) 9%, transparent);
     display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
 .beat-display[data-phase=countin] { --bd-on: var(--series); }
-.bd-ring { position: relative; width: min(260px, 70vw); aspect-ratio: 1; }
+.bd-ring { position: relative; width: min(260px, 70vw); aspect-ratio: 1; container-type: inline-size; }
 .bd-strip { width: min(520px, 100%); }
 .bd-ring svg, .bd-strip svg { display: block; width: 100%; overflow: visible; }
 .bd-ring svg { height: 100%; }
@@ -402,9 +404,9 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .beat-display[data-phase=rest] .bd-segs { display: none; }
 .bd-rest { --cd-on: var(--rest); --cd-track: var(--bd-track); }
 .bd-center { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
-    font-family: var(--mono); font-weight: 700; font-size: 5.5rem; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+    font-family: var(--mono); font-weight: 700; font-size: min(5.5rem, 34cqw); letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
 .beat-display[data-phase=countin] .bd-center { color: var(--series); }
-.beat-display[data-phase=rest] .bd-center { color: var(--rest); font-size: 3.4rem; }
+.beat-display[data-phase=rest] .bd-center { color: var(--rest); font-size: min(3.4rem, 21cqw); }
 .bd-labels { position: relative; height: 18px; margin-top: 8px; }
 .bd-labels span { position: absolute; top: 0; text-align: center; font: 600 .8rem var(--mono); color: var(--muted); }
 .bd-labels span.past { color: var(--ink-2); }
@@ -534,7 +536,6 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 }
 /* on phones: the whole screen, and the chips scroll sideways rather than wrapping */
 @media (max-width: 600px) {
-    .mud-dialog.source-picker { margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; }
     .source-filters { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
     .source-filters .mud-chipset { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .source-filters .mud-chip { flex: none; max-width: none; }
@@ -596,6 +597,38 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
     .form-grid.three { grid-template-columns: 1fr 1fr; }
     .page-title { font-size: 1.6rem; }
 }
+/* Phones: the Metronome and Timer fit one screen. The page is the screen's height under the app bar, the stage takes
+   what the page head leaves (a plan bar too), and the ring what the stage's controls leave: the beat display and the
+   Timer's ring-box are size containers, and the ring is the largest square that fits. Below 120px the page
+   scrolls rather than shrinking it further. Not with a score under the Metronome (no .fit), which scrolls anyway. */
+@media (max-width: 600px) {
+    .mud-main-content:has(.practice-col.fit) { min-height: 100dvh; display: flex; flex-direction: column; }
+    .mud-main-content:has(.practice-col.fit) > main { flex: 1; display: flex; flex-direction: column; }
+    main > .mud-container:has(> .practice-col.fit) { flex: 1; display: flex; flex-direction: column; }
+    .practice-col.fit { flex: 1; width: 100%; }
+    .practice-col.fit > .stage, .practice-col.fit > .timer-stage { flex: 1; gap: 8px; padding: 12px; }
+    .practice-col.fit .tempo-step { gap: 4px; }
+    .practice-col.fit .tempo-sub { margin-top: 2px; }
+    .practice-col.fit .play-btn { width: 72px; height: 72px; }
+    .practice-col.fit .beat-display, .practice-col.fit .ring-box {
+        flex: 1 1 0; min-height: 120px; width: 100%; container-type: size; justify-content: center; display: flex; flex-direction: column; align-items: center;
+    }
+    .practice-col.fit .bd-ring { width: min(260px, 100cqw, 100cqh); }
+    .practice-col.fit .beat-display[data-style=both] .bd-ring { width: min(260px, 100cqw, calc(100cqh - 40px)); }
+    .practice-col.fit .timer-ring { width: min(340px, 100cqw, 100cqh); }
+    /* the head: the Options button (an icon here) stays beside the title */
+    .practice-head { flex-wrap: nowrap; align-items: flex-start; margin-bottom: 12px; }
+    .practice-head > div:first-child { min-width: 0; }
+    .practice-head .feel-hint { margin-top: 6px; padding: 4px 10px; }
+}
+
+/* Phones: dialogs with a form or a list in them (phone-full) take the whole screen, their content scrolls between the
+   title and the actions, and a row of two fields (field-pair) stacks. Short ones (confirm, name, tempo) stay centred. */
+@media (max-width: 600px) {
+    .mud-dialog.phone-full { margin: 0; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; }
+    .field-pair { flex-direction: column; }
+    .field-pair > * { flex: none !important; width: 100%; }
+}
 
 /* sections editor */
 .sections-editor { display: flex; flex-direction: column; gap: 10px; }
@@ -629,7 +662,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .preset-list { display: flex; flex-direction: column; gap: 8px; }
 .preset-row { display: grid; grid-template-columns: 120px 120px 130px auto; gap: 8px; align-items: center; }
 .preset-actions { display: flex; gap: 4px; justify-content: flex-end; }
-@media (max-width: 600px) { .preset-row { grid-template-columns: 1fr 1fr 1fr auto; } }
+@media (max-width: 600px) { .preset-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .preset-row .rounds-input { grid-column: 1 / 3; } }
 .setting-title { font-weight: 500; }
 .setting-desc { font-size: .85rem; color: var(--muted); margin-top: 2px; }
 .setting-value { color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -650,7 +683,13 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .pair-status { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink-2); }
 /* the spinner's rotating ring pokes a few pixels past its box mid-turn, which flickered a scrollbar on the dialog */
 .pair-status .mud-progress-circular { overflow: hidden; flex: none; }
-@media (max-width: 600px) { .setting-row { flex-wrap: wrap; } .setting-control { justify-content: flex-start; } }
+/* phones: a control that fits beside its name stays on the right (a switch); a wide one (a select, the presets) goes
+   underneath, at most the row's width */
+@media (max-width: 600px) {
+    .setting-row { flex-wrap: wrap; }
+    .setting-text { flex: 1 1 160px; min-width: 0; }
+    .setting-control { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+}
 /* Settings > Colours: a swatch beside each picker */
 .mode-toggle.mud-toggle-group { width: 140px; }
 .colour-swatch { width: 28px; height: 28px; border-radius: 3px; border: 1px solid var(--ring); flex: none; }
@@ -787,14 +826,14 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .timer-stage.phase-work { --phase: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .timer-stage.phase-rest { --phase: var(--series); border-color: var(--series); }
 .timer-stage.phase-done { --phase: var(--accent); } /* the end pulse: no "finished" colour, as on the Metronome */
-.timer-ring { position: relative; width: min(340px, 78vw); aspect-ratio: 1; }
+.timer-ring { position: relative; width: min(340px, 78vw); aspect-ratio: 1; container-type: inline-size; }
 .timer-ring svg { width: 100%; height: 100%; }
 .timer-ring .countdown { --cd-on: var(--phase); position: absolute; inset: 0; }
 .timer-ring .countdown svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cd-sonar { fill: none; stroke: var(--cd-on); }
 .timer-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .timer-phase { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; color: var(--phase); min-height: 1.5em; }
-.timer-clock { font-family: var(--mono); font-size: clamp(3.2rem, 11vw, 5.4rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+.timer-clock { font-family: var(--mono); font-size: min(clamp(3.2rem, 11vw, 5.4rem), 26cqw); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
 .timer-sub { color: var(--ink-2); font-size: .9rem; }
 
 /* Paused looks the same on every practice display (data-paused on the host: the beat display, the Timer's ring),
