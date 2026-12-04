@@ -2,12 +2,14 @@
    0–100%) with a mute button, for the app bar (VolumeButton): a row with the button first on wider
    screens, or upright (Vertical) with the button at its foot in the phones' pop-up.
    Muting isn't saved (it's the M key's mute); moving the slider turns the sound back on. *@
+@using System.Globalization
 @implements IDisposable
 @inject MetronomeService Metro
 
-<div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Metro.Muted ? "is-muted" : "")">
+<div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Metro.Muted ? "is-muted" : "")" style="--vol: @((Metro.Settings.Volume * 100).ToString("0.##", CultureInfo.InvariantCulture))%">
     @if (!Vertical) { @Mute }
-    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" Vertical="Vertical" ValueLabel="true" ValueLabelFormat="0%" aria-label="Volume" Class="volume-slider" />
+    @* not MudBlazor's Vertical: templing.css stands it upright (see .volume-row.vertical) *@
+    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" ValueLabel="true" ValueLabelFormat="0%" aria-label="Volume" Class="volume-slider" />
     @if (Vertical) { @Mute }
 </div>
 
