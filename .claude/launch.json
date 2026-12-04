@@ -4,13 +4,15 @@
     {
       "name": "templing",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/Templing/Templing.csproj", "--launch-profile", "http"],
+      "runtimeArgs": ["watch", "--non-interactive", "--project", "src/Templing/Templing.csproj", "--launch-profile", "http"],
+      "env": { "DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER": "1", "DOTNET_WATCH_SUPPRESS_EMOJIS": "1" },
       "port": 5075
     },
     {
       "name": "templing-demo",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/Templing/Templing.csproj", "--launch-profile", "http", "--property:Demo=true"],
+      "runtimeArgs": ["watch", "--non-interactive", "--project", "src/Templing/Templing.csproj", "--launch-profile", "http", "--property:Demo=true"],
+      "env": { "DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER": "1", "DOTNET_WATCH_SUPPRESS_EMOJIS": "1" },
       "port": 5075
     },
     {
