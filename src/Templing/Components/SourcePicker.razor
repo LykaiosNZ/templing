@@ -38,6 +38,9 @@
     [Parameter] public bool Presets { get; set; }
     /// <summary>Let the browse dialog load a piece at one of its sections (the Metronome page).</summary>
     [Parameter] public bool Sections { get; set; }
+    /// <summary>Offer archived pieces too (History's filter, since their logs are still listed), and open the browse
+    /// dialog with Show archived on.</summary>
+    [Parameter] public bool Archived { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public EventCallback<string> OnPick { get; set; }
 
@@ -107,7 +110,7 @@
         if (string.IsNullOrWhiteSpace(text))
         {
             if (Free is { } free) list.Add(free);
-            var pieces = Store.PiecesByRecent();
+            var pieces = Store.PiecesByRecent(includeArchived: Archived);
             var presets = Presets ? Store.Presets.OrderBy(p => p.Name).ToList() : [];
             Section("Favourites", pieces.Where(p => p.Favourite).Select(SourceOption.For)
                 .Concat(presets.Where(p => p.Favourite).Select(SourceOption.For)));
@@ -117,7 +120,7 @@
         else
         {
             var q = text.Trim();
-            Section("Library", Store.PiecesByRecent().Where(p => SourceOption.Matches(Store, p, q)).Take(MatchesShown).Select(SourceOption.For));
+            Section("Library", Store.PiecesByRecent(includeArchived: Archived).Where(p => SourceOption.Matches(Store, p, q)).Take(MatchesShown).Select(SourceOption.For));
             if (Presets)
                 Section("Custom metronomes", Store.Presets.Where(p => p.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
                     .OrderBy(p => p.Name).Take(PresetsShown).Select(SourceOption.For));
@@ -137,7 +140,7 @@
             if (Current is { } current) await _auto.SelectOptionAsync(current);
             else await _auto.ClearAsync();
         }
-        var key = await SourcePickerDialog.ShowAsync(Dialogs, BrowseTitle, Key, Presets, Sections, typed);
+        var key = await SourcePickerDialog.ShowAsync(Dialogs, BrowseTitle, Key, Presets, Sections, typed, Archived);
         if (key is not null) await OnPick.InvokeAsync(key);
     }
 

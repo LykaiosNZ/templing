@@ -147,9 +147,11 @@
     [Parameter] public bool Sections { get; set; }
     /// <summary>The search to start with (what was typed in the picker's field).</summary>
     [Parameter] public string? Search { get; set; }
+    /// <summary>Start with Show archived on (History's filter).</summary>
+    [Parameter] public bool Archived { get; set; }
 
     /// <summary>Opens the dialog; the pick's key ("piece:<id>", "piece:<id>/<sectionId>", "preset:<id>"), or null if cancelled.</summary>
-    public static async Task<string?> ShowAsync(IDialogService dialogs, string title, string current, bool presets, bool sections, string? search = null)
+    public static async Task<string?> ShowAsync(IDialogService dialogs, string title, string current, bool presets, bool sections, string? search = null, bool archived = false)
     {
         var p = new DialogParameters<SourcePickerDialog>
         {
@@ -157,6 +159,7 @@
             { x => x.Presets, presets },
             { x => x.Sections, sections },
             { x => x.Search, search },
+            { x => x.Archived, archived },
         };
         var r = await dialogs.ShowAsync<SourcePickerDialog>(title, p,
             new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
@@ -186,6 +189,7 @@
     protected override void OnInitialized()
     {
         _search = string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+        _showArchived = Archived;
         Refresh();
     }
 
