@@ -571,11 +571,18 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .volume-row .volume-slider { flex: 1; }
 .volume-row.is-muted .volume-slider { opacity: .4; }
 .volume-row.vertical { flex-direction: column; gap: 4px; }
-/* MudBlazor turns a vertical slider with a rotate, which leaves its box lying down: give it a length and height, and
-   margins of half their difference, so it takes up its upright size */
-.volume-row.vertical .volume-slider.mud-slider { flex: none; width: 120px; height: 24px; margin: 48px -48px; }
-/* the rotated slider's "above" is the left: turned back upright, it reads beside the thumb */
-.volume-row.vertical .mud-slider .mud-slider-value-label { transform: translateX(-50%) translateY(-230%) rotate(90deg); }
+/* Upright, the range input is a native vertical one (writing-mode, rtl so the bottom is 0), not MudBlazor's Vertical,
+   which rotates a lying-down slider: phone browsers won't drag a rotated range by touch, only take a tap. The thumb is
+   its real size (MudBlazor's is a 2px dot scaled up, too small to put a finger on), and the level sits beside it, at
+   --vol (set by VolumeControl, as MudBlazor's own label is placed with left). */
+.volume-row.vertical .volume-slider.mud-slider { flex: none; width: 24px; height: 120px; touch-action: none; }
+.volume-row.vertical .mud-slider-container { height: 100%; justify-content: center; }
+.volume-row.vertical .mud-slider-input { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 100%; touch-action: none; }
+.volume-row.vertical .mud-slider-input::-webkit-slider-runnable-track { width: 2px; height: 100%; margin: 0 11px; }
+.volume-row.vertical .mud-slider-input::-moz-range-track { width: 2px; height: 100%; margin: 0 11px; }
+.volume-row.vertical .mud-slider-input::-webkit-slider-thumb { width: 12px; height: 12px; margin-left: -5px; transform: none; }
+.volume-row.vertical .mud-slider-input::-moz-range-thumb { width: 12px; height: 12px; transform: none; }
+.volume-row.vertical .mud-slider .mud-slider-value-label { left: auto !important; right: 100%; top: calc(100% - var(--vol)); transform: translate(-6px, -50%); }
 .click-sound-picker { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .click-sound-picker .click-sound-select { flex: 1; min-width: 0; }
 .setting-control .click-sound-picker { width: 300px; max-width: 100%; }
