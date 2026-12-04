@@ -2,13 +2,13 @@
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
-<MudDialog>
+<MudDialog Class="phone-full">
     <TitleContent>
         <MudText Typo="Typo.h6">@(IsNew ? "Log practice" : "Edit log entry")</MudText>
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form" Class="d-flex flex-column gap-3">
-            <div class="d-flex gap-3">
+            <div class="d-flex gap-3 field-pair">
                 <SourcePicker Label="Piece" BrowseTitle="Choose a piece" FreeLabel="Free practice" Key="@PieceKey" Sections="true" Form="true"
                               OnPick="PickPiece" Style="flex:2 1 0" />
                 <MudDatePicker Label="Date" @bind-Date="_date" DateFormat="ddd d MMM yyyy" Editable="true" MaxDate="DateTime.Today" Style="flex:1 1 0; min-width:150px" />
@@ -27,7 +27,7 @@
                     }
                 </MudSelect>
             }
-            <div class="d-flex gap-3">
+            <div class="d-flex gap-3 field-pair">
                 <MudTextField @bind-Value="_tempo" Label="@($"Tempo reached{(_piece != null ? $" ({(_piece.Unit == TempoUnit.Percent ? "%" : "bpm")})" : "")}")"
                               Placeholder="120, 65–145 or 85%" Class="flex-1" Immediate="true" AutoFocus="true" />
                 <DurationInput Seconds="_seconds" SecondsChanged="v => _seconds = v" Nullable="true" Label="Active time" Class="flex-1" />

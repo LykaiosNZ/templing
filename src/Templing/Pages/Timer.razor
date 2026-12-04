@@ -14,7 +14,7 @@
 <PracticeGuard Route="timer" />
 <PracticeKeys Timer="true" Start="StartTimer" />
 
-<div class="page-head">
+<div class="page-head practice-head">
     <div>
         @if (PlanRest)
         {
@@ -33,7 +33,7 @@
         }
         else if (Metro.Piece is { } it && Metro.Source == MetronomeSource.Piece)
         {
-            <MudText Typo="Typo.overline" Class="muted">@it.Type.Label()</MudText>
+            <MudText Typo="Typo.overline" Class="muted hide-phone">@it.Type.Label()</MudText>
             <h1 class="page-title" tabindex="-1">@it.Name</h1>
         }
         else
@@ -42,19 +42,25 @@
         }
     </div>
     <MudHidden Breakpoint="Breakpoint.LgAndUp">
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Tune" OnClick="() => _rail?.OpenSheet()">Options</MudButton>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Tune" Class="hide-phone" OnClick="() => _rail?.OpenSheet()">Options</MudButton>
+        <MudTooltip Text="Options" Class="show-phone">
+            <MudIconButton Icon="@Icons.Material.Rounded.Tune" Variant="Variant.Outlined" Size="Size.Small" aria-label="Options" OnClick="() => _rail?.OpenSheet()" />
+        </MudTooltip>
     </MudHidden>
 </div>
 
-<div class="practice-col">
+<div class="practice-col fit">
     <section class="timer-stage @PhaseClass" aria-label="Timer">
-        <div class="timer-ring">
-            @* drawn by countdown.js, with the same ring as the Metronome's rest *@
-            <div id="timer-ring" class="countdown" data-full="@(RingFull ? "1" : "0")" data-paused="@(Metro.IsPaused ? "1" : "0")"></div>
-            <div class="timer-center" role="timer" aria-live="off">
-                <div class="timer-phase" aria-live="polite">@PhaseLabel</div>
-                <div class="timer-clock">@Clock</div>
-                <div class="timer-sub">@SubLabel</div>
+        @* the ring's room: on phones what the transport leaves (a size container, see .practice-col.fit) *@
+        <div class="ring-box">
+            <div class="timer-ring">
+                @* drawn by countdown.js, with the same ring as the Metronome's rest *@
+                <div id="timer-ring" class="countdown" data-full="@(RingFull ? "1" : "0")" data-paused="@(Metro.IsPaused ? "1" : "0")"></div>
+                <div class="timer-center" role="timer" aria-live="off">
+                    <div class="timer-phase" aria-live="polite">@PhaseLabel</div>
+                    <div class="timer-clock">@Clock</div>
+                    <div class="timer-sub">@SubLabel</div>
+                </div>
             </div>
         </div>
 

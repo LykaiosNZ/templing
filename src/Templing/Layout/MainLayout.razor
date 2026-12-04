@@ -9,6 +9,7 @@
 @inject PlanRunner Runner
 @inject UpdateCheck Updates
 @inject Analytics Analytics
+@inject IJSRuntime JS
 
 <MudThemeProvider Theme="@_theme" IsDarkMode="@_dark" />
 @if (_css.Length > 0)
@@ -72,7 +73,7 @@ else
         <MudMainContent>
             <main id="main" tabindex="-1">
                 <PlanBar />
-                <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6 px-4 px-md-8">
+                <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-3 py-sm-6 px-4 px-md-8">
                     @Body
                 </MudContainer>
             </main>
@@ -112,7 +113,25 @@ else
         RegisterGlobalKeys();
         Updates.Changed += OnUpdateAvailable;
         Updates.Start();
+        if (await Narrow()) _drawer = false;
+        Nav.LocationChanged += OnLocationChanged;
         _ready = true;
+    }
+
+    // Below md the drawer lies over the page: it starts closed and closes once a page is picked. MudBlazor's Responsive
+    // drawer does this itself, but only once its breakpoint listener has reported, so on a fresh load it sometimes didn't.
+    const string NarrowQuery = "(max-width: 959.98px)"; // MudBlazor's md
+    async Task<bool> Narrow()
+    {
+        try { return await JS.InvokeAsync<bool>("templingMatches", NarrowQuery); }
+        catch (JSException) { return false; }
+    }
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!_drawer || !await Narrow()) return;
+        _drawer = false;
+        await InvokeAsync(StateHasChanged);
     }
 
     // a newer build is deployed: say so until dismissed (Settings > About keeps saying it)
@@ -182,6 +201,7 @@ else
     {
         Store.Changed -= OnStoreChanged;
         Updates.Changed -= OnUpdateAvailable;
+        Nav.LocationChanged -= OnLocationChanged;
         Keys.Unregister(this);
     }
 }

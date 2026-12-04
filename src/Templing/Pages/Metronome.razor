@@ -16,30 +16,37 @@
 <PracticeGuard Route="metronome" />
 <PracticeKeys />
 
-<div class="page-head">
+<div class="page-head practice-head">
     <div>
         @if (Metro.Source != MetronomeSource.Free)
         {
-            <MudText Typo="Typo.overline" Class="muted">@SourceLabel</MudText>
+            <MudText Typo="Typo.overline" Class="muted hide-phone">@SourceLabel</MudText>
         }
         <h1 class="page-title" tabindex="-1">@(Metro.Source == MetronomeSource.Free ? "Free metronome" : Metro.Title)</h1>
         @if (Metro.Piece is { } piece && Metro.Source == MetronomeSource.Piece)
         {
             var st = Store.StatsFor(piece);
-            <MudText Typo="Typo.body2" Class="muted">
-                Last @(st.Last?.ToString("0") ?? "—")@piece.Unit.Suffix() · Best @(st.Best?.ToString("0") ?? "—")@piece.Unit.Suffix()
-                @if (piece.Goal is { } g) { <span> · Goal @g.ToString("0")@piece.Unit.Suffix()</span> }
-                · <a href="library/@piece.Id">View progress</a>
-            </MudText>
-            <FeelHint Piece="piece" />
+            @* phones: just the name, so the stage gets the room *@
+            <div class="hide-phone">
+                <MudText Typo="Typo.body2" Class="muted">
+                    Last @(st.Last?.ToString("0") ?? "—")@piece.Unit.Suffix() · Best @(st.Best?.ToString("0") ?? "—")@piece.Unit.Suffix()
+                    @if (piece.Goal is { } g) { <span> · Goal @g.ToString("0")@piece.Unit.Suffix()</span> }
+                    · <a href="library/@piece.Id">View progress</a>
+                </MudText>
+                <FeelHint Piece="piece" />
+            </div>
         }
     </div>
     <MudHidden Breakpoint="Breakpoint.LgAndUp">
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Tune" OnClick="() => _rail?.OpenSheet()">Options</MudButton>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Tune" Class="hide-phone" OnClick="() => _rail?.OpenSheet()">Options</MudButton>
+        <MudTooltip Text="Options" Class="show-phone">
+            <MudIconButton Icon="@Icons.Material.Rounded.Tune" Variant="Variant.Outlined" Size="Size.Small" aria-label="Options" OnClick="() => _rail?.OpenSheet()" />
+        </MudTooltip>
     </MudHidden>
 </div>
 
-<div class="practice-col">
+@* phones: without a score below it, the stage fills the screen and the beat display what the controls leave *@
+<div class="practice-col @(HasScore ? "" : "fit")">
     <section class="stage @(Metro.IsRunning ? "running" : "") phase-@Metro.State.phase" aria-label="Metronome controls">
         @if (Metro.Sections.Count > 1)
         {
@@ -226,7 +233,7 @@
 
     </section>
 
-    @if (Metro.Source == MetronomeSource.Piece && Metro.Piece is { ScoreFileId: not null } scorePiece)
+    @if (HasScore && Metro.Piece is { } scorePiece)
     {
         <div>
             <TabView Piece="scorePiece" Part="Metro.PlayingSection" Dark="Store.Settings.DarkMode" />
@@ -326,6 +333,7 @@
     [Parameter] public string? SectionId { get; set; }
     [Parameter] public string? PresetId { get; set; }
     OptionsRail? _rail;
+    bool HasScore => Metro.Source == MetronomeSource.Piece && Metro.Piece is { ScoreFileId: not null };
 
     int CurStep => Metro.PlayingStep;
     string SectionLabel(int i) => i >= 0 && i < Metro.Sections.Count ? $"{i + 1}. {Metro.Sections[i].Name}" : "";

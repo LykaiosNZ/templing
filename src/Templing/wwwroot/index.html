@@ -56,6 +56,8 @@
             document.head.appendChild(t);
         }
         // custom events from Services/Analytics.cs; the tracker may not have loaded or be blocked, so this may be a no-op
+        // MainLayout: whether the nav drawer lies over the page (below MudBlazor's md), asked before MudBlazor's own scripts are up
+        function templingMatches(query) { return window.matchMedia(query).matches; }
         function templingTrack(name, data) { if (templingAnalyticsOn && window.umami) window.umami.track(name, data || undefined); }
     </script>
 </head>
