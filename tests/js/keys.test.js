@@ -90,13 +90,26 @@ describe('where the focus is', () => {
         expect(sent).toEqual(['t', 't']);
     });
 
-    it('Space on a button presses the button', () => {
+    it('Space on a button reached by keyboard presses the button', () => {
         const button = add('<button>Go</button>');
+        button.focus(); // jsdom counts any focus as :focus-visible
         const e = press(' ', {}, button);
         expect(sent).toEqual([]);
         expect(e.defaultPrevented).toBe(false);
         press('t', {}, button);
         expect(sent).toEqual(['t']);
+    });
+
+    it('Space on a clicked button (no focus ring) is the shortcut', () => {
+        const button = add('<button>Edit plan</button>');
+        // no ring as it took focus (a click, or focus handed back by a dialog)...
+        const matches = vi.spyOn(button, 'matches').mockImplementation(s => s !== ':focus-visible');
+        button.focus();
+        // ...though the key press itself draws one
+        matches.mockRestore();
+        const e = press(' ', {}, button);
+        expect(sent).toEqual(['Space']);
+        expect(e.defaultPrevented).toBe(true);
     });
 
     it('arrow keys on a slider move the slider', () => {

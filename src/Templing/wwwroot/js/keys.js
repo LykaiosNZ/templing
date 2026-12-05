@@ -16,6 +16,14 @@ function isTyping(el) {
     return false;
 }
 
+// Whether the focused control got its focus from the keyboard: the browser drew a focus ring (the app's ring is
+// :focus-visible) as it arrived. Asked as focus arrives, because any key press afterwards draws the ring too.
+let keyboardFocus = true;
+
+function onFocusIn(e) {
+    try { keyboardFocus = e.target.matches(':focus-visible'); } catch { keyboardFocus = true; }
+}
+
 function combo(e) {
     let k = e.key;
     if (k === ' ') k = 'Space';
@@ -49,8 +57,11 @@ function onKeyDown(e) {
     if (c === 'g' && !bound.has('g')) { pendingG = Date.now(); return; }
 
     if (!bound.has(c)) return;
-    // Space/Enter on a focused button or link should activate that control, not the shortcut
-    if ((c === 'Space' || c === 'Enter') && e.target.closest && e.target.closest('button, a, [role="button"], [role="tab"], [role="slider"], [role="switch"], [role="checkbox"]')) return;
+    // Space/Enter on a button or link someone reached with the keyboard activates that control, not the shortcut.
+    // A control that was clicked keeps focus too (and gets it back when the dialog it opened closes), but shows no
+    // focus ring, so Space there is the shortcut: otherwise Space after "Edit plan" opens the plan again.
+    if ((c === 'Space' || c === 'Enter') && e.target.closest && e.target.closest('button, a, [role="button"], [role="tab"], [role="slider"], [role="switch"], [role="checkbox"]')
+        && keyboardFocus) return;
     // Arrow keys on sliders / tabs belong to the control
     if (c.startsWith('Arrow') || c.startsWith('Shift+Arrow')) {
         if (e.target.closest && e.target.closest('[role="slider"], [role="tablist"], [role="radiogroup"], .mud-slider, .mud-toggle-group')) return;
@@ -62,6 +73,7 @@ function onKeyDown(e) {
 export function init(ref) {
     dotnet = ref;
     document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('focusin', onFocusIn);
 }
 
 export function setBindings(list) { bound = new Set(list); }
