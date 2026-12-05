@@ -7,7 +7,7 @@
 **A practice tracker for any instrument.**
 A training metronome, a library of the pieces you're working on, and stats that show you getting faster.
 
-https://github.com/user-attachments/assets/d3212d45-5bc7-496d-9d7e-51e5f81c88f6
+https://github.com/user-attachments/assets/3620e787-0409-4f1a-9db6-477f69834d5c
 
 </div>
 
