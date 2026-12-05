@@ -146,7 +146,9 @@ kbd {
 .group-pick { display: flex; align-items: center; gap: 2px; width: 100%; height: 100%; min-width: 0; margin-left: -6px; padding: 0 6px; border: 0; border-radius: 6px;
     background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .group-pick:hover, :focus-visible > .group-pick { background: var(--hover-neutral); }
-/* the focus is on MudBlazor's activator around it, which is laid out as the pick itself (pr-overlay, card-group): ring the pick */
+/* the focus is on MudBlazor's activator around it, display: contents by default, which leaves the focused element without a
+   box: it's laid out as the pick itself on rows and cards (pr-overlay, card-group) and as a box on the piece page. Ring the pick */
+.mud-menu.group-pick-menu.always > div.mud-menu-activator { display: inline-flex; vertical-align: middle; }
 .group-pick-menu .mud-menu-activator:focus-visible { outline: none; }
 :focus-visible > .group-pick { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 /* the dropdown arrow shows on hover; a piece in no group reads "Add group", shown while its row or card is hovered */
