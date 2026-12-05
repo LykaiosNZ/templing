@@ -3,28 +3,28 @@
 @inject DataStore Store
 @inject IDialogService Dialogs
 
-<PageTitle>History · Templing</PageTitle>
+<PageTitle>@Strings.Nav_History · Templing</PageTitle>
 
 <div class="page-head">
     <div>
-        <h1 class="page-title" tabindex="-1">History</h1>
-        <MudText Typo="Typo.body2" Class="muted">@(_logs.Count == 1 ? "1 entry" : $"{_logs.Count} entries") · @Stats.Duration(_logs.Sum(l => l.DurationSec ?? 0)) logged</MudText>
+        <h1 class="page-title" tabindex="-1">@Strings.Nav_History</h1>
+        <MudText Typo="Typo.body2" Class="muted">@Strings.History_Summary.Plural(_logs.Count, Stats.Duration(_logs.Sum(l => l.DurationSec ?? 0)))</MudText>
     </div>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Add">Log practice</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Add">@Strings.Log_Title</MudButton>
 </div>
 
 <div class="toolbar">
-    <MudTextField @bind-Value="_search" @bind-Value:after="Refresh" Placeholder="Search" Immediate="true" DebounceInterval="150" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
-                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Class="search-box" aria-label="Search notes and pieces" />
+    <MudTextField @bind-Value="_search" @bind-Value:after="Refresh" Placeholder="@Strings.Common_Search" Immediate="true" DebounceInterval="150" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Class="search-box" aria-label="@Strings.History_SearchLabel" />
     <MudSpacer />
     <div class="toolbar-end">
-    <SourcePicker Label="Piece" BrowseTitle="Choose a piece" FreeLabel="All pieces" Key="@(_piece == "" ? "free" : $"piece:{_piece}")" Archived="true"
+    <SourcePicker Label="@Strings.Common_Piece" BrowseTitle="@Strings.Picker_ChoosePiece" FreeLabel="@Strings.History_AllPieces" Key="@(_piece == "" ? "free" : $"piece:{_piece}")" Archived="true"
                   Class="toolbar-select" OnPick="PickPiece" />
-    <MudSelect T="int" @bind-Value="_range" @bind-Value:after="Refresh" Label="Period" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
-        <MudSelectItem T="int" Value="7">Last 7 days</MudSelectItem>
-        <MudSelectItem T="int" Value="30">Last 30 days</MudSelectItem>
-        <MudSelectItem T="int" Value="90">Last 90 days</MudSelectItem>
-        <MudSelectItem T="int" Value="0">All time</MudSelectItem>
+    <MudSelect T="int" @bind-Value="_range" @bind-Value:after="Refresh" Label="@Strings.Period_Label" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
+        <MudSelectItem T="int" Value="7">@Strings.Period_LastDays.Plural(7)</MudSelectItem>
+        <MudSelectItem T="int" Value="30">@Strings.Period_LastDays.Plural(30)</MudSelectItem>
+        <MudSelectItem T="int" Value="90">@Strings.Period_LastDays.Plural(90)</MudSelectItem>
+        <MudSelectItem T="int" Value="0">@Strings.Period_AllTime</MudSelectItem>
     </MudSelect>
     </div>
 </div>
@@ -34,15 +34,15 @@
     @if (Filtered)
     {
         <div class="empty-state">
-            <MudText Typo="Typo.h6">No matching entries</MudText>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ClearFilters">Clear filters</MudButton>
+            <MudText Typo="Typo.h6">@Strings.History_NoMatches</MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ClearFilters">@Strings.Common_ClearFilters</MudButton>
         </div>
     }
     else
     {
         <div class="empty-state">
-            <MudText Typo="Typo.h6">No entries yet</MudText>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Add">Log practice</MudButton>
+            <MudText Typo="Typo.h6">@Strings.Log_NoEntries</MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Add">@Strings.Log_Title</MudButton>
         </div>
     }
 }

@@ -43,7 +43,11 @@ public abstract class ChartBase : ComponentBase, IAsyncDisposable
         // an exception here reached Blazor's error bar. Forget what was drawn, so the next render tries again.
         try
         {
-            _mod ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/charts.js");
+            if (_mod is null)
+            {
+                _mod = await JS.InvokeAsync<IJSObjectReference>("import", "./js/charts.js");
+                await _mod.InvokeVoidAsync("setText", Text);
+            }
             await _mod.InvokeVoidAsync(Kind, El, _spec);
         }
         catch (JSException e)
@@ -65,6 +69,14 @@ public abstract class ChartBase : ComponentBase, IAsyncDisposable
     }
 
     protected static string IsoDate(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>The words charts.js shows itself: its failure message and the calendar's day and month names.</summary>
+    static object Text => new
+    {
+        failed = Strings.Chart_Failed,
+        days = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames,   // Sunday first, as ECharts wants
+        months = CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedMonthNames.Take(12).ToArray(),
+    };
 
     /// <summary>Axis ticks from <paramref name="min"/> to the first step at or above <paramref name="hi"/>, with labels.</summary>
     protected static (double min, double max, double step, Dictionary<string, string> labels) Ticks(double min, double hi, double step, Func<double, string> label)

@@ -506,15 +506,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** A device name as shown: no control or formatting characters (which could make it read as something else), one line, 40 characters. */
 export function cleanName(name) {
     const clean = String(name ?? '').replace(/\s+/g, ' ').replace(/[\p{C}]/gu, '').trim();
-    return [...clean].slice(0, 40).join('').trim() || 'Unnamed device';   // by character, so an emoji isn't cut in half
+    return [...clean].slice(0, 40).join('').trim() || words.unnamed;   // by character, so an emoji isn't cut in half
 }
+
+// the words this module puts in device names, in the app's language (init's third argument, from Devices.cs)
+let words = { unnamed: 'Unnamed device', browser: 'Browser', on: '{0} on {1}' };
 
 /** A starting name for this device, from the browser: "Chrome on Windows". The user can rename it. */
 export function guessName(ua = navigator.userAgent) {
-    const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : words.browser;
     const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
         : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux|CrOS/.test(ua) ? 'Linux' : null;
-    return os ? `${browser} on ${os}` : browser;
+    return os ? words.on.replace('{0}', browser).replace('{1}', os) : browser;
 }
 
 const newId = () => toHex(crypto.getRandomValues(new Uint8Array(8)));
@@ -522,7 +525,8 @@ const devices = async () => (await getRows('devices')).filter((r) => r.Id !== SE
 const describeDevice = (d) => ({ id: d.Id, name: d.Name, paired: d.Paired, connected: peers.has(d.Id) });
 
 /** Starts the link: this device's id and name (made on first use). Returns them as JSON. */
-export async function init(relayUrl, ref) {
+export async function init(relayUrl, ref, text) {
+    if (text) words = { ...words, ...text };
     relay = relayUrl.replace(/\/+$/, '');
     dotnet = ref;
     self = (await getRows('devices')).find((r) => r.Id === SELF);

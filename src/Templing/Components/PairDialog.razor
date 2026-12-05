@@ -20,18 +20,18 @@
         else if (_check != null)
         {
             <MudText Typo="Typo.body2" Class="mb-3">
-                @(_check.Confirming ? $"Check that “{_check.Name}” shows the same number." : $"Check that “{_check.Name}” shows this number, then choose Pair on it.")
+                @string.Format(_check.Confirming ? Strings.Pair_CheckSame : Strings.Pair_CheckThenPair, _check.Name)
             </MudText>
-            <div class="pair-number" aria-label="@($"Number {_check.Code}")">@(_check.Code[..3]) @(_check.Code[3..])</div>
+            <div class="pair-number" aria-label="@string.Format(Strings.Pair_Number, _check.Code)">@(_check.Code[..3]) @(_check.Code[3..])</div>
             @if (_check.Again)
             {
-                <MudText Typo="Typo.caption" Class="muted d-block mt-3">This replaces the pairing you already have with “@_check.Name”.</MudText>
+                <MudText Typo="Typo.caption" Class="muted d-block mt-3">@string.Format(Strings.Pair_Replaces, _check.Name)</MudText>
             }
             @if (!_check.Confirming)
             {
                 <div class="pair-status mt-3">
                     <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-                    <span>Waiting for the other device to confirm…</span>
+                    <span>@Strings.Pair_WaitingConfirm</span>
                 </div>
             }
         }
@@ -41,7 +41,7 @@
             {
                 @* QR codes stay black on white in both themes: phone cameras read dark modules on a light ground *@
                 <div class="pair-qr">
-                    <svg viewBox="-4 -4 @(_qr.Size + 8) @(_qr.Size + 8)" role="img" aria-label="QR code of the pairing link" shape-rendering="crispEdges">
+                    <svg viewBox="-4 -4 @(_qr.Size + 8) @(_qr.Size + 8)" role="img" aria-label="@Strings.Pair_Qr" shape-rendering="crispEdges">
                         <rect x="-4" y="-4" width="@(_qr.Size + 8)" height="@(_qr.Size + 8)" fill="#fff" />
                         <path d="@_qr.D" fill="#000" />
                     </svg>
@@ -49,35 +49,35 @@
             }
             @if (_code != null)
             {
-                <div class="pair-code" aria-label="@($"Pairing code {string.Join(" ", _code.ToCharArray())}")">@Formatted</div>
+                <div class="pair-code" aria-label="@string.Format(Strings.Pair_Code, string.Join(" ", _code.ToCharArray()))">@Formatted</div>
             }
             <div class="pair-status">
                 <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-                <span>Waiting for the other device…</span>
+                <span>@Strings.Pair_Waiting</span>
             </div>
-            <MudText Typo="Typo.caption" Class="muted d-block mt-2">The code works for 10 minutes.</MudText>
+            <MudText Typo="Typo.caption" Class="muted d-block mt-2">@Strings.Pair_Expires</MudText>
         }
         else
         {
             <div class="pair-status">
                 <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-                <span>@(Join == null ? "Making a code…" : "Connecting to the other device…")</span>
+                <span>@(Join == null ? Strings.Pair_Making : Strings.Pair_Connecting)</span>
             </div>
         }
     </DialogContent>
     <DialogActions>
         @if (Join == null && _failed == null && _check == null && _ready && _link != null)
         {
-            <MudButton StartIcon="@Icons.Material.Rounded.ContentCopy" OnClick="Copy">Copy link</MudButton>
+            <MudButton StartIcon="@Icons.Material.Rounded.ContentCopy" OnClick="Copy">@Strings.Pair_CopyLink</MudButton>
         }
         @if (Join == null && _failed != null)
         {
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.QrCode2" OnClick="StartAsync">New code</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.QrCode2" OnClick="StartAsync">@Strings.Pair_NewCode</MudButton>
         }
-        <MudButton OnClick="Cancel">@(_failed != null ? "Close" : "Cancel")</MudButton>
+        <MudButton OnClick="Cancel">@(_failed != null ? Strings.Common_Close : Strings.Common_Cancel)</MudButton>
         @if (_check is { Confirming: true } && _failed == null)
         {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Confirm" Disabled="_confirmed">Pair</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Confirm" Disabled="_confirmed">@Strings.Pair_Pair</MudButton>
         }
     </DialogActions>
 </MudDialog>
@@ -98,7 +98,7 @@
     bool _confirmed, _done, _ready;
     DateTime _started = DateTime.UtcNow;
 
-    string Title => _check is { Confirming: true } ? $"Pair with “{_check.Name}”?" : Join == null ? "Pair a device" : "Pairing";
+    string Title => _check is { Confirming: true } ? string.Format(Strings.Pair_PairWith, _check.Name) : Join == null ? Strings.Pair_Title : Strings.Pair_Joining;
 
     protected override async Task OnInitializedAsync()
     {
@@ -108,7 +108,7 @@
         Devices.PairReady += OnReady;
         if (Join != null)
         {
-            if (!await Devices.PairJoinAsync(Join)) _failed = "That isn't a pairing code. Check it against the other device.";
+            if (!await Devices.PairJoinAsync(Join)) _failed = Strings.Pair_NotACode;
         }
         else await StartAsync();
     }
@@ -166,13 +166,13 @@
         _check = null;
         _failed = reason switch
         {
-            "proof" => "The other device couldn't be verified, so they weren't paired.",
-            "self" => "That's this device's own code. Scan it with your other device.",
-            "declined" => "Pairing was cancelled on the other device.",
-            "unreachable" => "Couldn't reach the relay that devices pair through. This device may be offline.",
-            "direct" => "These devices couldn't connect directly. This usually happens when one is on a VPN or a work network.",
-            _ when Join == null => "Pairing didn't finish. The code may have run out, or the other device lost its connection.",
-            _ => "Pairing didn't finish. The code may have run out: make a new one on the other device and scan it again.",
+            "proof" => Strings.Pair_FailProof,
+            "self" => Strings.Pair_FailSelf,
+            "declined" => Strings.Pair_FailDeclined,
+            "unreachable" => Strings.Pair_FailUnreachable,
+            "direct" => Strings.Pair_FailDirect,
+            _ when Join == null => Strings.Pair_FailShowing,
+            _ => Strings.Pair_FailJoining,
         };
         StateHasChanged();
     });
@@ -181,7 +181,7 @@
     {
         if (_link == null) return;
         await JS.InvokeVoidAsync("navigator.clipboard.writeText", _link);
-        Snackbar.Add("Pairing link copied", Severity.Info);
+        Snackbar.Add(Strings.Pair_Copied, Severity.Info);
     }
 
     void Cancel() => Dialog.Cancel();
@@ -199,7 +199,7 @@
     public static async Task<PairedDevice?> ShowAsync(IDialogService dialogs, string? join = null)
     {
         var p = new DialogParameters<PairDialog> { { x => x.Join, join } };
-        var r = await dialogs.ShowAsync<PairDialog>(join == null ? "Pair a device" : "Pairing", p,
+        var r = await dialogs.ShowAsync<PairDialog>(join == null ? Strings.Pair_Title : Strings.Pair_Joining, p,
             new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
         var res = await r.Result;
         return res is { Canceled: false, Data: PairedDevice d } ? d : null;

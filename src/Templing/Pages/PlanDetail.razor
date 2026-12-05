@@ -7,7 +7,7 @@
 
 @if (_plan is null)
 {
-    <MudAlert Severity="Severity.Warning">Plan not found. <a href="plans">Back to plans</a></MudAlert>
+    <MudAlert Severity="Severity.Warning">@Strings.PlanDetail_NotFound <a href="plans">@Strings.PlanDetail_Back</a></MudAlert>
 }
 else
 {
@@ -15,7 +15,7 @@ else
     // the run's own steps, which may have been changed for this session only
     var shown = running ? Runner.Plan! : _plan;
     <PageTitle>@shown.Name · Templing</PageTitle>
-    <nav aria-label="Breadcrumb" class="crumbs"><a href="plans">Plans</a> <span aria-hidden="true">›</span> <span>@shown.Name</span></nav>
+    <nav aria-label="@Strings.Common_Breadcrumb" class="crumbs"><a href="plans">@Strings.Nav_Plans</a> <span aria-hidden="true">›</span> <span>@shown.Name</span></nav>
     <div class="page-head">
         <div>
             <div class="d-flex align-center gap-1">
@@ -28,14 +28,14 @@ else
         <div class="d-flex gap-2 flex-wrap">
             @if (running)
             {
-                <MudTooltip Text="End plan">
-                    <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.Stop" aria-label="@($"End {shown.Name}")" OnClick="() => Runner.EndAsync()" />
+                <MudTooltip Text="@Strings.Plan_End">
+                    <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.Stop" aria-label="@string.Format(Strings.Plan_EndName, shown.Name)" OnClick="() => Runner.EndAsync()" />
                 </MudTooltip>
             }
             else
             {
-                <MudTooltip Text="Run plan">
-                    <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {shown.Name}")" OnClick="() => Run()" />
+                <MudTooltip Text="@Strings.Plans_Run">
+                    <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@string.Format(Strings.Plans_RunName, shown.Name)" OnClick="() => Run()" />
                 </MudTooltip>
             }
             <PlanMenu Plan="_plan" Size="Size.Medium" Variant="Variant.Outlined" Dense="false" OnDeleted="@(() => Nav.NavigateTo("plans"))" />
@@ -45,26 +45,26 @@ else
     <div class="mb-5"><PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" /></div>
 
     <div class="tiles">
-        <StatTile Label="Days run" Value="@_days.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@DaysSub" />
-        <StatTile Label="Time logged" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@LogsSub" />
-        <StatTile Label="Average day" Seconds="@(_days > 0 ? _totalSec / _days : 0)" Icon="@Icons.Material.Rounded.AvTimer" Sub="@PiecesSub" />
-        <StatTile Label="Last run" Value="@(_plan.LastRun is { } lr ? Stats.Ago(lr, DateTime.Today) : "Not yet")" Icon="@Icons.Material.Rounded.History"
+        <StatTile Label="@Strings.PlanDetail_DaysRun" Value="@_days.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@DaysSub" />
+        <StatTile Label="@Strings.PlanDetail_TimeLogged" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@LogsSub" />
+        <StatTile Label="@Strings.PlanDetail_AverageDay" Seconds="@(_days > 0 ? _totalSec / _days : 0)" Icon="@Icons.Material.Rounded.AvTimer" Sub="@PiecesSub" />
+        <StatTile Label="@Strings.Plans_LastRun" Value="@(_plan.LastRun is { } lr ? Stats.Ago(lr, DateTime.Today) : Strings.PlanDetail_NotYet)" Icon="@Icons.Material.Rounded.History"
                   Sub="@(_plan.LastRun is { } d ? Stats.Day(d) : null)" />
     </div>
 
     <MudGrid Spacing="4" Class="mt-1 equal-cards">
         <MudItem xs="12" lg="6">
             <section class="card chart-card">
-                <h2 class="card-title">Weekly practice time</h2>
-                <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true" Height="260" Fill="true" AriaLabel="Practice time in this plan per week" />
+                <h2 class="card-title">@Strings.Stats_Weekly</h2>
+                <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true" Height="260" Fill="true" AriaLabel="@Strings.PlanDetail_WeeklyLabel" />
             </section>
         </MudItem>
         <MudItem xs="12" lg="6">
             <section class="card">
-                <h2 class="card-title">Practised in this plan</h2>
+                <h2 class="card-title">@Strings.PlanDetail_Practised</h2>
                 @if (_pieces.Count == 0)
                 {
-                    <MudText Class="muted">Nothing logged in this plan yet.</MudText>
+                    <MudText Class="muted">@Strings.PlanDetail_NothingYet</MudText>
                 }
                 else
                 {
@@ -72,10 +72,10 @@ else
                         <table class="data-table plan-pieces">
                             <thead>
                                 <tr>
-                                    <th scope="col">Piece</th>
-                                    <th scope="col" class="num">Tempo</th>
-                                    <th scope="col" class="num">Logs</th>
-                                    <th scope="col" class="num">Time</th>
+                                    <th scope="col">@Strings.Common_Piece</th>
+                                    <th scope="col" class="num">@Strings.Common_Tempo</th>
+                                    <th scope="col" class="num">@Strings.PlanDetail_Logs</th>
+                                    <th scope="col" class="num">@Strings.Common_Time</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -86,7 +86,7 @@ else
                                             @if (p.Piece != null) { <a class="row-name" href="library/@p.Piece.Id">@p.Piece.Name</a> }
                                             else { <span class="row-name">@p.Name</span> }
                                         </th>
-                                        <td class="num mono" title="@(p.First != null ? "First logged in this plan → latest" : null)">@p.Tempo</td>
+                                        <td class="num mono" title="@(p.First != null ? Strings.PlanDetail_FirstToLatest : null)">@p.Tempo</td>
                                         <td class="num mono">@p.Logs</td>
                                         <td class="num mono">@Stats.Duration(p.Sec)</td>
                                     </tr>
@@ -102,7 +102,7 @@ else
                 <div class="card-head">
                     <button type="button" class="collapse-toggle" aria-expanded="@(StepsOpen ? "true" : "false")" aria-controls="plan-steps-body" @onclick="() => _stepsOpen = !StepsOpen">
                         <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Class="collapse-chevron" Size="Size.Small" />
-                        <h2 class="card-title">Steps</h2>
+                        <h2 class="card-title">@Strings.Plan_Steps</h2>
                         @if (!StepsOpen)
                         {
                             <span class="collapse-summary muted">@StepsSummary(shown)</span>
@@ -120,8 +120,8 @@ else
                                 <PlanStepSummary Step="s" Index="idx" />
                                 @if (!running)
                                 {
-                                    <MudTooltip Text="Start from this step" RootClass="pl-start">
-                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {shown.Name} from step {idx + 1}")" OnClick="() => Run(idx)" />
+                                    <MudTooltip Text="@Strings.Plans_StartFrom" RootClass="pl-start">
+                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@string.Format(Strings.Plans_RunFrom, shown.Name, idx + 1)" OnClick="() => Run(idx)" />
                                     </MudTooltip>
                                 }
                             </li>
@@ -133,10 +133,10 @@ else
         <MudItem xs="12">
             @* on the page, not in a card, like a piece's log and History *@
             <section class="piece-log">
-                <h2 class="card-title">Log</h2>
+                <h2 class="card-title">@Strings.PlanDetail_Log</h2>
                 @* the key: another plan's log starts on page 1 *@
                 <LogTable @key="_plan.Id" Logs="_logs" ShowPlan="false">
-                    <Empty><MudText Class="muted pa-4">Nothing logged yet. Practice you log while this plan runs is listed here.</MudText></Empty>
+                    <Empty><MudText Class="muted pa-4">@Strings.PlanDetail_LogEmpty</MudText></Empty>
                 </LogTable>
             </section>
         </MudItem>
@@ -160,17 +160,21 @@ else
     bool Running => _plan != null && Runner.Active && Runner.Plan?.Id == _plan.Id;
     bool StepsOpen => _stepsOpen ?? true;
 
-    string? DaysSub => _days == 0 ? "Nothing logged yet" : $"{_daysThisMonth} this month";
-    string LogsSub => _logs.Count == 1 ? "in 1 log" : $"in {_logs.Count} logs";
-    string? PiecesSub => _pieces.Count switch { 0 => null, 1 => "1 piece", var n => $"{n} pieces in all" };
+    string? DaysSub => _days == 0 ? Strings.PlanDetail_NothingLogged : string.Format(Strings.PlanDetail_ThisMonth, _daysThisMonth);
+    string LogsSub => Strings.PlanDetail_InLogs.Plural(_logs.Count);
+    string? PiecesSub => _pieces.Count == 0 ? null : Strings.PlanDetail_PiecesInAll.Plural(_pieces.Count);
 
-    static string StepsSummary(PracticePlan p) => $"{p.Steps.Count} step{(p.Steps.Count == 1 ? "" : "s")} · {Stats.DurationMin(p.TotalMinutes)}";
+    static string StepsSummary(PracticePlan p) => $"{Strings.Plans_StepCount.Plural(p.Steps.Count)} · {Stats.DurationMin(p.TotalMinutes)}";
 
     string Meta(PracticePlan p, bool running)
     {
         var parts = new List<string> { StepsSummary(p) };
-        if (running) parts.Add($"Step {Runner.Index + 1} of {p.Steps.Count}{(Runner.EditedForSession ? " · changed for this session" : "")}");
-        else parts.Add($"created {Stats.Day(p.Created)}");
+        if (running)
+        {
+            var at = string.Format(Strings.Plans_StepOf, Runner.Index + 1, p.Steps.Count);
+            parts.Add(Runner.EditedForSession ? $"{at} · {Strings.Plans_ChangedForSession}" : at);
+        }
+        else parts.Add(string.Format(Strings.PlanDetail_Created, Stats.Day(p.Created)));
         return string.Join(" · ", parts);
     }
 
@@ -202,7 +206,7 @@ else
             var valued = g.Where(l => l.Value.HasValue).ToList();
             var unit = valued.LastOrDefault()?.Unit;
             valued = valued.Where(l => l.Unit == unit).ToList();
-            var suffix = unit == TempoUnit.Percent ? "%" : "";
+            var suffix = unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
             string? first = valued.Count > 1 ? $"{valued[0].Value:0}{suffix}" : null;
             var latest = valued.LastOrDefault() is { } lv ? $"{lv.Value:0}{suffix}" : "—";
             return new PieceRow(piece?.Name ?? last.PieceName, piece, first, first != null && first != latest ? $"{first} → {latest}" : latest,

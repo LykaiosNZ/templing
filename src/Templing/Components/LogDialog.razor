@@ -4,46 +4,46 @@
 
 <MudDialog Class="phone-full">
     <TitleContent>
-        <MudText Typo="Typo.h6">@(IsNew ? "Log practice" : "Edit log entry")</MudText>
+        <MudText Typo="Typo.h6">@(IsNew ? Strings.Log_Title : Strings.Log_EditTitle)</MudText>
     </TitleContent>
     <DialogContent>
         <MudForm @ref="_form" Class="d-flex flex-column gap-3">
             <div class="d-flex gap-3 field-pair">
-                <SourcePicker Label="Piece" BrowseTitle="Choose a piece" FreeLabel="Free practice" Key="@PieceKey" Sections="true" Form="true"
+                <SourcePicker Label="@Strings.Common_Piece" BrowseTitle="@Strings.Picker_ChoosePiece" FreeLabel="@Strings.Log_FreePractice" Key="@PieceKey" Sections="true" Form="true"
                               OnPick="PickPiece" Style="flex:2 1 0" />
-                <MudDatePicker Label="Date" @bind-Date="_date" DateFormat="ddd d MMM yyyy" Editable="true" MaxDate="DateTime.Today" Style="flex:1 1 0; min-width:150px" />
+                <MudDatePicker Label="@Strings.Common_Date" @bind-Date="_date" DateFormat="@Strings.Date_DayYear" Editable="true" MaxDate="DateTime.Today" Style="flex:1 1 0; min-width:150px" />
             </div>
             @if (_piece == null)
             {
-                <MudTextField @bind-Value="_name" Label="What did you practise?" />
+                <MudTextField @bind-Value="_name" Label="@Strings.Log_WhatPractised" />
             }
             else if (_piece.Sections.Count > 1)
             {
-                <MudSelect T="string" Label="Section" @bind-Value="SectionPick">
-                    <MudSelectItem T="string" Value="@("")">Full run-through</MudSelectItem>
+                <MudSelect T="string" Label="@Strings.Common_Section" @bind-Value="SectionPick">
+                    <MudSelectItem T="string" Value="@("")">@Strings.Section_FullRun</MudSelectItem>
                     @foreach (var s in _piece.Sections)
                     {
-                        <MudSelectItem T="string" Value="@s.Id">@s.Name (@s.Bpm.ToString("0") bpm, @s.Meter)</MudSelectItem>
+                        <MudSelectItem T="string" Value="@s.Id">@string.Format(Strings.Log_SectionOption, s.Name, s.Bpm.ToString("0") + Strings.Unit_BpmSuffix, s.Meter)</MudSelectItem>
                     }
                 </MudSelect>
             }
             <div class="d-flex gap-3 field-pair">
-                <MudTextField @bind-Value="_tempo" Label="@($"Tempo reached{(_piece != null ? $" ({(_piece.Unit == TempoUnit.Percent ? "%" : "bpm")})" : "")}")"
-                              Placeholder="120, 65–145 or 85%" Class="flex-1" Immediate="true" AutoFocus="true" />
-                <DurationInput Seconds="_seconds" SecondsChanged="v => _seconds = v" Nullable="true" Label="Active time" Class="flex-1" />
+                <MudTextField @bind-Value="_tempo" Label="@(_piece == null ? Strings.Log_TempoReached : string.Format(Strings.Log_TempoReachedIn, _piece.Unit == TempoUnit.Percent ? Strings.Unit_Percent : Strings.Unit_Bpm))"
+                              Placeholder="@Strings.Log_TempoPlaceholder" Class="flex-1" Immediate="true" AutoFocus="true" />
+                <DurationInput Seconds="_seconds" SecondsChanged="v => _seconds = v" Nullable="true" Label="@Strings.Log_ActiveTime" Class="flex-1" />
             </div>
             <EffortSlider @bind-Value="_effort" />
-            <MudTextField @bind-Value="_notes" Label="Notes" Lines="2" Sizing="InputSizing.Auto" MaxLines="6" />
+            <MudTextField @bind-Value="_notes" Label="@Strings.Common_Notes" Lines="2" Sizing="InputSizing.Auto" MaxLines="6" />
         </MudForm>
     </DialogContent>
     <DialogActions>
         @if (!IsNew)
         {
-            <MudButton Color="Color.Error" OnClick="Delete" StartIcon="@Icons.Material.Rounded.Delete">Delete</MudButton>
+            <MudButton Color="Color.Error" OnClick="Delete" StartIcon="@Icons.Material.Rounded.Delete">@Strings.Common_Delete</MudButton>
             <MudSpacer />
         }
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Save" Disabled="@(_piece == null && string.IsNullOrWhiteSpace(_name))">Save</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Save" Disabled="@(_piece == null && string.IsNullOrWhiteSpace(_name))">@Strings.Common_Save</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -66,7 +66,7 @@
     public static async Task<bool> ShowAsync(IDialogService dialogs, PracticeLog log, bool isNew)
     {
         var p = new DialogParameters<LogDialog> { { x => x.Log, log }, { x => x.IsNew, isNew } };
-        var r = await dialogs.ShowAsync<LogDialog>(isNew ? "Log practice" : "Edit entry", p,
+        var r = await dialogs.ShowAsync<LogDialog>(isNew ? Strings.Log_Title : Strings.Log_EditTitle, p,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
         var res = await r.Result;
         return res is { Canceled: false };
@@ -84,7 +84,7 @@
         _seconds = Log.DurationSec;
         if (Log.Value is { } v)
         {
-            var suf = Log.Unit == TempoUnit.Percent ? "%" : "";
+            var suf = Log.Unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
             _tempo = Log.ValueMin is { } mn && mn != v ? $"{mn:0} - {v:0}{suf}" : $"{v:0}{suf}";
         }
     }
@@ -105,7 +105,7 @@
             unit = _piece.Unit;
         Log.Date = (_date ?? DateTime.Today).Date;
         Log.PieceId = _piece?.Id;
-        Log.PieceName = _piece?.Name ?? _name?.Trim() ?? "Practice";
+        Log.PieceName = _piece?.Name ?? _name?.Trim() ?? Strings.Log_DefaultName;
         Log.SectionId = _piece != null ? _sectionId : null;
         Log.Unit = unit;
         Log.Value = max;
@@ -119,10 +119,10 @@
 
     async Task Delete()
     {
-        var what = $"{Log.PieceName} on {Stats.Day(Log.Date)}";
-        if (!await ConfirmDialog.DeleteAsync(Dialogs, "entry", what, quote: false)) return;
+        var what = string.Format(Strings.Log_EntryName, Log.PieceName, Stats.Day(Log.Date));
+        if (!await ConfirmDialog.DeleteAsync(Dialogs, Strings.Log_DeleteTitle, what, quote: false)) return;
         await Store.DeleteLogAsync(Log);
-        Snackbar.Add($"Deleted {what}", Severity.Info);
+        Snackbar.Add(string.Format(Strings.Log_Deleted, what), Severity.Info);
         Dialog.Close(DialogResult.Ok(Log));
     }
 }

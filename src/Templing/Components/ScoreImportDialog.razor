@@ -9,10 +9,10 @@
         {
             <label class="file-drop" for="score-input">
                 <MudIcon Icon="@Icons.Material.Rounded.UploadFile" />
-                <span>@(_busy ? "Reading…" : "Choose or drop a score file")</span>
+                <span>@(_busy ? Strings.Score_Reading : Strings.Score_Choose)</span>
                 <InputFile id="score-input" OnChange="Pick" accept="@string.Join(",", ScoreImport.Extensions)" class="file-input" disabled="@_busy" />
             </label>
-            <MudText Typo="Typo.caption" Class="muted d-block mt-2">.gp, .gpx, .gp5, .gp4, .gp3 or MusicXML</MudText>
+            <MudText Typo="Typo.caption" Class="muted d-block mt-2">@Strings.Score_Formats</MudText>
             @if (_busy) { <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" /> }
             @if (_error != null) { <MudAlert Severity="Severity.Error" Class="mt-3" Dense="true">@_error</MudAlert> }
         }
@@ -21,36 +21,36 @@
             <div class="d-flex flex-column gap-3">
                 @if (!ForExisting)
                 {
-                    <MudTextField @bind-Value="_name" Label="Name" Immediate="true" />
+                    <MudTextField @bind-Value="_name" Label="@Strings.Common_Name" Immediate="true" />
                 }
                 else if (Replacing)
                 {
-                    <MudAlert Severity="Severity.Warning" Dense="true">Replaces the current sections. Logs on removed sections count as full run-throughs.</MudAlert>
+                    <MudAlert Severity="Severity.Warning" Dense="true">@Strings.Score_Replaces</MudAlert>
                 }
                 <div class="d-flex gap-3 flex-wrap">
-                    <MudSelect T="int" @bind-Value="_track" Label="Track" Style="min-width:260px" Class="flex-grow-1">
+                    <MudSelect T="int" @bind-Value="_track" Label="@Strings.Score_Track" Style="min-width:260px" Class="flex-grow-1">
                         @foreach (var t in _score.Tracks) { <MudSelectItem T="int" Value="t.Index">@t.Name</MudSelectItem> }
                     </MudSelect>
-                    <MudText Typo="Typo.body2" Class="muted align-self-center">@_score.Bars.Count bars@(_order != _score.Bars.Count ? $" · {_order} bars with repeats" : "")</MudText>
+                    <MudText Typo="Typo.body2" Class="muted align-self-center">@Strings.Common_Bars.Plural(_score.Bars.Count)@(_order != _score.Bars.Count ? " · " + Strings.Score_BarsWithRepeats.Plural(_order) : "")</MudText>
                 </div>
                 <div>
-                    <MudText Typo="Typo.subtitle2" Class="mb-2">Sections (@_parts.Count)</MudText>
+                    <MudText Typo="Typo.subtitle2" Class="mb-2">@string.Format(Strings.Score_Sections, _parts.Count)</MudText>
                     <div class="import-parts" role="list">
                         @for (int i = 0; i < _parts.Count; i++)
                         {
                             var idx = i;
                             var p = _parts[i];
                             <div class="import-part" role="listitem" @key="p.Id">
-                                <MudTextField @bind-Value="p.Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ip-name" aria-label="Section name" />
-                                <span class="ip-meta mono">@p.Bpm.ToString("0") bpm</span>
+                                <MudTextField @bind-Value="p.Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ip-name" aria-label="@Strings.Score_SectionName" />
+                                <span class="ip-meta mono">@(p.Bpm.ToString("0") + Strings.Unit_BpmSuffix)</span>
                                 <span class="ip-meta mono">@p.Meter</span>
-                                <span class="ip-meta mono">Bars @(p.ScoreBars![0][0] + 1)–@(p.ScoreBars[^1][0] + 1) · @p.Length bar@(p.Length == 1 ? "" : "s")</span>
+                                <span class="ip-meta mono">@string.Format(Strings.Score_BarRange, p.ScoreBars![0][0] + 1, p.ScoreBars[^1][0] + 1) · @Strings.Common_Bars.Plural(p.Length)</span>
                                 <span class="ip-actions">
-                                    <MudTooltip Text="Merge into the section above">
-                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.VerticalAlignTop" Disabled="idx == 0" aria-label="@($"Merge {p.Name} into the section above")" OnClick="() => MergeUp(idx)" />
+                                    <MudTooltip Text="@Strings.Score_MergeUp">
+                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.VerticalAlignTop" Disabled="idx == 0" aria-label="@string.Format(Strings.Score_MergeUpName, p.Name)" OnClick="() => MergeUp(idx)" />
                                     </MudTooltip>
-                                    <MudTooltip Text="Remove section">
-                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" Disabled="_parts.Count == 1" aria-label="@($"Remove {p.Name}")" OnClick="() => _parts.RemoveAt(idx)" />
+                                    <MudTooltip Text="@Strings.Score_RemoveSection">
+                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" Disabled="_parts.Count == 1" aria-label="@string.Format(Strings.Common_RemoveName, p.Name)" OnClick="() => _parts.RemoveAt(idx)" />
                                     </MudTooltip>
                                 </span>
                             </div>
@@ -61,10 +61,10 @@
         }
     </DialogContent>
     <DialogActions>
-        @if (_score != null) { <MudButton OnClick="Reset" StartIcon="@Icons.Material.Rounded.ArrowBack">Choose another file</MudButton><MudSpacer /> }
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        @if (_score != null) { <MudButton OnClick="Reset" StartIcon="@Icons.Material.Rounded.ArrowBack">@Strings.Score_ChooseAnother</MudButton><MudSpacer /> }
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
         <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_score == null || _parts.Count == 0 || _busy || (!ForExisting && string.IsNullOrWhiteSpace(_name)))" OnClick="Confirm">
-            @(!ForExisting ? "Add to library" : Replacing ? "Replace sections" : "Use sections")
+            @(!ForExisting ? Strings.PieceDialog_AddTitle : Replacing ? Strings.Score_ReplaceSections : Strings.Score_UseSections)
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -75,7 +75,7 @@
     /// <summary>Importing over sections that already exist: warn, and say "Replace sections".</summary>
     [Parameter] public bool Replacing { get; set; }
     /// <summary>The one name for score import, used by the dialog title and every button or menu item that opens it.</summary>
-    public const string Title = "Import from Guitar Pro";
+    public static string Title => Strings.Score_Title;
 
     public record Result(string Name, string Artist, List<Section> Sections, string FileId, string FileName, int Track);
 
@@ -99,7 +99,7 @@
         try
         {
             var f = e.File;
-            if (f.Size > 30_000_000) throw new InvalidOperationException("That file is too large (max 30 MB).");
+            if (f.Size > 30_000_000) throw new InvalidOperationException(Strings.Score_TooLarge);
             using var ms = new MemoryStream();
             await f.OpenReadStream(30_000_000).CopyToAsync(ms);
             _score = await Importer.ParseAsync(ms.ToArray(), f.Name);
@@ -108,12 +108,12 @@
             _order = _score.Order.Count;
             _track = ScoreImport.DefaultTrack(_score);
             _name = string.IsNullOrWhiteSpace(_score.Title) ? Path.GetFileNameWithoutExtension(f.Name) : _score.Title.Trim();
-            if (_parts.Count == 0) throw new InvalidOperationException("No bars found in this file.");
+            if (_parts.Count == 0) throw new InvalidOperationException(Strings.Score_NoBars);
         }
         catch (Exception ex)
         {
             _score = null;
-            _error = ex is JSException js ? js.Message : ex.Message;
+            _error = ex is JSException js ? ScoreImport.Problem(js) : ex.Message;
         }
         finally { _busy = false; }
     }
@@ -132,7 +132,7 @@
         try
         {
             var id = await Importer.SaveParsedAsync();
-            Dialog.Close(DialogResult.Ok(new Result(_name?.Trim() ?? "Untitled", _score!.Artist, _parts, id, _fileName ?? "score", _track)));
+            Dialog.Close(DialogResult.Ok(new Result(_name?.Trim() ?? Strings.Common_Untitled, _score!.Artist, _parts, id, _fileName ?? "score", _track)));
         }
         catch (Exception ex) { _error = ex.Message; _busy = false; }
     }

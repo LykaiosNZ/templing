@@ -34,6 +34,20 @@
     <None Include="wwwroot\js\memorydb.js" />
   </ItemGroup>
 
+  <!-- UI text (docs/localisation.md): Resources/Strings.resx is the English, and the build generates the Strings class
+       from it, one property per string. Translations (Strings.de.resx…) become satellite assemblies, which Blazor
+       downloads only for the language the app starts in. -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx">
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedClassName>Strings</StronglyTypedClassName>
+      <StronglyTypedNamespace>Templing</StronglyTypedNamespace>
+      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.g.cs</StronglyTypedFileName>
+      <StronglyTypedManifestPrefix>Templing.Resources</StronglyTypedManifestPrefix>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" PrivateAssets="all" />

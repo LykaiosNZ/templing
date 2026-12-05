@@ -9,7 +9,7 @@
 <div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Metro.Muted ? "is-muted" : "")" style="--vol: @((Metro.Settings.Volume * 100).ToString("0.##", CultureInfo.InvariantCulture))%">
     @if (!Vertical) { @Mute }
     @* not MudBlazor's Vertical: templing.css stands it upright (see .volume-row.vertical) *@
-    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" ValueLabel="true" ValueLabelFormat="0%" aria-label="Volume" Class="volume-slider" />
+    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" ValueLabel="true" ValueLabelFormat="0%" aria-label="@Strings.Volume_Label" Class="volume-slider" />
     @if (Vertical) { @Mute }
 </div>
 
@@ -17,9 +17,9 @@
     /// <summary>Upright, the mute button at its foot (the phones' pop-up).</summary>
     [Parameter] public bool Vertical { get; set; }
 
-    RenderFragment Mute => @<MudTooltip Text="@(Metro.Muted ? "Unmute" : "Mute")">
+    RenderFragment Mute => @<MudTooltip Text="@(Metro.Muted ? Strings.Volume_Unmute : Strings.Volume_Mute)">
         <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
-                       aria-label="Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
+                       aria-label="@Strings.Keys_Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
     </MudTooltip>;
 
     protected override void OnInitialized() => Metro.Changed += OnChanged;

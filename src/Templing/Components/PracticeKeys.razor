@@ -21,7 +21,7 @@
         {
             var on = flip();
             await Metro.ApplyAsync();
-            Snackbar.Add($"{name} {(on ? "on" : "off")}", Severity.Normal);
+            Snackbar.Add(string.Format(on ? Strings.Common_SwitchedOn : Strings.Common_SwitchedOff, name), Severity.Normal);
         }
 
         Key(Hotkeys.PlayPause, () => Metro.PlayPauseAsync(Start));
@@ -30,7 +30,7 @@
         Key(Hotkeys.Mute, async () =>
         {
             await Metro.SetMutedAsync(!Metro.Muted);
-            Snackbar.Add($"Sound {(Metro.Muted ? "off" : "on")}", Severity.Normal);
+            Snackbar.Add(string.Format(Metro.Muted ? Strings.Common_SwitchedOff : Strings.Common_SwitchedOn, Strings.Keys_Sound), Severity.Normal);
         });
         Key(Hotkeys.LogSession, () => SessionPanel.LogAsync(Metro, Dialogs, Snackbar));
         if (Timer) return;
@@ -43,17 +43,17 @@
         Key(Hotkeys.NextSection, () => Metro.NextStepAsync());
         Key(Hotkeys.PrevSection, () => Metro.PrevStepAsync());
         Key(Hotkeys.Tap, () => Metro.TapAsync());
-        Key(Hotkeys.CountIn, () => Toggle("Count-in", () => Metro.Settings.CountIn = !Metro.Settings.CountIn));
+        Key(Hotkeys.CountIn, () => Toggle(Strings.CountIn_Name, () => Metro.Settings.CountIn = !Metro.Settings.CountIn));
         Key(Hotkeys.SpeedTrainer, async () =>
         {
-            if (Metro.TrainingPinned) { Snackbar.Add("Set by your plan for this step", Severity.Normal); return; }
+            if (Metro.TrainingPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return; }
             await Metro.SetTrainingEnabledAsync(!Metro.Training.Enabled);
-            Snackbar.Add($"Speed trainer {(Metro.Training.Enabled ? "on" : "off")}", Severity.Normal);
+            Snackbar.Add(string.Format(Metro.Training.Enabled ? Strings.Common_SwitchedOn : Strings.Common_SwitchedOff, Strings.Trainer_Name), Severity.Normal);
         });
         Key(Hotkeys.IntervalTrainer, () =>
         {
-            if (Metro.StepPinned) { Snackbar.Add("Set by your plan for this step", Severity.Normal); return Task.CompletedTask; }
-            return Toggle("Interval trainer", () => Metro.Settings.Interval.Enabled = !Metro.Settings.Interval.Enabled);
+            if (Metro.StepPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return Task.CompletedTask; }
+            return Toggle(Strings.Intervals_TrainerName, () => Metro.Settings.Interval.Enabled = !Metro.Settings.Interval.Enabled);
         });
     }
 

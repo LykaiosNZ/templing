@@ -5,7 +5,7 @@
 @inject MetronomeService Metro
 
 <div class="click-sound-picker">
-    <MudSelect T="string" Value="Key" ValueChanged="Pick" ToStringFunc="Text" Label="@Label" aria-label="@(Label ?? "Click sound")"
+    <MudSelect T="string" Value="Key" ValueChanged="Pick" ToStringFunc="Text" Label="@Label" aria-label="@(Label ?? Strings.Sound_Label)"
                Variant="Variant" Margin="Margin.Dense" Dense="true" Class="click-sound-select">
         @if (DefaultOption)
         {
@@ -22,16 +22,16 @@
             }
         }
     </MudSelect>
-    <MudTooltip Text="Previous sound">
-        <MudIconButton Icon="@Icons.Material.Rounded.ChevronLeft" Size="Size.Small" aria-label="Previous sound" OnClick="() => Step(-1)" />
+    <MudTooltip Text="@Strings.Sound_Previous">
+        <MudIconButton Icon="@Icons.Material.Rounded.ChevronLeft" Size="Size.Small" aria-label="@Strings.Sound_Previous" OnClick="() => Step(-1)" />
     </MudTooltip>
-    <MudTooltip Text="Next sound">
-        <MudIconButton Icon="@Icons.Material.Rounded.ChevronRight" Size="Size.Small" aria-label="Next sound" OnClick="() => Step(1)" />
+    <MudTooltip Text="@Strings.Sound_Next">
+        <MudIconButton Icon="@Icons.Material.Rounded.ChevronRight" Size="Size.Small" aria-label="@Strings.Sound_Next" OnClick="() => Step(1)" />
     </MudTooltip>
     @if (!Metro.IsRunning)
     {
-        <MudTooltip Text="Play sound">
-            <MudIconButton Icon="@Icons.Material.Rounded.PlayArrow" Size="Size.Small" aria-label="@($"Play {ClickSounds.NameOf(Effective)}")" OnClick="Preview" />
+        <MudTooltip Text="@Strings.Sound_Play">
+            <MudIconButton Icon="@Icons.Material.Rounded.PlayArrow" Size="Size.Small" aria-label="@string.Format(Strings.Sound_PlayName, ClickSounds.NameOf(Effective))" OnClick="Preview" />
         </MudTooltip>
     }
 </div>
@@ -51,7 +51,7 @@
     /// <summary>The sound that plays.</summary>
     string Effective => Key == DefaultKey ? Default : Key;
 
-    string Text(string? key) => key == DefaultKey ? $"Default ({ClickSounds.NameOf(Default)})" : ClickSounds.NameOf(key);
+    string Text(string? key) => key == DefaultKey ? string.Format(Strings.Sound_Default, ClickSounds.NameOf(Default)) : ClickSounds.NameOf(key);
 
     protected override void OnInitialized() => Metro.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);

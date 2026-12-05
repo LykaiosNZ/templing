@@ -25,7 +25,8 @@ public static partial class LogCsv
     public static string ExportLogCsv(DataStore store)
     {
         static string Q(string? s) => s is null ? "" : s.Contains(',') || s.Contains('"') || s.Contains('\n') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
-        var sb = new StringBuilder("Date,Exercise,Section,BPM/Speed,Time (min),Feel,Notes\n");
+        // column names in the app's language; the values stay in a fixed form (dd/MM/yyyy, "." decimals) for spreadsheets
+        var sb = new StringBuilder(Strings.Csv_Header).Append('\n');
         foreach (var l in store.Logs.OrderBy(l => l.Date))
         {
             var piece = store.GetPiece(l.PieceId);

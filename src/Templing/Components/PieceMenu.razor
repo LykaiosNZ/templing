@@ -4,12 +4,12 @@
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
-<MoreMenu AriaLabel="@($"More for {Piece.Name}")" Icon="@Icon" Size="Size" Variant="Variant" Dense="Dense">
-    <MudMenuItem Icon="@Icons.Material.Rounded.AddTask" OnClick="() => AfterMenu(Log)">Log practice…</MudMenuItem>
-    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(Edit)">Edit…</MudMenuItem>
-    <MudMenuItem Icon="@Icons.Material.Rounded.DriveFileRenameOutline" OnClick="() => AfterMenu(Rename)">Rename…</MudMenuItem>
-    <MudMenuItem Icon="@(Piece.Archived ? Icons.Material.Rounded.Unarchive : Icons.Material.Rounded.Archive)" OnClick="ToggleArchive">@(Piece.Archived ? "Unarchive" : "Archive")</MudMenuItem>
-    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(Delete)">Delete…</MudMenuItem>
+<MoreMenu AriaLabel="@string.Format(Strings.Common_MoreFor, Piece.Name)" Icon="@Icon" Size="Size" Variant="Variant" Dense="Dense">
+    <MudMenuItem Icon="@Icons.Material.Rounded.AddTask" OnClick="() => AfterMenu(Log)">@Strings.Log_TitleMenu</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(Edit)">@Strings.Common_EditMenu</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.DriveFileRenameOutline" OnClick="() => AfterMenu(Rename)">@Strings.Common_RenameMenu</MudMenuItem>
+    <MudMenuItem Icon="@(Piece.Archived ? Icons.Material.Rounded.Unarchive : Icons.Material.Rounded.Archive)" OnClick="ToggleArchive">@(Piece.Archived ? Strings.Piece_Unarchive : Strings.Piece_Archive)</MudMenuItem>
+    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(Delete)">@Strings.Common_DeleteMenu</MudMenuItem>
 </MoreMenu>
 
 @code {
@@ -33,18 +33,18 @@
 
     async Task Rename()
     {
-        var name = await PromptDialog.ShowAsync(Dialogs, "Rename piece", "Name", Piece.Name, "Rename");
+        var name = await PromptDialog.ShowAsync(Dialogs, Strings.Piece_RenameTitle, Strings.Common_Name, Piece.Name, Strings.Common_Rename);
         if (name == null || name == Piece.Name) return;
         Piece.Name = name;
         await Store.SavePieceAsync(Piece);
-        Snackbar.Add($"Renamed to “{name}”", Severity.Success);
+        Snackbar.Add(string.Format(Strings.Common_Renamed, name), Severity.Success);
     }
 
     async Task ToggleArchive()
     {
         Piece.Archived = !Piece.Archived;
         await Store.SavePieceAsync(Piece);
-        Snackbar.Add(Piece.Archived ? "Archived: hidden from the library unless \"Show archived\" is on" : "Unarchived", Severity.Info);
+        Snackbar.Add(Piece.Archived ? Strings.Piece_Archived_Message : Strings.Piece_Unarchived_Message, Severity.Info);
     }
 
     // its log goes with it
@@ -52,10 +52,10 @@
     {
         var piece = Piece;
         var count = Store.LogsFor(piece.Id).Count;
-        var logs = count switch { 0 => null, 1 => "Its log entry is deleted too.", _ => $"Its {count} log entries are deleted too." };
-        if (!await ConfirmDialog.DeleteAsync(Dialogs, "piece", piece.Name, logs)) return;
+        var logs = count == 0 ? null : Strings.Piece_DeleteLogsToo.Plural(count);
+        if (!await ConfirmDialog.DeleteAsync(Dialogs, Strings.Piece_DeleteTitle, piece.Name, logs)) return;
         await Store.DeletePieceAsync(piece, deleteLogs: true);
-        Snackbar.Add($"Deleted “{piece.Name}”", Severity.Info);
+        Snackbar.Add(string.Format(Strings.Common_Deleted, piece.Name), Severity.Info);
         await OnDeleted.InvokeAsync();
     }
 }

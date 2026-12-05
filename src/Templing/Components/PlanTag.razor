@@ -5,16 +5,16 @@
 @if (Log.PlanId != null)
 {
     var plan = Store.GetPlan(Log.PlanId);
-    var name = plan?.Name ?? Log.PlanName ?? "Deleted plan";
+    var name = plan?.Name ?? Log.PlanName ?? Strings.PlanTag_Deleted;
     @if (plan != null)
     {
-        <a class="plan-tag" href="plans/@plan.Id" title="@($"Practised in the plan {name}")" @onclick:stopPropagation="true">
+        <a class="plan-tag" href="plans/@plan.Id" title="@string.Format(Strings.PlanTag_Tip, name)" @onclick:stopPropagation="true">
             <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" aria-hidden="true" /><span>@name</span>
         </a>
     }
     else
     {
-        <span class="plan-tag gone" title="@($"Practised in the plan {name}, since deleted")">
+        <span class="plan-tag gone" title="@string.Format(Strings.PlanTag_TipDeleted, name)">
             <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" aria-hidden="true" /><span>@name</span>
         </span>
     }

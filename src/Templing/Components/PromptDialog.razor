@@ -10,21 +10,21 @@
             <MudText Typo="Typo.body2" Class="muted ml-2">@why</MudText>
         }
         <MudSpacer />
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
         <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Blocker != null)" OnClick="Ok">@OkText</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
     [CascadingParameter] public IMudDialogInstance Dialog { get; set; } = default!;
-    [Parameter] public string Label { get; set; } = "Name";
+    [Parameter] public string Label { get; set; } = Strings.Common_Name;
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
-    [Parameter] public string OkText { get; set; } = "Save";
+    [Parameter] public string OkText { get; set; } = Strings.Common_Save;
     /// <summary>Names already in use (compared ignoring case); the current <see cref="Value"/> is always allowed.</summary>
     [Parameter] public IEnumerable<string> Taken { get; set; } = [];
     /// <summary>Why Save is disabled while the field is empty: "Add a name" unless it's asking for something else.</summary>
-    [Parameter] public string Empty { get; set; } = "Add a name";
+    [Parameter] public string Empty { get; set; } = Strings.Common_AddAName;
     /// <summary>Anything else that's wrong with the value, as what to do about it; null when it's fine.</summary>
     [Parameter] public Func<string, string?>? Check { get; set; }
 
@@ -40,7 +40,7 @@
             if (Check?.Invoke(name) is { } wrong) return wrong;
             if (string.Equals(name, Value?.Trim(), StringComparison.OrdinalIgnoreCase)) return null;
             var clash = Taken.FirstOrDefault(t => string.Equals(t.Trim(), name, StringComparison.OrdinalIgnoreCase));
-            return clash is null ? null : $"You already have “{clash.Trim()}”";
+            return clash is null ? null : string.Format(Strings.Common_AlreadyHave, clash.Trim());
         }
     }
 
@@ -67,14 +67,14 @@
     void KeyDown(KeyboardEventArgs e) { if (e.Key == "Enter") _enterDown = true; }
     void KeyUp(KeyboardEventArgs e) { if (e.Key == "Enter" && _enterDown) Ok(); }
 
-    public static async Task<string?> ShowAsync(IDialogService d, string title, string label, string? value = null, string ok = "Save",
-        string? placeholder = null, IEnumerable<string>? taken = null, string empty = "Add a name", Func<string, string?>? check = null)
+    public static async Task<string?> ShowAsync(IDialogService d, string title, string label, string? value = null, string? ok = null,
+        string? placeholder = null, IEnumerable<string>? taken = null, string? empty = null, Func<string, string?>? check = null)
     {
         var p = new DialogParameters<PromptDialog>
         {
-            { x => x.Label, label }, { x => x.Value, value }, { x => x.OkText, ok },
+            { x => x.Label, label }, { x => x.Value, value }, { x => x.OkText, ok ?? Strings.Common_Save },
             { x => x.Placeholder, placeholder }, { x => x.Taken, taken ?? [] },
-            { x => x.Empty, empty }, { x => x.Check, check },
+            { x => x.Empty, empty ?? Strings.Common_AddAName }, { x => x.Check, check },
         };
         var r = await d.ShowAsync<PromptDialog>(title, p, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
         var res = await r.Result;

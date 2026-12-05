@@ -20,9 +20,9 @@
 @code {
     [CascadingParameter] public IMudDialogInstance Dialog { get; set; } = default!;
     [Parameter] public string Message { get; set; } = "";
-    [Parameter] public string ConfirmText { get; set; } = "OK";
+    [Parameter] public string ConfirmText { get; set; } = Strings.Common_Ok;
     [Parameter] public bool Destructive { get; set; }
-    [Parameter] public string CancelText { get; set; } = "Cancel";
+    [Parameter] public string CancelText { get; set; } = Strings.Common_Cancel;
     [Parameter] public string? AltText { get; set; }
     [Parameter] public bool AltDestructive { get; set; }
 
@@ -36,12 +36,12 @@
 
     /// <summary>Asks a question. True = confirm, false = the alternative answer (if any), null = cancelled.</summary>
     public static async Task<bool?> ShowAsync(IDialogService dialogs, string title, string message, string confirm,
-        bool destructive = false, string cancel = "Cancel", string? alt = null, bool altDestructive = false)
+        bool destructive = false, string? cancel = null, string? alt = null, bool altDestructive = false)
     {
         var p = new DialogParameters<ConfirmDialog>
         {
             { x => x.Message, message }, { x => x.ConfirmText, confirm }, { x => x.Destructive, destructive },
-            { x => x.CancelText, cancel }, { x => x.AltText, alt }, { x => x.AltDestructive, altDestructive },
+            { x => x.CancelText, cancel ?? Strings.Common_Cancel }, { x => x.AltText, alt }, { x => x.AltDestructive, altDestructive },
         };
         var r = await dialogs.ShowAsync<ConfirmDialog>(title, p, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
         var res = await r.Result;
@@ -52,11 +52,12 @@
     /// "Delete …?" with a red Delete button. The message always ends "This can't be undone.";
     /// <paramref name="consequence"/> says what else goes or stays ("Your practice logs are kept.").
     /// </summary>
+    /// <param name="title">The dialog's title, "Delete piece?" (Strings.*_DeleteTitle).</param>
     /// <param name="quote">Quote <paramref name="name"/> (a thing's name); false for a description ("Scales on Sat 14 Nov").</param>
-    public static async Task<bool> DeleteAsync(IDialogService dialogs, string what, string name, string? consequence = null, string confirm = "Delete", bool quote = true)
+    public static async Task<bool> DeleteAsync(IDialogService dialogs, string title, string name, string? consequence = null, string? confirm = null, bool quote = true)
     {
-        var subject = quote ? $"“{name}”" : name;
-        var message = string.Join(" ", new[] { $"{subject} will be deleted.", consequence, "This can't be undone." }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        return await ShowAsync(dialogs, $"Delete {what}?", message, confirm, destructive: true) == true;
+        var subject = quote ? string.Format(Strings.Common_Quoted, name) : name;
+        var message = string.Join(Strings.Common_SentenceJoin, new[] { string.Format(Strings.Delete_WillBeDeleted, subject), consequence, Strings.Delete_CantBeUndone }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return await ShowAsync(dialogs, title, message, confirm ?? Strings.Common_Delete, destructive: true) == true;
     }
 }

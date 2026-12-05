@@ -79,7 +79,8 @@ public sealed class Devices(IJSRuntime js) : IAsyncDisposable
     {
         _link = await js.InvokeAsync<IJSObjectReference>("import", "./js/link.js");
         _ref = DotNetObjectReference.Create(this);
-        ReadSelf(await _link.InvokeAsync<string>("init", AppInfo.RelayUrl, _ref));
+        ReadSelf(await _link.InvokeAsync<string>("init", AppInfo.RelayUrl, _ref,
+            new { unnamed = Strings.Devices_Unnamed, browser = Strings.Devices_Browser, on = Strings.Devices_BrowserOn }));
         await LoadListAsync(_link);   // not RefreshAsync: that waits for this start to finish
     }
 

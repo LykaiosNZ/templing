@@ -2,21 +2,21 @@
 
 <MudDialog Class="phone-full">
     <TitleContent>
-        <MudText Typo="Typo.h6">Sections &amp; tempo changes</MudText>
+        <MudText Typo="Typo.h6">@Strings.SectionsDialog_Title</MudText>
     </TitleContent>
     <DialogContent>
         <SectionsEditor Sections="_sections" QuickAdd="false" OnChanged="StateHasChanged" />
         @if (_sections.Count > 1)
         {
             <div class="d-flex gap-4 mt-3 flex-wrap">
-                <MudSwitch T="bool" @bind-Value="_playThrough" Color="Color.Primary" Label="Play through in order" />
-                <MudSwitch T="bool" @bind-Value="_loop" Color="Color.Primary" Label="Loop at the end" Disabled="!_playThrough" />
+                <MudSwitch T="bool" @bind-Value="_playThrough" Color="Color.Primary" Label="@Strings.Sections_PlayThrough" />
+                <MudSwitch T="bool" @bind-Value="_loop" Color="Color.Primary" Label="@Strings.Sections_LoopAtEnd" Disabled="!_playThrough" />
             </div>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Done">Done</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Done">@Strings.Common_Done</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -42,7 +42,7 @@
     public static async Task<Result?> ShowAsync(IDialogService dialogs, List<Section> sections, bool playThrough, bool loop)
     {
         var p = new DialogParameters<SectionsDialog> { { x => x.Sections, sections }, { x => x.PlayThrough, playThrough }, { x => x.Loop, loop } };
-        var r = await dialogs.ShowAsync<SectionsDialog>("Sections", p, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
+        var r = await dialogs.ShowAsync<SectionsDialog>(Strings.Sections_Title, p, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
         var res = await r.Result;
         return res is { Canceled: false } ? res.Data as Result : null;
     }

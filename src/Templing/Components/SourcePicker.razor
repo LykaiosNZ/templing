@@ -75,7 +75,7 @@
     const int LibraryShown = 6, PresetsShown = 5, MatchesShown = 8;
 
     SourceOption? Free => FreeLabel is null ? null : new(SourceKind.Free, "", FreeLabel);
-    static readonly SourceOption Browse = new(SourceKind.Browse, "", "Browse all…");
+    static SourceOption Browse => new(SourceKind.Browse, "", Strings.Picker_BrowseAll);
 
     SourceOption? Current
     {
@@ -112,17 +112,17 @@
             if (Free is { } free) list.Add(free);
             var pieces = Store.PiecesByRecent(includeArchived: Archived);
             var presets = Presets ? Store.Presets.OrderBy(p => p.Name).ToList() : [];
-            Section("Favourites", pieces.Where(p => p.Favourite).Select(SourceOption.For)
+            Section(Strings.Picker_Favourites, pieces.Where(p => p.Favourite).Select(SourceOption.For)
                 .Concat(presets.Where(p => p.Favourite).Select(SourceOption.For)));
-            Section("Library", pieces.Where(p => !p.Favourite).Take(LibraryShown).Select(SourceOption.For));
-            Section("Custom metronomes", presets.Where(p => !p.Favourite).Take(PresetsShown).Select(SourceOption.For));
+            Section(Strings.Nav_Library, pieces.Where(p => !p.Favourite).Take(LibraryShown).Select(SourceOption.For));
+            Section(Strings.Picker_CustomMetronomes, presets.Where(p => !p.Favourite).Take(PresetsShown).Select(SourceOption.For));
         }
         else
         {
             var q = text.Trim();
-            Section("Library", Store.PiecesByRecent(includeArchived: Archived).Where(p => SourceOption.Matches(Store, p, q)).Take(MatchesShown).Select(SourceOption.For));
+            Section(Strings.Nav_Library, Store.PiecesByRecent(includeArchived: Archived).Where(p => SourceOption.Matches(Store, p, q)).Take(MatchesShown).Select(SourceOption.For));
             if (Presets)
-                Section("Custom metronomes", Store.Presets.Where(p => p.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
+                Section(Strings.Picker_CustomMetronomes, Store.Presets.Where(p => p.Name.Contains(q, StringComparison.OrdinalIgnoreCase))
                     .OrderBy(p => p.Name).Take(PresetsShown).Select(SourceOption.For));
         }
         list.Add(Browse);

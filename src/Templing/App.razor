@@ -4,3 +4,8 @@
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
 </Router>
+
+@code {
+    // the first thing drawn, so the translation is in place before any text is read for the screen
+    protected override void OnInitialized() => Languages.Loaded();
+}

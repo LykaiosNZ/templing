@@ -17,8 +17,9 @@
         if (!Metro.IsRunning) return;
         var path = Nav.ToBaseRelativePath(ctx.TargetLocation);
         if (path.Equals(Route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Route + "/", StringComparison.OrdinalIgnoreCase)) return;
-        var what = Metro.Silent ? "timer" : "metronome";
-        var ok = await ConfirmDialog.ShowAsync(Dialogs, $"Stop the {what}?", $"Leaving this page stops the {what}.", "Stop and leave", cancel: "Keep going");
+        var ok = Metro.Silent
+            ? await ConfirmDialog.ShowAsync(Dialogs, Strings.Guard_StopTimer, Strings.Guard_StopsTimer, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing)
+            : await ConfirmDialog.ShowAsync(Dialogs, Strings.Guard_StopMetronome, Strings.Guard_StopsMetronome, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing);
         if (ok == true) await Metro.StopAsync();
         else ctx.PreventNavigation();
     }

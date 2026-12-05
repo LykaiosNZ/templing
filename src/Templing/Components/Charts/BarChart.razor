@@ -4,7 +4,7 @@
 <div class="viz @(Fill ? "viz-fill" : null)" role="img" aria-label="@AriaLabel">
     @if (Values.Count == 0 || Values.All(v => v <= 0))
     {
-        <div class="viz-empty">No data yet</div>
+        <div class="viz-empty">@Strings.Chart_NoData</div>
     }
     else
     {
@@ -30,7 +30,7 @@
     [Parameter] public bool Fill { get; set; }
     /// <summary>Show every Nth x label; by default labels are spaced to fit.</summary>
     [Parameter] public int LabelEvery { get; set; } = 1;
-    [Parameter] public string AriaLabel { get; set; } = "Bar chart";
+    [Parameter] public string AriaLabel { get; set; } = Strings.Chart_Bar;
     /// <summary>Dashed goal line at this value (same units as <see cref="Values"/>).</summary>
     [Parameter] public double? Goal { get; set; }
     /// <summary>Key above the chart for the goal line, e.g. "Weekly goal 2 hr 30 min".</summary>

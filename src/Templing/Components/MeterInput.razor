@@ -5,10 +5,10 @@
 
 <MudField Label="@Label" Variant="Variant.Outlined" Margin="Margin.Dense" InnerPadding="false" Class="meter-input">
     <span class="meter-parts" role="group" aria-label="@Label" onkeydown="@MoveBetween">
-        <input class="meter-part" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="Beats per bar"
+        <input class="meter-part" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="@Strings.Meter_Beats"
                @bind="_beats" @bind:after="CommitBeats" @onkeydown="KeyBeats" onfocus="this.select()" />
         <span class="meter-slash" aria-hidden="true">/</span>
-        <input class="meter-part" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="Beat unit (note value)"
+        <input class="meter-part" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="@Strings.Meter_Unit"
                @bind="_unit" @bind:after="CommitUnit" @onkeydown="KeyUnit" onfocus="this.select()" />
     </span>
 </MudField>
@@ -22,7 +22,7 @@
 
     [Parameter, EditorRequired] public Section Section { get; set; } = default!;
     [Parameter] public EventCallback OnChanged { get; set; }
-    [Parameter] public string Label { get; set; } = "Time signature";
+    [Parameter] public string Label { get; set; } = Strings.Meter_Label;
 
     string _beats = "", _unit = "";
 

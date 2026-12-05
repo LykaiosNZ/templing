@@ -23,8 +23,10 @@ public static class PieceTypeExt
 {
     public static string Label(this PieceType t) => t switch
     {
-        PieceType.RiffLick => "Riff / Lick",
-        _ => t.ToString()
+        PieceType.Exercise => Strings.PieceType_Exercise,
+        PieceType.RiffLick => Strings.PieceType_RiffLick,
+        PieceType.Song => Strings.PieceType_Song,
+        _ => Strings.PieceType_Other
     };
 
     public static string Icon(this PieceType t) => t switch
@@ -41,17 +43,18 @@ public static class PieceTypeExt
     /// <summary>True when an piece is practised as separate parts (songs, or anything with several sections).</summary>
     public static bool HasParts(this Piece i) => i.Sections.Count > 1;
 
-    public static string Suffix(this TempoUnit u) => u == TempoUnit.Percent ? "%" : " bpm";
+    /// <summary>What follows a tempo: " bpm" or "%".</summary>
+    public static string Suffix(this TempoUnit u) => u == TempoUnit.Percent ? Strings.Unit_PercentSuffix : Strings.Unit_BpmSuffix;
 
     /// <summary>Common song-part names offered as quick-add chips.</summary>
-    public static readonly string[] SongParts = ["Intro", "Verse", "Pre-chorus", "Chorus", "Bridge", "Solo", "Breakdown", "Outro"];
+    public static string[] SongParts => Strings.Section_SongParts.Split('|');
 }
 
 /// <summary>A section of a piece (or a step in a custom metronome) with its own tempo and meter.</summary>
 public class Section
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
-    public string Name { get; set; } = "Main";
+    public string Name { get; set; } = Strings.Section_DefaultName;
     /// <summary>The section's reference tempo (the song tempo, or the target tempo for exercises).</summary>
     public double Bpm { get; set; } = 120;
     public int BeatsPerBar { get; set; } = 4;
@@ -73,7 +76,7 @@ public class Section
     /// <summary>Length in bars (score-linked sections use their score bar count).</summary>
     public int Length => FromScore ? ScoreBars!.Count : Bars;
     public bool MixedMeter => FromScore && ScoreBars!.Any(b => b[1] != ScoreBars![0][1] || b[2] != ScoreBars[0][2]);
-    public string Meter => $"{BeatsPerBar}/{BeatUnit}{(MixedMeter ? " (mixed)" : "")}";
+    public string Meter => MixedMeter ? string.Format(Strings.Section_MeterMixed, $"{BeatsPerBar}/{BeatUnit}") : $"{BeatsPerBar}/{BeatUnit}";
 
     /// <summary>
     /// Bottom numbers a time signature can have: note values. The engine would play anything (a beat is 4 ÷ unit
@@ -93,7 +96,7 @@ public class Section
         var sub = Math.Max(1, subdivision);
         if ((sub & (sub - 1)) == 0) return $"1/{beatUnit * sub}";
         if (sub % 3 == 0 && ((sub / 3) & (sub / 3 - 1)) == 0) return $"1/{beatUnit * sub / 3 * 2}t";
-        return $"{sub} per beat";
+        return Strings.Section_PerBeat.Plural(sub);
     }
 
     /// <summary>
@@ -169,22 +172,34 @@ public static class GroupColours
 {
     public const string Default = "blue";
 
-    public static readonly IReadOnlyList<(string Key, string Label, string Hex)> All =
+    public record Colour(string Key, string Hex)
+    {
+        /// <summary>The colour's name (a tooltip in the group editor).</summary>
+        public string Label => Key switch
+        {
+            "red" => Strings.Colour_Red, "orange" => Strings.Colour_Orange, "amber" => Strings.Colour_Amber,
+            "green" => Strings.Colour_Green, "teal" => Strings.Colour_Teal, "blue" => Strings.Colour_Blue,
+            "indigo" => Strings.Colour_Indigo, "purple" => Strings.Colour_Purple, "pink" => Strings.Colour_Pink,
+            _ => Strings.Colour_Grey,
+        };
+    }
+
+    public static readonly IReadOnlyList<Colour> All =
     [
-        ("red", "Red", "#e5484d"),
-        ("orange", "Orange", "#f76b15"),
-        ("amber", "Amber", "#e2a336"),
-        ("green", "Green", "#30a46c"),
-        ("teal", "Teal", "#12a594"),
-        ("blue", "Blue", "#0090ff"),
-        ("indigo", "Indigo", "#3e63dd"),
-        ("purple", "Purple", "#8e4ec6"),
-        ("pink", "Pink", "#d6409f"),
-        ("grey", "Grey", "#8b8d98"),
+        new("red", "#e5484d"),
+        new("orange", "#f76b15"),
+        new("amber", "#e2a336"),
+        new("green", "#30a46c"),
+        new("teal", "#12a594"),
+        new("blue", "#0090ff"),
+        new("indigo", "#3e63dd"),
+        new("purple", "#8e4ec6"),
+        new("pink", "#d6409f"),
+        new("grey", "#8b8d98"),
     ];
 
     /// <summary>The colour for a key, the default's for an unknown one.</summary>
-    public static string Hex(string? key) => (All.FirstOrDefault(c => c.Key == key) is { Key: not null } c ? c : All.First(c => c.Key == Default)).Hex;
+    public static string Hex(string? key) => (All.FirstOrDefault(c => c.Key == key) ?? All.First(c => c.Key == Default)).Hex;
 }
 
 public class PracticeLog
@@ -219,7 +234,7 @@ public class PracticeLog
         get
         {
             if (Value is null) return "—";
-            var suf = Unit == TempoUnit.Percent ? "%" : "";
+            var suf = Unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
             return ValueMin is { } min && min != Value ? $"{min:0}–{Value:0}{suf}" : $"{Value:0}{suf}";
         }
     }
@@ -227,16 +242,28 @@ public class PracticeLog
 
 public static class Effort
 {
-    public record Level(int Value, string Label, string Advice, string Color);
+    public record Level(int Value, string Color)
+    {
+        public string Label => Value switch
+        {
+            1 => Strings.Effort_TooEasy, 2 => Strings.Effort_Comfortable, 3 => Strings.Effort_JustRight,
+            4 => Strings.Effort_Struggling, _ => Strings.Effort_TooHard,
+        };
+        public string Advice => Value switch
+        {
+            1 => Strings.Effort_TooEasyAdvice, 2 => Strings.Effort_ComfortableAdvice, 3 => Strings.Effort_JustRightAdvice,
+            4 => Strings.Effort_StrugglingAdvice, _ => Strings.Effort_TooHardAdvice,
+        };
+    }
 
     /// <summary>Green (too easy) → red (too hard). Mid-scale is the sweet spot.</summary>
     public static readonly Level[] Levels =
     [
-        new(1, "Too easy", "Push the tempo up", "#0ca30c"),
-        new(2, "Comfortable", "Ready to nudge faster", "#7cb518"),
-        new(3, "Just right", "Challenging but clean, stay here", "#eda100"),
-        new(4, "Struggling", "Getting sloppy, consider easing off", "#ec835a"),
-        new(5, "Too hard", "Slow down and clean it up", "#d03b3b"),
+        new(1, "#0ca30c"),
+        new(2, "#7cb518"),
+        new(3, "#eda100"),
+        new(4, "#ec835a"),
+        new(5, "#d03b3b"),
     ];
 
     public static Level? Get(int? v) => v is >= 1 and <= 5 ? Levels[v.Value - 1] : null;
@@ -289,14 +316,15 @@ public class PlanStep
     public string TempoText(TempoUnit unit)
     {
         if (Kind != PlanStepKind.Piece || Mode != StepMode.Metronome) return "";
-        var u = unit == TempoUnit.Percent ? "%" : " bpm";
-        if (Trainer) return $"trainer {TrainerStart:0} → {TrainerEnd:0}{u}" + (TrainerMode == RampMode.EveryNBars ? $", every {TrainerEveryBars} bars" : "");
-        return StartTempo is { } t ? $"start {t:0}{u}" : "";
+        var u = unit.Suffix();
+        if (Trainer) return string.Format(Strings.PlanStep_Trainer, $"{TrainerStart:0}", $"{TrainerEnd:0}{u}")
+            + (TrainerMode == RampMode.EveryNBars ? Strings.PlanStep_TrainerEveryBars.Plural(TrainerEveryBars) : "");
+        return StartTempo is { } t ? string.Format(Strings.PlanStep_StartAt, $"{t:0}{u}") : "";
     }
 
     public double TotalMinutes => Kind == PlanStepKind.Rest ? Minutes : Minutes * Math.Max(1, Rounds) + RestMin * Math.Max(0, Rounds - 1);
-    public string IntervalText => Kind == PlanStepKind.Rest ? $"{Dur(Minutes)} rest"
-        : Rounds > 1 ? $"{Rounds} × {Dur(Minutes)}{(RestMin > 0 ? $", {Dur(RestMin)} rests" : "")}" : Dur(Minutes);
+    public string IntervalText => Kind == PlanStepKind.Rest ? string.Format(Strings.PlanStep_Rest, Dur(Minutes))
+        : Rounds > 1 ? string.Format(Strings.PlanStep_Rounds, Rounds, Dur(Minutes)) + (RestMin > 0 ? string.Format(Strings.PlanStep_RoundRests, Dur(RestMin)) : "") : Dur(Minutes);
 
     static string Dur(double min) => Templing.Services.Stats.DurationMin(min);
 }
@@ -305,7 +333,7 @@ public class PlanStep
 public class PracticePlan
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "My routine";
+    public string Name { get; set; } = Strings.Plan_DefaultName;
     public List<PlanStep> Steps { get; set; } = new();
     public DateTime Created { get; set; } = DateTime.Now;
     public DateTime? LastRun { get; set; }
@@ -318,7 +346,7 @@ public class PracticePlan
 public class MetronomePreset
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = "Custom";
+    public string Name { get; set; } = Strings.Preset_DefaultName;
     public List<Section> Sections { get; set; } = new() { new Section() };
     public bool PlayThrough { get; set; } = true;
     /// <summary>When playing through: go back to the first section at the end (false: stop there).</summary>
@@ -448,7 +476,7 @@ public class AppSettings
     public string Id { get; set; } = "app";
     public bool DarkMode { get; set; } = true;
     public MetronomeSettings Metronome { get; set; } = new();
-    public List<Section> FreeSections { get; set; } = new() { new Section { Name = "Click", Bpm = 100 } };
+    public List<Section> FreeSections { get; set; } = new() { new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 } };
     public bool FreePlayThrough { get; set; }
     /// <summary>The free metronome's click (a <c>ClickSounds</c> id); null = <see cref="MetronomeSettings.Sound"/>.</summary>
     public string? FreeSound { get; set; }
@@ -473,6 +501,11 @@ public class AppSettings
     public CustomColours? Colours { get; set; }
     /// <summary>Settings > Data: send anonymous usage stats (Umami page views and a few events, see <c>Services.Analytics</c>).</summary>
     public bool Analytics { get; set; } = true;
+    /// <summary>
+    /// Settings > Language: the language's code (<c>Languages.All</c>), or null for the device's. Read by the boot script
+    /// in index.html, which starts Blazor in it; changing it reloads the app.
+    /// </summary>
+    public string? Language { get; set; }
 }
 
 /// <summary>Colours the user picked, per mode: slot key (ThemeColours.Slots) → "#rrggbb". Slots not listed use the built-in colour.</summary>

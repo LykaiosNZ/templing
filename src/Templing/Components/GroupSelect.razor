@@ -9,16 +9,16 @@
         var group = g;
         <MudSelectItem T="string" Value="@group.Id"><GroupTag Group="group" /></MudSelectItem>
     }
-    <MudSelectItem T="string" Value="@null">No group</MudSelectItem>
+    <MudSelectItem T="string" Value="@null">@Strings.Group_None</MudSelectItem>
     <MudSelectItem T="string" Value="NewKey" Class="select-action">
-        <span class="select-action-label"><MudIcon Icon="@Icons.Material.Rounded.CreateNewFolder" Size="Size.Small" />New group…</span>
+        <span class="select-action-label"><MudIcon Icon="@Icons.Material.Rounded.CreateNewFolder" Size="Size.Small" />@Strings.Group_NewMenu</span>
     </MudSelectItem>
 </MudSelect>
 
 @code {
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-    [Parameter] public string Label { get; set; } = "Group";
+    [Parameter] public string Label { get; set; } = Strings.Group_Label;
     [Parameter] public string? Class { get; set; }
 
     const string NewKey = "__new-group";

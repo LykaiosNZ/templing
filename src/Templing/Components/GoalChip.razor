@@ -3,8 +3,8 @@
 
 @if (Over is { } over)
 {
-    <span class="goal-chip" title="@($"Latest {Last:0}{Unit} · goal {Piece.Goal:0}{Unit}")">
-        <MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" />@(over >= 0.5 ? $"+{over:0} over" : "Goal reached")
+    <span class="goal-chip" title="@string.Format(Strings.GoalChip_Tip, $"{Last:0}{Unit}", $"{Piece.Goal:0}{Unit}")">
+        <MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" />@(over >= 0.5 ? string.Format(Strings.GoalChip_Over, $"{over:0}") : Strings.GoalChip_Reached)
     </span>
 }
 

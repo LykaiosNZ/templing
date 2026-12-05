@@ -7,12 +7,12 @@
 
 @if (_piece is null)
 {
-    <MudAlert Severity="Severity.Warning">Piece not found. <a href="library">Back to library</a></MudAlert>
+    <MudAlert Severity="Severity.Warning">@Strings.PieceDetail_NotFound <a href="library">@Strings.PieceDetail_Back</a></MudAlert>
 }
 else
 {
     <PageTitle>@_piece.Name · Templing</PageTitle>
-    <nav aria-label="Breadcrumb" class="crumbs"><a href="library">Library</a> <span aria-hidden="true">›</span> <span>@_piece.Name</span></nav>
+    <nav aria-label="@Strings.Common_Breadcrumb" class="crumbs"><a href="library">@Strings.Nav_Library</a> <span aria-hidden="true">›</span> <span>@_piece.Name</span></nav>
     <div class="page-head">
         <div>
             <div class="d-flex align-center gap-3">
@@ -30,11 +30,11 @@ else
         </div>
         @* practise as icons, the rest in the menu, as on the Library's cards and rows *@
         <div class="d-flex gap-2 flex-wrap">
-            <MudTooltip Text="Practise with metronome">
-                <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Mdi.Metronome" Href="@($"metronome/piece/{_piece.Id}")" aria-label="Practise with the metronome" />
+            <MudTooltip Text="@Strings.Practise_WithMetronome">
+                <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Mdi.Metronome" Href="@($"metronome/piece/{_piece.Id}")" aria-label="@Strings.Practise_WithTheMetronome" />
             </MudTooltip>
-            <MudTooltip Text="Practise with timer (no click)">
-                <MudIconButton Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.HourglassBottom" Href="@($"timer/piece/{_piece.Id}")" aria-label="Practise with the timer" />
+            <MudTooltip Text="@Strings.Practise_WithTimer">
+                <MudIconButton Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.HourglassBottom" Href="@($"timer/piece/{_piece.Id}")" aria-label="@Strings.Practise_WithTheTimer" />
             </MudTooltip>
             <PieceMenu Piece="_piece" SectionId="@_section" Size="Size.Medium" Variant="Variant.Outlined" Dense="false"
                        OnDeleted="@(() => Nav.NavigateTo("library"))" />
@@ -48,49 +48,49 @@ else
     }
 
     <div class="tiles tiles-lead">
-        <StatTile Label="Progress" Value="@(_st.Progress is { } p ? p.ToString("P0") : "—")" Icon="@Icons.Material.Rounded.Flag"
+        <StatTile Label="@Strings.Sort_Progress" Value="@(_st.Progress is { } p ? p.ToString("P0") : "—")" Icon="@Icons.Material.Rounded.Flag"
                   Sub="@ProgressSub">
-            <GoalBar Progress="_st.Progress" Class="mt-2" AriaLabel="Progress to goal" />
+            <GoalBar Progress="_st.Progress" Class="mt-2" AriaLabel="@Strings.Library_ProgressToGoal" />
             @if (_section == null && GoalChip.Reached(_piece, _st.Last))
             {
                 <div class="goal-raise">
                     <GoalChip Piece="_piece" Last="_st.Last" />
-                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="RaiseGoal">Raise goal…</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="RaiseGoal">@Strings.PieceDetail_RaiseGoalMenu</MudButton>
                 </div>
             }
         </StatTile>
-        <StatTile Label="Latest" Value="@(_st.Last?.ToString("0") ?? "—")" Unit="@(_st.Last.HasValue ? _piece.Unit.Suffix() : null)" Icon="@Icons.Material.Rounded.Speed"
-                  Sub="@(_st.Best is { } b ? $"Best {b:0}{_piece.Unit.Suffix()}" : null)" />
-        <StatTile Label="Improvement" Value="@Improvement" Icon="@Icons.Material.Rounded.TrendingUp" Sub="@(_st.FirstDate is { } fd ? $"since {fd:d MMM}" : null)" />
-        <StatTile Label="Sessions" Value="@_st.Sessions.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_st.LastDate is null ? "Not started yet" : $"Last {Stats.Ago(_st.LastDate, DateTime.Today)}")" />
-        <StatTile Label="Total time" Seconds="_st.TotalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@AvgSub" />
+        <StatTile Label="@Strings.PieceDetail_Latest" Value="@(_st.Last?.ToString("0") ?? "—")" Unit="@(_st.Last.HasValue ? _piece.Unit.Suffix() : null)" Icon="@Icons.Material.Rounded.Speed"
+                  Sub="@(_st.Best is { } b ? string.Format(Strings.PieceDetail_BestIs, b.ToString("0") + _piece.Unit.Suffix()) : null)" />
+        <StatTile Label="@Strings.PieceDetail_Improvement" Value="@Improvement" Icon="@Icons.Material.Rounded.TrendingUp" Sub="@(_st.FirstDate is { } fd ? string.Format(Strings.PieceDetail_Since, Stats.Date(fd)) : null)" />
+        <StatTile Label="@Strings.PieceDetail_Sessions" Value="@_st.Sessions.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_st.LastDate is null ? Strings.Library_NotStarted : string.Format(Strings.PieceDetail_LastAgo, Stats.Ago(_st.LastDate, DateTime.Today)))" />
+        <StatTile Label="@Strings.Sort_TotalTime" Seconds="_st.TotalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@AvgSub" />
     </div>
 
     <MudGrid Spacing="4" Class="mt-1 equal-cards">
         <MudItem xs="12" lg="8">
             <section class="card">
                 <div class="card-head">
-                    <h2 class="card-title">Tempo over time</h2>
+                    <h2 class="card-title">@Strings.PieceDetail_TempoOverTime</h2>
                     <MudSpacer />
-                    <MudSelect T="int" Value="_rangeMonths" ValueChanged="RangeChanged" Label="Period" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
-                        <MudSelectItem T="int" Value="3">Last 3 months</MudSelectItem>
-                        <MudSelectItem T="int" Value="0">All time</MudSelectItem>
+                    <MudSelect T="int" Value="_rangeMonths" ValueChanged="RangeChanged" Label="@Strings.Period_Label" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
+                        <MudSelectItem T="int" Value="3">@Strings.Period_LastMonths.Plural(3)</MudSelectItem>
+                        <MudSelectItem T="int" Value="0">@Strings.Period_AllTime</MudSelectItem>
                     </MudSelect>
                     @if (_piece.Sections.Count > 1)
                     {
-                        <MudSelect T="string" @bind-Value="SectionPick" @bind-Value:after="Refresh" Label="Section" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Class="toolbar-select">
-                            <MudSelectItem T="string" Value="@("")">All sections</MudSelectItem>
+                        <MudSelect T="string" @bind-Value="SectionPick" @bind-Value:after="Refresh" Label="@Strings.Common_Section" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Class="toolbar-select">
+                            <MudSelectItem T="string" Value="@("")">@Strings.PieceDetail_AllSections</MudSelectItem>
                             @foreach (var s in _piece.Sections) { <MudSelectItem T="string" Value="@s.Id">@s.Name</MudSelectItem> }
                         </MudSelect>
                     }
                 </div>
-                <TempoChart Points="_points" Goal="_piece.Goal" Unit="_piece.Unit" AriaLabel="@($"Tempo progress for {_piece.Name}")" />
+                <TempoChart Points="_points" Goal="_piece.Goal" Unit="_piece.Unit" AriaLabel="@string.Format(Strings.PieceDetail_TempoAria, _piece.Name)" />
             </section>
         </MudItem>
         <MudItem xs="12" lg="4">
             <section class="card chart-card">
-                <h2 class="card-title">Weekly practice time</h2>
-                <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true" Height="260" Fill="true" AriaLabel="Practice time per week" />
+                <h2 class="card-title">@Strings.Stats_Weekly</h2>
+                <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true" Height="260" Fill="true" AriaLabel="@Strings.Stats_WeeklyLabel" />
             </section>
         </MudItem>
         <MudItem xs="12">
@@ -98,14 +98,14 @@ else
                 <div class="card-head">
                     <button type="button" class="collapse-toggle" aria-expanded="@(SectionsOpen ? "true" : "false")" aria-controls="sections-body" @onclick="() => _sectionsOpen = !SectionsOpen">
                         <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Class="collapse-chevron" Size="Size.Small" />
-                        <h2 class="card-title">Sections</h2>
+                        <h2 class="card-title">@Strings.Sections_Title</h2>
                         @if (!SectionsOpen)
                         {
                             <span class="collapse-summary muted">@SectionsSummary@if (!_piece!.HasParts() && _piece.Sections.FirstOrDefault() is { } only)
                             {<span> · <DivisionIcon Subdivision="only.Subdivision" BeatUnit="only.BeatUnit" /></span>}</span>
                         }
                     </button>
-                    <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Rounded.Edit" OnClick="Edit">Edit</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Rounded.Edit" OnClick="Edit">@Strings.Common_Edit</MudButton>
                 </div>
                 <div id="sections-body" hidden="@(!SectionsOpen)">
                 @if (_piece.HasParts())
@@ -114,14 +114,14 @@ else
                         <table class="data-table parts-table">
                             <thead>
                                 <tr>
-                                    <th scope="col">Section</th>
-                                    <th scope="col" class="hide-phone">Tempo · meter</th>
-                                    <th scope="col" class="num">Latest</th>
-                                    <th scope="col" class="num hide-phone">Best</th>
-                                    <th scope="col" style="min-width:140px">Progress</th>
-                                    <th scope="col" class="hide-phone">Feel</th>
-                                    <th scope="col" class="hide-phone">Last worked on</th>
-                                    <th scope="col"><span class="sr-only">Actions</span></th>
+                                    <th scope="col">@Strings.Common_Section</th>
+                                    <th scope="col" class="hide-phone">@Strings.PieceDetail_TempoMeter</th>
+                                    <th scope="col" class="num">@Strings.PieceDetail_Latest</th>
+                                    <th scope="col" class="num hide-phone">@Strings.PieceDetail_Best</th>
+                                    <th scope="col" style="min-width:140px">@Strings.Sort_Progress</th>
+                                    <th scope="col" class="hide-phone">@Strings.Common_Feel</th>
+                                    <th scope="col" class="hide-phone">@Strings.PieceDetail_LastWorked</th>
+                                    <th scope="col"><span class="sr-only">@Strings.PieceDetail_Actions</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -129,18 +129,18 @@ else
                                 {
                                     var s = ps.Section;
                                     var weakest = ps == _weakest;
-                                    var pctSuffix = _piece.Unit == TempoUnit.Percent ? "%" : "";
+                                    var pctSuffix = _piece.Unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
                                     <tr class="@(weakest ? "weakest" : "")">
                                         <th scope="row" class="row-name">
                                             @s.Name
-                                            @if (weakest) { <span class="weak-tag">needs work</span> }
+                                            @if (weakest) { <span class="weak-tag">@Strings.PieceDetail_NeedsWork</span> }
                                         </th>
-                                        <td class="mono small hide-phone">@s.Bpm.ToString("0") bpm · @s.Meter · <DivisionIcon Subdivision="s.Subdivision" BeatUnit="s.BeatUnit" />@(s.Length > 0 ? $" · {s.Length} bars" : "")</td>
+                                        <td class="mono small hide-phone">@s.Bpm.ToString("0")@Strings.Unit_BpmSuffix · @s.Meter · <DivisionIcon Subdivision="s.Subdivision" BeatUnit="s.BeatUnit" />@(s.Length > 0 ? $" · {Strings.Common_Bars.Plural(s.Length)}" : "")</td>
                                         <td class="num mono">@(ps.Last is { } pl ? pl.ToString("0") + pctSuffix : "—")</td>
                                         <td class="num mono muted hide-phone">@(ps.Best is { } pb ? pb.ToString("0") + pctSuffix : "—")</td>
                                         <td>
                                             <div class="d-flex align-center gap-2">
-                                                <GoalBar Progress="ps.Progress" Class="flex-grow-1" AriaLabel="@($"{s.Name} progress")" />
+                                                <GoalBar Progress="ps.Progress" Class="flex-grow-1" AriaLabel="@string.Format(Strings.Practise_Progress, s.Name)" />
                                                 <span class="mono small" style="min-width:38px;text-align:right">@(ps.Progress is { } pp ? pp.ToString("P0") : "—")</span>
                                             </div>
                                         </td>
@@ -150,13 +150,13 @@ else
                                                 <span class="feel-pill" style="--feel:@f.Color" title="@f.Advice">@f.Label</span>
                                             }
                                         </td>
-                                        <td class="small muted hide-phone">@(ps.LastDate is null ? "not yet" : Stats.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Stats.Duration(ps.TotalSec)}" : "")</td>
+                                        <td class="small muted hide-phone">@(ps.LastDate is null ? Strings.PieceDetail_NotYetLower : Stats.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Stats.Duration(ps.TotalSec)}" : "")</td>
                                         <td class="act">
-                                            <MudTooltip Text="Log practice">
-                                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.AddTask" aria-label="@($"Log {s.Name}")" OnClick="() => AddLogFor(s.Id)" />
+                                            <MudTooltip Text="@Strings.Log_Title">
+                                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.AddTask" aria-label="@string.Format(Strings.PieceDetail_LogSection, s.Name)" OnClick="() => AddLogFor(s.Id)" />
                                             </MudTooltip>
-                                            <MudTooltip Text="Practise with the metronome">
-                                                <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@($"metronome/piece/{_piece.Id}/{s.Id}")" aria-label="@($"Practise {s.Name} with the metronome")" />
+                                            <MudTooltip Text="@Strings.Practise_WithTheMetronome">
+                                                <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@($"metronome/piece/{_piece.Id}/{s.Id}")" aria-label="@string.Format(Strings.Practise_NameWithMetronome, s.Name)" />
                                             </MudTooltip>
                                         </td>
                                     </tr>
@@ -165,7 +165,7 @@ else
                         </table>
                     </div>
                     <MudText Typo="Typo.caption" Class="muted d-block mt-2">
-                        A full run-through (logged without a part) updates every part. Overall progress is the average across parts.
+                        @Strings.PieceDetail_PartsNote
                     </MudText>
                 }
                 else
@@ -173,14 +173,14 @@ else
                     var s0 = _piece.Sections[0];
                     <MudSimpleTable Dense="true" Elevation="0">
                         <tbody>
-                            <tr><th scope="row">Tempo</th><td>@s0.Bpm.ToString("0") bpm</td></tr>
-                            <tr><th scope="row">Meter</th><td>@s0.Meter</td></tr>
-                            <tr><th scope="row">Division</th><td><DivisionIcon Subdivision="s0.Subdivision" BeatUnit="s0.BeatUnit" ShowLabel="true" /></td></tr>
+                            <tr><th scope="row">@Strings.Common_Tempo</th><td>@s0.Bpm.ToString("0")@Strings.Unit_BpmSuffix</td></tr>
+                            <tr><th scope="row">@Strings.PieceDetail_Meter</th><td>@s0.Meter</td></tr>
+                            <tr><th scope="row">@Strings.Sections_Division</th><td><DivisionIcon Subdivision="s0.Subdivision" BeatUnit="s0.BeatUnit" ShowLabel="true" /></td></tr>
                         </tbody>
                     </MudSimpleTable>
                     @if (_piece.Type == PieceType.Song)
                     {
-                        <MudText Typo="Typo.caption" Class="muted d-block mt-2">Tip: split this song into parts (intro, verse, solo…) to track each one separately.</MudText>
+                        <MudText Typo="Typo.caption" Class="muted d-block mt-2">@Strings.PieceDetail_SplitTip</MudText>
                     }
                 }
                 </div>
@@ -189,7 +189,7 @@ else
         <MudItem xs="12">
             @* on the page, not in a card, like the Library list and History *@
             <section class="piece-log">
-                <h2 class="card-title">Log</h2>
+                <h2 class="card-title">@Strings.PlanDetail_Log</h2>
                 @* the key: another piece's log starts on page 1 *@
                 <LogTable @key="_piece.Id" Logs="_logs" ShowPiece="false" />
             </section>
@@ -229,37 +229,41 @@ else
         {
             var piece = _piece!;
             if (piece.HasParts())
-                return $"{_parts.Count} sections" + (_weakest is { } w ? $" · weakest {w.Section.Name}" : "");
+            {
+                var count = Strings.Metronome_Sections.Plural(_parts.Count);
+                return _weakest is { } w ? $"{count} · {string.Format(Strings.PieceDetail_Weakest, w.Section.Name)}" : count;
+            }
             var s0 = piece.Sections[0];
-            return $"{s0.Bpm:0} bpm · {s0.Meter}";
+            return $"{s0.Bpm:0}{Strings.Unit_BpmSuffix} · {s0.Meter}";
         }
     }
 
     string AvgSub => _st.Sessions > 0 && _st.TotalSec > 0
-        ? $"avg {Stats.Duration(_st.TotalSec / Math.Max(1, _logs.Count(l => l.DurationSec > 0)))} per session"
-        : "no time logged";
+        ? string.Format(Strings.PieceDetail_AvgPerSession, Stats.Duration(_st.TotalSec / Math.Max(1, _logs.Count(l => l.DurationSec > 0))))
+        : Strings.PieceDetail_NoTime;
 
     void RangeChanged(int months) { _rangeMonths = months; Refresh(); }
 
     /// <summary>A new goal, starting from the best tempo so far.</summary>
     async Task RaiseGoal()
     {
-        var unit = _piece!.Unit == TempoUnit.Percent ? "%" : "bpm";
+        var unit = _piece!.Unit == TempoUnit.Percent ? Strings.Unit_Percent : Strings.Unit_Bpm;
         var suggested = Math.Max(_st.Best ?? 0, _piece.Goal ?? 0);
-        var text = await PromptDialog.ShowAsync(Dialogs, "Raise goal", $"New goal ({unit})", suggested.ToString("0"), "Set goal");
+        var text = await PromptDialog.ShowAsync(Dialogs, Strings.PieceDetail_RaiseGoal, string.Format(Strings.PieceDetail_NewGoalIn, unit), suggested.ToString("0"), Strings.PieceDetail_SetGoal);
         if (text == null || !double.TryParse(text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var goal) || goal <= 0) return;
         _piece.Goal = Math.Round(goal);
         await Store.SavePieceAsync(_piece);
-        Snackbar.Add($"Goal set to {_piece.Goal:0}{_piece.Unit.Suffix()}", Severity.Success);
+        Snackbar.Add(string.Format(Strings.PieceDetail_GoalSet, $"{_piece.Goal:0}{_piece.Unit.Suffix()}"), Severity.Success);
     }
 
     string ProgressSub
     {
         get
         {
-            var goal = _piece!.Goal is { } g ? $"Goal {g:0}{_piece.Unit.Suffix()}" : "No goal set";
+            var goal = _piece!.Goal is { } g ? string.Format(Strings.Metronome_GoalIs, g.ToString("0") + _piece.Unit.Suffix()) : Strings.PieceDetail_NoGoal;
             if (_section != null || !_piece.HasParts()) return goal;
-            return _weakest is { } w ? $"Avg of {_parts.Count} sections · weakest {w.Section.Name}" : $"Avg of {_parts.Count} sections";
+            var avg = Strings.PieceDetail_AvgOf.Plural(_parts.Count);
+            return _weakest is { } w ? $"{avg} · {string.Format(Strings.PieceDetail_Weakest, w.Section.Name)}" : avg;
         }
     }
 

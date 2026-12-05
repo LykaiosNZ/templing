@@ -3,23 +3,23 @@
 
 <MudDialog Class="phone-full">
     <TitleContent>
-        <MudText Typo="Typo.h6">@(IsNew ? "New plan" : $"Edit {Plan.Name}")</MudText>
+        <MudText Typo="Typo.h6">@(IsNew ? Strings.Plans_New : string.Format(Strings.Common_EditName, Plan.Name))</MudText>
     </TitleContent>
     <DialogContent>
         <div class="d-flex flex-column gap-3">
-            <MudTextField T="string" Value="_m.Name" ValueChanged="v => { _m.Name = v; _nameTouched = true; }" Label="Name" Placeholder="My routine" AutoFocus="@IsNew" Immediate="true"
-                          Error="@(_nameTouched && string.IsNullOrWhiteSpace(_m.Name))" ErrorText="Enter a name" />
+            <MudTextField T="string" Value="_m.Name" ValueChanged="v => { _m.Name = v; _nameTouched = true; }" Label="@Strings.Common_Name" Placeholder="@Strings.Plan_DefaultName" AutoFocus="@IsNew" Immediate="true"
+                          Error="@(_nameTouched && string.IsNullOrWhiteSpace(_m.Name))" ErrorText="@Strings.Common_EnterName" />
             @if (Running)
             {
-                <MudText Typo="Typo.body2" Class="muted">This plan is running. Changing or removing the step you're on starts it over.</MudText>
+                <MudText Typo="Typo.body2" Class="muted">@Strings.PlanDialog_Running</MudText>
             }
             <div class="d-flex justify-space-between align-center flex-wrap gap-2">
-                <MudText Typo="Typo.subtitle2">Steps (@_m.Steps.Count) · @Stats.DurationMin(_m.TotalMinutes) total</MudText>
-                <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" OverrideStyles="true" Class="split-button" aria-label="Add a step">
-                    <MudButton StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece">Add piece</MudButton>
-                    <MoreMenu Tooltip="More steps" Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Dense="true">
-                        <MudMenuItem Icon="@PlanStepSummary.FreeIcon" OnClick="AddFree">Add free practice</MudMenuItem>
-                        <MudMenuItem Icon="@Icons.Material.Rounded.SelfImprovement" OnClick="AddRest">Add rest</MudMenuItem>
+                <MudText Typo="Typo.subtitle2">@string.Format(Strings.PlanDialog_StepsTotal, _m.Steps.Count, Stats.DurationMin(_m.TotalMinutes))</MudText>
+                <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" OverrideStyles="true" Class="split-button" aria-label="@Strings.PlanDialog_AddStep">
+                    <MudButton StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece">@Strings.Library_AddPiece</MudButton>
+                    <MoreMenu Tooltip="@Strings.PlanDialog_MoreSteps" Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Dense="true">
+                        <MudMenuItem Icon="@PlanStepSummary.FreeIcon" OnClick="AddFree">@Strings.PlanDialog_AddFree</MudMenuItem>
+                        <MudMenuItem Icon="@Icons.Material.Rounded.SelfImprovement" OnClick="AddRest">@Strings.PlanDialog_AddRest</MudMenuItem>
                     </MoreMenu>
                 </MudButtonGroup>
             </div>
@@ -44,20 +44,20 @@
                             <button type="button" class="er-summary" aria-expanded="@(open ? "true" : "false")" aria-controls="@($"er-body-{s.Id}")" @onclick="() => Toggle(s)">
                                 <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Size="Size.Small" Class="er-chevron" />
                                 <PlanStepSummary Step="s" Index="idx" />
-                                @if (now) { <span class="er-now">Now</span> }
+                                @if (now) { <span class="er-now">@Strings.PlanDialog_Now</span> }
                             </button>
                             <span class="er-actions">
-                                <MudTooltip Text="Move up">
-                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowUpward" Disabled="idx == 0" aria-label="@($"Move step {idx + 1} up")" OnClick="() => Move(idx, -1)" />
+                                <MudTooltip Text="@Strings.Common_MoveUp">
+                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowUpward" Disabled="idx == 0" aria-label="@string.Format(Strings.PlanDialog_MoveUp, idx + 1)" OnClick="() => Move(idx, -1)" />
                                 </MudTooltip>
-                                <MudTooltip Text="Move down">
-                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowDownward" Disabled="idx == _m.Steps.Count - 1" aria-label="@($"Move step {idx + 1} down")" OnClick="() => Move(idx, 1)" />
+                                <MudTooltip Text="@Strings.Common_MoveDown">
+                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowDownward" Disabled="idx == _m.Steps.Count - 1" aria-label="@string.Format(Strings.PlanDialog_MoveDown, idx + 1)" OnClick="() => Move(idx, 1)" />
                                 </MudTooltip>
-                                <MudTooltip Text="Duplicate">
-                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ContentCopy" aria-label="@($"Duplicate step {idx + 1}")" OnClick="() => Duplicate(idx)" />
+                                <MudTooltip Text="@Strings.Common_Duplicate">
+                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ContentCopy" aria-label="@string.Format(Strings.PlanDialog_Duplicate, idx + 1)" OnClick="() => Duplicate(idx)" />
                                 </MudTooltip>
-                                <MudTooltip Text="Remove">
-                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" aria-label="@($"Remove step {idx + 1}")" OnClick="() => _m.Steps.RemoveAt(idx)" />
+                                <MudTooltip Text="@Strings.Common_Remove">
+                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" aria-label="@string.Format(Strings.PlanDialog_Remove, idx + 1)" OnClick="() => _m.Steps.RemoveAt(idx)" />
                                 </MudTooltip>
                             </span>
                         </div>
@@ -66,7 +66,7 @@
                             <div class="er-body" id="@($"er-body-{s.Id}")">
                                 @if (s.Kind == PlanStepKind.Rest)
                                 {
-                                    <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 120) / 60" Label="Length" MinSeconds="15" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+                                    <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 120) / 60" Label="@Strings.PlanDialog_Length" MinSeconds="15" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
                                 }
                                 else if (s.Kind == PlanStepKind.Free)
                                 {
@@ -74,49 +74,49 @@
                                 }
                                 else
                                 {
-                                    <SourcePicker Label="Piece" BrowseTitle="Choose a piece" Key="@(s.PieceId is null ? "free" : $"piece:{s.PieceId}")" Sections="true"
+                                    <SourcePicker Label="@Strings.Common_Piece" BrowseTitle="@Strings.Picker_ChoosePiece" Key="@(s.PieceId is null ? "free" : $"piece:{s.PieceId}")" Sections="true"
                                                   OnPick="key => PickPiece(s, key)" Class="ps-piece" />
                                     @if (piece is { } it2 && it2.Sections.Count > 1)
                                     {
-                                        <MudSelect T="string" Value="@(s.SectionId ?? "")" ValueChanged="v => s.SectionId = string.IsNullOrEmpty(v) ? null : v" Label="Section" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="ps-part">
-                                            <MudSelectItem T="string" Value="@("")">Full run-through</MudSelectItem>
+                                        <MudSelect T="string" Value="@(s.SectionId ?? "")" ValueChanged="v => s.SectionId = string.IsNullOrEmpty(v) ? null : v" Label="@Strings.Common_Section" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="ps-part">
+                                            <MudSelectItem T="string" Value="@("")">@Strings.Section_FullRun</MudSelectItem>
                                             @foreach (var sec in it2.Sections) { <MudSelectItem T="string" Value="@sec.Id">@sec.Name</MudSelectItem> }
                                         </MudSelect>
                                     }
-                                    <MudToggleGroup T="StepMode" @bind-Value="s.Mode" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="ps-mode" aria-label="Practise with">
-                                        <MudToggleItem Value="StepMode.Metronome" aria-label="Metronome"><MudTooltip Text="Metronome"><MudIcon Icon="@Mdi.Metronome" Size="Size.Small" /></MudTooltip></MudToggleItem>
-                                        <MudToggleItem Value="StepMode.Timer" aria-label="Timer"><MudTooltip Text="Timer"><MudIcon Icon="@Icons.Material.Rounded.HourglassBottom" Size="Size.Small" /></MudTooltip></MudToggleItem>
+                                    <MudToggleGroup T="StepMode" @bind-Value="s.Mode" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="ps-mode" aria-label="@Strings.PlanDialog_PractiseWith">
+                                        <MudToggleItem Value="StepMode.Metronome" aria-label="@Strings.Nav_Metronome"><MudTooltip Text="@Strings.Nav_Metronome"><MudIcon Icon="@Mdi.Metronome" Size="Size.Small" /></MudTooltip></MudToggleItem>
+                                        <MudToggleItem Value="StepMode.Timer" aria-label="@Strings.Nav_Timer"><MudTooltip Text="@Strings.Nav_Timer"><MudIcon Icon="@Icons.Material.Rounded.HourglassBottom" Size="Size.Small" /></MudTooltip></MudToggleItem>
                                     </MudToggleGroup>
                                     @Intervals(s)
                                     @if (s.Mode == StepMode.Metronome)
                                     {
                                         var unit = piece?.Unit ?? TempoUnit.Bpm;
-                                        var u = unit == TempoUnit.Percent ? "%" : "bpm";
+                                        var u = unit == TempoUnit.Percent ? Strings.Unit_Percent : Strings.Unit_Bpm;
                                         <div class="ps-tempo">
-                                            <MudTooltip Text="@(s.Trainer ? "Disable speed trainer" : "Enable speed trainer")">
-                                                <MudIconButton Icon="@Icons.Material.Rounded.TrendingUp" Size="Size.Small" Class="@(s.Trainer ? "opt-toggle on" : "opt-toggle")" aria-label="Speed trainer"
+                                            <MudTooltip Text="@(s.Trainer ? Strings.Trainer_Disable : Strings.Trainer_Enable)">
+                                                <MudIconButton Icon="@Icons.Material.Rounded.TrendingUp" Size="Size.Small" Class="@(s.Trainer ? "opt-toggle on" : "opt-toggle")" aria-label="@Strings.Trainer_Name"
                                                                aria-pressed="@(s.Trainer ? "true" : "false")" OnClick="() => ToggleTrainer(s, piece)" />
                                             </MudTooltip>
                                             @if (s.Trainer)
                                             {
-                                                <MudNumericField T="double" @bind-Value="s.TrainerStart" Label="@($"From ({u})")" Min="TempoLimits.Min(unit)" Max="TempoLimits.Max(unit)" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
-                                                <MudNumericField T="double" @bind-Value="s.TrainerEnd" Label="@($"To ({u})")" Min="TempoLimits.Min(unit)" Max="TempoLimits.Max(unit)" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
+                                                <MudNumericField T="double" @bind-Value="s.TrainerStart" Label="@string.Format(Strings.Trainer_FromIn, u)" Min="TempoLimits.Min(unit)" Max="TempoLimits.Max(unit)" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
+                                                <MudNumericField T="double" @bind-Value="s.TrainerEnd" Label="@string.Format(Strings.Trainer_ToIn, u)" Min="TempoLimits.Min(unit)" Max="TempoLimits.Max(unit)" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
                                                 var ts = s.TrainerSettings();
-                                                <MudNumericField T="int" Value="ts.StepCount" ValueChanged="v => s.TrainerSteps = v" Label="Increments" Min="1" Max="ts.MaxSteps"
+                                                <MudNumericField T="int" Value="ts.StepCount" ValueChanged="v => s.TrainerSteps = v" Label="@Strings.Trainer_Increments" Min="1" Max="ts.MaxSteps"
                                                                  Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
                                                 <MudToggleGroup T="RampMode" @bind-Value="s.TrainerMode" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="ps-ramp">
-                                                    <MudToggleItem Value="RampMode.OverTime" Text="Over time" />
-                                                    <MudToggleItem Value="RampMode.EveryNBars" Text="Every N bars" />
+                                                    <MudToggleItem Value="RampMode.OverTime" Text="@Strings.Trainer_OverTime" />
+                                                    <MudToggleItem Value="RampMode.EveryNBars" Text="@Strings.Trainer_EveryNBars" />
                                                 </MudToggleGroup>
                                                 @if (s.TrainerMode == RampMode.EveryNBars)
                                                 {
-                                                    <MudNumericField T="int" @bind-Value="s.TrainerEveryBars" Label="Every (bars)" Min="1" Max="64" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
+                                                    <MudNumericField T="int" @bind-Value="s.TrainerEveryBars" Label="@Strings.Trainer_EveryBars" Min="1" Max="64" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
                                                 }
                                             }
                                             else
                                             {
-                                                <MudNumericField T="double?" @bind-Value="s.StartTempo" Label="@($"Start tempo ({u})")" Min="TempoLimits.Min(unit)" Max="TempoLimits.Max(unit)" Clearable="true"
-                                                                 Placeholder="piece's start" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-start-field" />
+                                                <MudNumericField T="double?" @bind-Value="s.StartTempo" Label="@string.Format(Strings.PlanDialog_StartTempoIn, u)" Min="TempoLimits.Min(unit)" Max="TempoLimits.Max(unit)" Clearable="true"
+                                                                 Placeholder="@Strings.PlanDialog_PieceStart" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-start-field" />
                                             }
                                         </div>
                                     }
@@ -135,15 +135,15 @@
             <MudText Typo="Typo.body2" Class="muted ml-2">@why</MudText>
         }
         <MudSpacer />
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
         @if (Running)
         {
-            <MudButton Variant="Variant.Outlined" OnClick="() => Save(toPlan: false)" Disabled="@(SaveBlocker != null)">This session only</MudButton>
-            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => Save(toPlan: true)" Disabled="@(SaveBlocker != null)">Save to plan</MudButton>
+            <MudButton Variant="Variant.Outlined" OnClick="() => Save(toPlan: false)" Disabled="@(SaveBlocker != null)">@Strings.PlanDialog_SessionOnly</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => Save(toPlan: true)" Disabled="@(SaveBlocker != null)">@Strings.PlanDialog_SaveToPlan</MudButton>
         }
         else
         {
-            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => Save(toPlan: true)" Disabled="@(SaveBlocker != null)">Save</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => Save(toPlan: true)" Disabled="@(SaveBlocker != null)">@Strings.Common_Save</MudButton>
         }
     </DialogActions>
 </MudDialog>
@@ -184,15 +184,10 @@
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(_m.Name)) return "Add a name";
-            if (_m.Steps.Count == 0) return "Add a step";
+            if (string.IsNullOrWhiteSpace(_m.Name)) return Strings.Common_AddAName;
+            if (_m.Steps.Count == 0) return Strings.PlanDialog_AddAStep;
             var noPiece = _m.Steps.Select((s, i) => (s, i)).Where(x => x.s.Kind == PlanStepKind.Piece && x.s.PieceId == null).Select(x => x.i + 1).ToList();
-            return noPiece.Count switch
-            {
-                0 => null,
-                1 => $"Select a piece for step {noPiece[0]}",
-                _ => $"Select a piece for steps {string.Join(", ", noPiece.SkipLast(1))} and {noPiece[^1]}"
-            };
+            return noPiece.Count == 0 ? null : Strings.PlanDialog_SelectPiece.Plural(noPiece.Count, noPiece.Select(n => n.ToString()).JoinAnd());
         }
     }
 
@@ -216,7 +211,7 @@
     public static async Task<PracticePlan?> ShowAsync(IDialogService dialogs, PracticePlan? plan = null)
     {
         var p = new DialogParameters<PlanDialog> { { x => x.Plan, plan ?? new PracticePlan() }, { x => x.IsNew, plan == null } };
-        var r = await dialogs.ShowAsync<PlanDialog>("Plan", p, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
+        var r = await dialogs.ShowAsync<PlanDialog>(Strings.Plan_Title, p, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
         var res = await r.Result;
         return res is { Canceled: false } ? res.Data as PracticePlan : null;
     }
@@ -225,7 +220,7 @@
     public static async Task EditRunningAsync(IDialogService dialogs, PracticePlan plan, string? currentStepId, Func<PracticePlan, bool, Task<bool>> apply)
     {
         var p = new DialogParameters<PlanDialog> { { x => x.Plan, plan }, { x => x.Apply, apply }, { x => x.CurrentStepId, currentStepId } };
-        var r = await dialogs.ShowAsync<PlanDialog>("Plan", p, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
+        var r = await dialogs.ShowAsync<PlanDialog>(Strings.Plan_Title, p, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
         await r.Result;
     }
 
@@ -238,7 +233,7 @@
     /// <summary>Add piece: choose its piece (or one of its sections) first; the step starts with that.</summary>
     async Task AddPiece()
     {
-        var key = await SourcePickerDialog.ShowAsync(Dialogs, "Add a piece to the plan", "free", presets: false, sections: true);
+        var key = await SourcePickerDialog.ShowAsync(Dialogs, Strings.PlanDialog_AddPieceTitle, "free", presets: false, sections: true);
         if (key is null) return;
         var last = _m.Steps.LastOrDefault(s => s.Kind == PlanStepKind.Piece);
         var step = new PlanStep { Kind = PlanStepKind.Piece, Mode = last?.Mode ?? StepMode.Metronome, Minutes = last?.Minutes ?? 10, Rounds = last?.Rounds ?? 1, RestMin = last?.RestMin ?? 0 };
@@ -260,11 +255,11 @@
     /// <summary>A practice or free practice step's intervals: work, rounds and the rest between them.</summary>
     RenderFragment Intervals(PlanStep s) => __builder =>
     {
-        <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
-        <MudNumericField T="int" @bind-Value="s.Rounds" Label="Rounds" Min="1" Max="20" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
+        <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+        <MudNumericField T="int" @bind-Value="s.Rounds" Label="@Strings.Intervals_Rounds" Min="1" Max="20" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
         @if (s.Rounds > 1)
         {
-            <DurationInput Seconds="s.RestMin * 60" SecondsChanged="v => s.RestMin = (v ?? 0) / 60" Label="Rest" MaxSeconds="1800" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+            <DurationInput Seconds="s.RestMin * 60" SecondsChanged="v => s.RestMin = (v ?? 0) / 60" Label="@Strings.Intervals_Rest" MaxSeconds="1800" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
         }
     };
 

@@ -16,6 +16,8 @@ builder.Services.AddMudServices(c =>
     c.SnackbarConfiguration.ShowTransitionDuration = 150;
     c.SnackbarConfiguration.VisibleStateDuration = 4000;
 });
+// MudBlazor's own text from Strings (Mud_ keys), so a translation covers it too
+builder.Services.AddTransient<MudLocalizer, AppMudLocalizer>();
 builder.Services.AddSingleton<DataStore>();
 builder.Services.AddSingleton<MetronomeService>();
 builder.Services.AddSingleton<Shortcuts>();

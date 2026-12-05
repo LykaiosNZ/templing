@@ -83,11 +83,11 @@ public class PlanRunner
     public string Describe(PlanStep? s)
     {
         if (s == null) return "";
-        if (s.Kind == PlanStepKind.Rest) return "Rest";
-        if (s.Kind == PlanStepKind.Free) return "Free practice";
+        if (s.Kind == PlanStepKind.Rest) return Strings.PlanStep_KindRest;
+        if (s.Kind == PlanStepKind.Free) return Strings.Log_FreePractice;
         var piece = _store.GetPiece(s.PieceId);
         var part = piece?.Sections.FirstOrDefault(x => x.Id == s.SectionId)?.Name;
-        return (piece?.Name ?? "Missing piece") + (part != null ? $" · {part}" : "");
+        return piece == null ? Strings.Plan_MissingPiece : part != null ? string.Format(Strings.Common_PieceSection, piece.Name, part) : piece.Name;
     }
 
     /// <summary>Start a run, from the first step or from <paramref name="startIndex"/> (earlier steps count as skipped).</summary>

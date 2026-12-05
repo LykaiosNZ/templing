@@ -5,20 +5,20 @@
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
-<PageTitle>Plans · Templing</PageTitle>
+<PageTitle>@Strings.Nav_Plans · Templing</PageTitle>
 
 <div class="page-head">
-    <h1 class="page-title" tabindex="-1">Plans</h1>
+    <h1 class="page-title" tabindex="-1">@Strings.Nav_Plans</h1>
     <div class="page-head-actions">
         @if (Store.Plans.Count > 0)
         {
             <MudToggleGroup T="bool" Value="Store.Settings.PlansList" ValueChanged="SetListView" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false"
-                            Class="view-toggle" aria-label="View">
-                <MudToggleItem Value="false"><MudTooltip Text="Cards"><MudIcon Icon="@Icons.Material.Rounded.GridView" Size="Size.Small" aria-label="Cards" /></MudTooltip></MudToggleItem>
-                <MudToggleItem Value="true"><MudTooltip Text="List"><MudIcon Icon="@Icons.Material.Rounded.ViewList" Size="Size.Small" aria-label="List" /></MudTooltip></MudToggleItem>
+                            Class="view-toggle" aria-label="@Strings.View_Label">
+                <MudToggleItem Value="false"><MudTooltip Text="@Strings.View_Cards"><MudIcon Icon="@Icons.Material.Rounded.GridView" Size="Size.Small" aria-label="@Strings.View_Cards" /></MudTooltip></MudToggleItem>
+                <MudToggleItem Value="true"><MudTooltip Text="@Strings.View_List"><MudIcon Icon="@Icons.Material.Rounded.ViewList" Size="Size.Small" aria-label="@Strings.View_List" /></MudTooltip></MudToggleItem>
             </MudToggleGroup>
         }
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="New">New plan</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="New">@Strings.Plans_New</MudButton>
     </div>
 </div>
 
@@ -26,8 +26,8 @@
 {
     <div class="empty-state">
         <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Style="font-size:3rem" />
-        <MudText Typo="Typo.h6">No plans yet</MudText>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="New" Class="mt-2">Create a plan</MudButton>
+        <MudText Typo="Typo.h6">@Strings.Plans_None</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="New" Class="mt-2">@Strings.Plans_Create</MudButton>
     </div>
 }
 else if (Store.Settings.PlansList)
@@ -35,7 +35,7 @@ else if (Store.Settings.PlansList)
     @* One row per plan, like the Library list: the row opens the plan's page, actions at the end *@
     <div class="plan-table" role="list">
         <div class="plan-table-head" aria-hidden="true">
-            <span class="plt-cols"><span>Plan</span><span class="plt-strip-head"></span><span class="plt-wide plt-num">Steps</span><span class="plt-num">Length</span><span class="plt-wide">Last run</span></span>
+            <span class="plt-cols"><span>@Strings.Plans_ColPlan</span><span class="plt-strip-head"></span><span class="plt-wide plt-num">@Strings.Plan_Steps</span><span class="plt-num">@Strings.PlanDialog_Length</span><span class="plt-wide">@Strings.Plans_LastRun</span></span>
             <span></span>
         </div>
         @foreach (var plan in Ordered)
@@ -44,7 +44,7 @@ else if (Store.Settings.PlansList)
             var shown = running ? Runner.Plan! : plan;
             var p = plan;
             <div class="plan-trow @(running ? "running" : "")" role="listitem">
-                <a class="plt-open plt-cols" href="plans/@plan.Id" aria-label="@($"{shown.Name} details")">
+                <a class="plt-open plt-cols" href="plans/@plan.Id" aria-label="@string.Format(Strings.Plans_Details, shown.Name)">
                     <span class="plt-name">@shown.Name</span>
                     <PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" Class="slim" />
                     <span class="plt-wide plt-num mono">@shown.Steps.Count</span>
@@ -75,7 +75,7 @@ else
             // the run's own steps, which may have been changed for this session only
             var shown = running ? Runner.Plan! : plan;
             <article class="plan-card @(running ? "running" : "")" role="listitem">
-                <a class="plan-card-open" href="plans/@plan.Id" aria-label="@($"{shown.Name} details")">
+                <a class="plan-card-open" href="plans/@plan.Id" aria-label="@string.Format(Strings.Plans_Details, shown.Name)">
                     <span class="plan-card-name">@shown.Name</span>
                     <span class="plan-card-meta">@Meta(shown, running)</span>
                     <PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" />
@@ -92,8 +92,8 @@ else
                                 <PlanStepSummary Step="s" Index="idx" />
                                 @if (!running)
                                 {
-                                    <MudTooltip Text="Start from this step" RootClass="pl-start">
-                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {plan.Name} from step {idx + 1}")" OnClick="() => Run(p, idx)" />
+                                    <MudTooltip Text="@Strings.Plans_StartFrom" RootClass="pl-start">
+                                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@string.Format(Strings.Plans_RunFrom, plan.Name, idx + 1)" OnClick="() => Run(p, idx)" />
                                     </MudTooltip>
                                 }
                             </li>
@@ -105,7 +105,7 @@ else
                     @RunButton(p, running)
                     <button type="button" class="plan-card-toggle @(open ? "open" : "")" aria-expanded="@(open ? "true" : "false")" aria-controls="@bodyId" @onclick="() => Toggle(p, running)">
                         <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Size="Size.Small" Class="plan-card-chevron" />
-                        Steps
+                        @Strings.Plan_Steps
                     </button>
                     <FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(p)" />
                     <PlanMenu Plan="plan" />
@@ -124,14 +124,14 @@ else
         @<text>
             @if (running)
             {
-                <MudTooltip Text="End plan">
-                    <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.Stop" aria-label="@($"End {p.Name}")" OnClick="() => Runner.EndAsync()" />
+                <MudTooltip Text="@Strings.Plan_End">
+                    <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.Stop" aria-label="@string.Format(Strings.Plan_EndName, p.Name)" OnClick="() => Runner.EndAsync()" />
                 </MudTooltip>
             }
             else
             {
-                <MudTooltip Text="Run plan">
-                    <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@($"Run {p.Name}")" OnClick="() => Run(p)" />
+                <MudTooltip Text="@Strings.Plans_Run">
+                    <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@string.Format(Strings.Plans_RunName, p.Name)" OnClick="() => Run(p)" />
                 </MudTooltip>
             }
         </text>;
@@ -151,15 +151,22 @@ else
     string Meta(PracticePlan p, bool running)
     {
         var n = p.Steps.Count;
-        var parts = new List<string> { $"{n} step{(n == 1 ? "" : "s")}", Stats.DurationMin(p.TotalMinutes) };
-        if (running) parts.Add($"Step {Runner.Index + 1} of {n}{(Runner.EditedForSession ? " · changed for this session" : "")}");
-        else parts.Add(p.LastRun is null ? "Not run yet" : $"Last run {Stats.Ago(p.LastRun, DateTime.Today)}");
+        var parts = new List<string> { Strings.Plans_StepCount.Plural(n), Stats.DurationMin(p.TotalMinutes) };
+        if (running) parts.Add(Where(n));
+        else parts.Add(p.LastRun is null ? Strings.Plans_NotRun : string.Format(Strings.Plans_LastRunAgo, Stats.Ago(p.LastRun, DateTime.Today)));
         return string.Join(" · ", parts);
     }
 
+    /// <summary>Where the running plan is: "Step 2 of 5", and whether its steps were changed for this session.</summary>
+    string Where(int steps)
+    {
+        var at = string.Format(Strings.Plans_StepOf, Runner.Index + 1, steps);
+        return Runner.EditedForSession ? $"{at} · {Strings.Plans_ChangedForSession}" : at;
+    }
+
     // the list's Last run column: the running plan shows where it is instead
-    string LastRun(PracticePlan p, bool running) => running ? $"Step {Runner.Index + 1} of {p.Steps.Count}"
-        : p.LastRun is null ? "Not run yet" : Stats.Ago(p.LastRun, DateTime.Today);
+    string LastRun(PracticePlan p, bool running) => running ? string.Format(Strings.Plans_StepOf, Runner.Index + 1, p.Steps.Count)
+        : p.LastRun is null ? Strings.Plans_NotRun : Stats.Ago(p.LastRun, DateTime.Today);
 
     async Task New() => await PlanDialog.ShowAsync(Dialogs);
 

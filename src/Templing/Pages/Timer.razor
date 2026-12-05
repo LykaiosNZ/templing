@@ -9,7 +9,7 @@
 @inject ISnackbar Snackbar
 @inject PlanRunner Runner
 
-<PageTitle>@(Metro.IsRunning ? $"{Clock} · " : "")Timer · Templing</PageTitle>
+<PageTitle>@(Metro.IsRunning ? $"{Clock} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
 
 <PracticeGuard Route="timer" />
 <PracticeKeys Timer="true" Start="StartTimer" />
@@ -21,14 +21,14 @@
             @* a plan's rest: what comes after it, not the piece the last step left loaded *@
             if (Runner.NextStep is { } next)
             {
-                <MudText Typo="Typo.overline" Class="muted">Rest · up next</MudText>
+                <MudText Typo="Typo.overline" Class="muted">@Strings.Timer_RestUpNext</MudText>
                 <h1 class="page-title" tabindex="-1">@Runner.Describe(next)</h1>
-                <MudText Typo="Typo.body2" Class="muted">@next.IntervalText@(next.Kind == PlanStepKind.Piece ? $" · {(next.Mode == StepMode.Timer ? "timer" : "metronome")}" : "")</MudText>
+                <MudText Typo="Typo.body2" Class="muted">@next.IntervalText@(next.Kind == PlanStepKind.Piece ? $" · {(next.Mode == StepMode.Timer ? Strings.PlanStep_ModeTimer : Strings.PlanStep_ModeMetronome)}" : "")</MudText>
             }
             else
             {
-                <h1 class="page-title" tabindex="-1">Rest</h1>
-                <MudText Typo="Typo.body2" Class="muted">Last step of @Runner.Plan?.Name</MudText>
+                <h1 class="page-title" tabindex="-1">@Strings.Intervals_Rest</h1>
+                <MudText Typo="Typo.body2" Class="muted">@string.Format(Strings.Timer_LastStepOf, Runner.Plan?.Name)</MudText>
             }
         }
         else if (Metro.Piece is { } it && Metro.Source == MetronomeSource.Piece)
@@ -38,19 +38,19 @@
         }
         else
         {
-            <h1 class="page-title" tabindex="-1">Timer</h1>
+            <h1 class="page-title" tabindex="-1">@Strings.Nav_Timer</h1>
         }
     </div>
     <MudHidden Breakpoint="Breakpoint.LgAndUp">
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Tune" Class="hide-phone" OnClick="() => _rail?.OpenSheet()">Options</MudButton>
-        <MudTooltip Text="Options" Class="show-phone">
-            <MudIconButton Icon="@Icons.Material.Rounded.Tune" Variant="Variant.Outlined" Size="Size.Small" aria-label="Options" OnClick="() => _rail?.OpenSheet()" />
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Tune" Class="hide-phone" OnClick="() => _rail?.OpenSheet()">@Strings.Rail_Options</MudButton>
+        <MudTooltip Text="@Strings.Rail_Options" Class="show-phone">
+            <MudIconButton Icon="@Icons.Material.Rounded.Tune" Variant="Variant.Outlined" Size="Size.Small" aria-label="@Strings.Rail_Options" OnClick="() => _rail?.OpenSheet()" />
         </MudTooltip>
     </MudHidden>
 </div>
 
 <div class="practice-col fit">
-    <section class="timer-stage @PhaseClass" aria-label="Timer">
+    <section class="timer-stage @PhaseClass" aria-label="@Strings.Nav_Timer">
         @* the ring's room: on phones what the transport leaves (a size container, see .practice-col.fit) *@
         <div class="ring-box">
             <div class="timer-ring">
@@ -69,8 +69,8 @@
                 <span class="transport-slot">
                     @if (Metro.IsRunning)
                     {
-                        <MudTooltip Text="Stop">
-                            <MudIconButton Icon="@Icons.Material.Rounded.Stop" aria-label="Stop" OnClick="() => Metro.StopAsync()" />
+                        <MudTooltip Text="@Strings.Key_Stop">
+                            <MudIconButton Icon="@Icons.Material.Rounded.Stop" aria-label="@Strings.Key_Stop" OnClick="() => Metro.StopAsync()" />
                         </MudTooltip>
                     }
                 </span>
@@ -80,8 +80,8 @@
                 <span class="transport-slot">
                     @if (Rest)
                     {
-                        <MudTooltip Text="Skip rest">
-                            <MudIconButton Icon="@Icons.Material.Rounded.SkipNext" aria-label="Skip rest" OnClick="() => Metro.SkipRestAsync()" />
+                        <MudTooltip Text="@Strings.Key_SkipRest">
+                            <MudIconButton Icon="@Icons.Material.Rounded.SkipNext" aria-label="@Strings.Key_SkipRest" OnClick="() => Metro.SkipRestAsync()" />
                         </MudTooltip>
                     }
                 </span>
@@ -90,9 +90,9 @@
 
         <SessionPanel Ended="ShowEndPanel" Title="AfterRest ? RestTitle : null" Lead="AfterRest ? RestLead : null" OnClosed="() => _dismissed = true">
             <Extras>
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.MoreTime" OnClick="() => Metro.ExtendAsync(5, 0)">+5 min</MudButton>
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.MoreTime" OnClick="() => Metro.ExtendAsync(10, 0)">+10 min</MudButton>
-                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Rounded.SelfImprovement" OnClick="() => Metro.StartRestAsync(2)">Rest 2 min</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.MoreTime" OnClick="() => Metro.ExtendAsync(5, 0)">@string.Format(Strings.Timer_Extend, Stats.DurationMin(5))</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.MoreTime" OnClick="() => Metro.ExtendAsync(10, 0)">@string.Format(Strings.Timer_Extend, Stats.DurationMin(10))</MudButton>
+                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Rounded.SelfImprovement" OnClick="() => Metro.StartRestAsync(2)">@string.Format(Strings.Timer_RestFor, Stats.DurationMin(2))</MudButton>
             </Extras>
         </SessionPanel>
     </section>
@@ -100,10 +100,10 @@
 
 <OptionsRail @ref="_rail">
     <Strip>
-        <RailToggle Title="Audio cues" Icon="@Icons.Material.Rounded.Campaign" On="Metro.Settings.Timer.VoiceCues" OnToggle="ToggleCues" />
+        <RailToggle Title="@Strings.Intervals_AudioCues" Icon="@Icons.Material.Rounded.Campaign" On="Metro.Settings.Timer.VoiceCues" OnToggle="ToggleCues" />
     </Strip>
     <ChildContent>
-        <RailSection Title="Countdown" Icon="@Icons.Material.Rounded.Timelapse">
+        <RailSection Title="@Strings.Timer_Countdown" Icon="@Icons.Material.Rounded.Timelapse">
             <IntervalsEditor Settings="Metro.Settings.Timer" Timer="true" />
         </RailSection>
     </ChildContent>
@@ -118,19 +118,18 @@
     /// <summary>On a running plan's rest step.</summary>
     bool PlanRest => Runner.Active && Runner.Current is { Kind: PlanStepKind.Rest };
     bool AfterRest => Metro.LastFinishReason == "rest";
-    RenderFragment RestTitle => @<span>Rest's over.</span>;
-    RenderFragment RestLead => @<MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Metro.StartTimerAsync()">Start next block</MudButton>;
+    RenderFragment RestTitle => @<span>@Strings.Timer_RestOver</span>;
+    RenderFragment RestLead => @<MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Metro.StartTimerAsync()">@Strings.Timer_StartNext</MudButton>;
     bool Work => Metro.IsRunning && Metro.State.phase == "work";
     bool ShowEndPanel => !Runner.Active && !Metro.IsRunning && !_dismissed && (Metro.SessionActiveSec >= 1 || Metro.LastFinishReason == "rest");
 
     string PhaseClass => (!Metro.IsRunning ? (ShowEndPanel ? "phase-done" : "phase-idle") : Rest ? "phase-rest" : "phase-work")
         + (Metro.IsPaused ? " paused" : "");
 
-    string PhaseLabel => !Metro.IsRunning ? (ShowEndPanel ? "" : "Ready")
-        : Metro.IsPaused ? "Paused"
-        : Metro.RestOnlyRunning ? "Rest"
-        : Rest ? "Rest"
-        : "Practise";
+    string PhaseLabel => !Metro.IsRunning ? (ShowEndPanel ? "" : Strings.Timer_Ready)
+        : Metro.IsPaused ? Strings.Status_Paused
+        : Metro.RestOnlyRunning || Rest ? Strings.Intervals_Rest
+        : Strings.Timer_Practise;
 
     string Clock
     {
@@ -153,12 +152,14 @@
             var iv = Metro.EffectiveIntervals;
             if (!Metro.IsRunning)
             {
-                if (ShowEndPanel && Metro.SessionActiveSec >= 1) return "practised this session";
-                return iv.Rounds == 1 ? "" : $"{(iv.Rounds == 0 ? "endless" : $"{iv.Rounds} rounds")}{(iv.RestSec > 0 ? $" · {Stats.Clock(iv.RestSec)} rests" : "")}";
+                if (ShowEndPanel && Metro.SessionActiveSec >= 1) return Strings.Timer_PractisedSession;
+                if (iv.Rounds == 1) return "";
+                var rounds = iv.Rounds == 0 ? Strings.Timer_Endless : Strings.Timer_Rounds.Plural(iv.Rounds);
+                return iv.RestSec > 0 ? $"{rounds} · {string.Format(Strings.Timer_Rests, Stats.Clock(iv.RestSec))}" : rounds;
             }
-            if (Metro.RestOnlyRunning) return "remaining";
-            if (Metro.State.remaining is null) return "elapsed";
-            return iv.Rounds > 1 ? $"round {Metro.State.round} of {iv.Rounds}" : Rest ? "until work" : "remaining";
+            if (Metro.RestOnlyRunning) return Strings.Timer_Remaining;
+            if (Metro.State.remaining is null) return Strings.Timer_Elapsed;
+            return iv.Rounds > 1 ? string.Format(Strings.Timer_RoundOf, Metro.State.round, iv.Rounds) : Rest ? Strings.Timer_UntilWork : Strings.Timer_Remaining;
         }
     }
 

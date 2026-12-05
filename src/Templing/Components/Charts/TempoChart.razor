@@ -5,13 +5,13 @@
 <div class="viz" role="img" aria-label="@AriaLabel">
     @if (Points.Count == 0)
     {
-        <div class="viz-empty">No tempo data yet</div>
+        <div class="viz-empty">@Strings.Chart_NoTempo</div>
     }
     else
     {
         @if (Goal is { } g)
         {
-            <div class="viz-key" aria-hidden="true"><span class="viz-key-goal"></span>Goal @Value(g)</div>
+            <div class="viz-key" aria-hidden="true"><span class="viz-key-goal"></span>@string.Format(Strings.Metronome_GoalIs, Value(g))</div>
         }
         <div @ref="El" style="height:@(Height)px"></div>
     }
@@ -22,7 +22,7 @@
     [Parameter] public double? Goal { get; set; }
     [Parameter] public TempoUnit Unit { get; set; }
     [Parameter] public int Height { get; set; } = 260;
-    [Parameter] public string AriaLabel { get; set; } = "Tempo progress chart";
+    [Parameter] public string AriaLabel { get; set; } = Strings.Chart_Tempo;
 
     protected override string Kind => "tempo";
 
@@ -37,7 +37,7 @@
         var span = Math.Max(10, hi - lo);
         var step = NiceStep(span / 4);
         var min = Math.Max(0, Math.Floor((lo - span * 0.05) / step) * step);
-        var (_, max, _, labels) = Ticks(min, hi + span * 0.05, step, v => $"{v:0}{(Unit == TempoUnit.Percent ? "%" : "")}");
+        var (_, max, _, labels) = Ticks(min, hi + span * 0.05, step, v => $"{v:0}{(Unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "")}");
         return new
         {
             points = Points.Select(p =>

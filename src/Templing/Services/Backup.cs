@@ -107,7 +107,7 @@ public static class Backup
             var buffer = new byte[81920];
             for (int n; (n = gz.Read(buffer)) > 0;)
             {
-                if (output.Length + n > max) throw new FormatException("That backup is too large to restore.");
+                if (output.Length + n > max) throw new FormatException(Strings.Backup_TooLarge);
                 output.Write(buffer, 0, n);
             }
             // a file cut short decompresses without an error: its last 4 bytes are the full length (mod 2^32), so check them
@@ -166,11 +166,12 @@ public static class Backup
         var f = format ?? version ?? throw NotABackup();
         if (f > Format)
         {
-            var by = appVersion != null ? $"Templing {appVersion.Split('+')[0]}" : "a newer version of Templing";
-            throw new FormatException($"This backup was made by {by}, newer than this one. Reload Templing to update it, then try again.");
+            throw new FormatException(appVersion != null
+                ? string.Format(Strings.Backup_TooNewVersion, appVersion.Split('+')[0])
+                : Strings.Backup_TooNew);
         }
         if (f < OldestSupported)
-            throw new FormatException("This backup is from an early test version of Templing and can't be restored.");
+            throw new FormatException(Strings.Backup_TooOld);
         return f;
     }
 
@@ -200,19 +201,19 @@ public static class Backup
         return root;
     }
 
-    static FormatException NotABackup() => new("That file isn't a Templing backup.");
-    static FormatException Damaged() => new("That backup couldn't be read. The file may be damaged.");
+    static FormatException NotABackup() => new(Strings.Backup_NotABackup);
+    static FormatException Damaged() => new(Strings.Backup_Damaged);
 
     /// <summary>Short description of what's in a backup, e.g. "28 pieces, 384 log entries and settings".</summary>
     public static string Describe(BackupFile b, bool withSettings)
     {
-        var parts = new List<string> { Count(b.Pieces?.Count ?? 0, "piece") };
-        if (b.Groups is { Count: > 0 } gr) parts.Add(Count(gr.Count, "group"));
-        parts.Add(Count(b.Logs?.Count ?? 0, "log entry", "log entries"));
-        if (b.Plans is { Count: > 0 } pl) parts.Add(Count(pl.Count, "plan"));
-        if (b.Presets is { Count: > 0 } pr) parts.Add(Count(pr.Count, "custom metronome"));
-        if (withSettings) parts.Add("settings");
-        return parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts.SkipLast(1))} and {parts[^1]}";
+        var parts = new List<string> { Strings.Backup_Pieces.Plural(b.Pieces?.Count ?? 0) };
+        if (b.Groups is { Count: > 0 } gr) parts.Add(Strings.Backup_Groups.Plural(gr.Count));
+        parts.Add(Strings.Backup_Logs.Plural(b.Logs?.Count ?? 0));
+        if (b.Plans is { Count: > 0 } pl) parts.Add(Strings.Backup_Plans.Plural(pl.Count));
+        if (b.Presets is { Count: > 0 } pr) parts.Add(Strings.Backup_Presets.Plural(pr.Count));
+        if (withSettings) parts.Add(Strings.Backup_Settings);
+        return parts.JoinAnd();
     }
 
     /// <summary>Where a backup came from, e.g. "Made by Templing 1.2.0 (3f2a9c1) on Mon 23 Nov", or null when the
@@ -220,13 +221,15 @@ public static class Backup
     public static string? Origin(BackupFile b)
     {
         if (b.AppVersion == null && b.Exported == null) return null;
-        var text = "Made by Templing";
-        if (b.AppVersion != null) text += $" {AppInfo.Format(b.AppVersion)}";
-        if (b.Exported is { } when) text += $" on {Stats.Day(when.LocalDateTime)}";
-        return text;
+        return (b.AppVersion, b.Exported) switch
+        {
+            ({ } v, { } when) => string.Format(Strings.Backup_MadeByOn, AppInfo.Format(v), Stats.Day(when.LocalDateTime)),
+            ({ } v, null) => string.Format(Strings.Backup_MadeBy, AppInfo.Format(v)),
+            (null, { } when) => string.Format(Strings.Backup_MadeOn, Stats.Day(when.LocalDateTime)),
+            _ => null,
+        };
     }
 
-    static string Count(int n, string one, string? many = null) => n == 1 ? $"1 {one}" : $"{n} {many ?? one + "s"}";
 
     /// <summary>
     /// Merges a backup into the current data (same ids are replaced). Settings are only applied when
@@ -243,6 +246,6 @@ public static class Backup
         await store.ImportAsync(b.Pieces ?? [], b.Logs ?? [], b.Presets ?? [], b.Plans ?? [], b.Groups ?? []);
         var restoredSettings = includeSettings && b.Settings != null;
         if (restoredSettings) await store.ReplaceSettingsAsync(b.Settings!);
-        return $"Restored {Describe(b, restoredSettings)}";
+        return string.Format(Strings.Backup_Restored, Describe(b, restoredSettings));
     }
 }
