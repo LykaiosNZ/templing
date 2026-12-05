@@ -2,23 +2,26 @@
    Rows of Work / Rest / Rounds, plus Add preset and Reset to defaults. A null list means the built-in defaults; the
    first edit saves a copy, so the shared defaults are never changed. *@
 
-<div class="preset-list" role="list" aria-label="@Name">
-    @for (int i = 0; i < Items.Count; i++)
-    {
-        var idx = i;
-        var p = Items[i];
-        var n = i + 1;
-        <div class="preset-row" role="listitem">
-            <DurationInput Seconds="p.WorkMin * 60" SecondsChanged="v => Edit(idx, x => x.WorkMin = (v ?? 15) / 60)" Label="@Strings.Intervals_Work" AriaLabel="@string.Format(Strings.Presets_Work, n)"
-                           MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <DurationInput Seconds="p.RestMin * 60" SecondsChanged="v => Edit(idx, x => x.RestMin = (v ?? 0) / 60)" Label="@Strings.Intervals_Rest" AriaLabel="@string.Format(Strings.Presets_Rest, n)"
-                           MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" />
-            <RoundsInput Rounds="p.Rounds" RoundsChanged="v => Edit(idx, x => x.Rounds = v)" AriaName="@string.Format(Strings.Presets_Rounds, n)" />
-            <MudTooltip Text="@Strings.Common_Remove">
-                <MudIconButton Icon="@Icons.Material.Rounded.Close" Size="Size.Small" aria-label="@string.Format(Strings.Presets_Remove, n)" OnClick="() => Remove(idx)" />
-            </MudTooltip>
-        </div>
-    }
+<div class="preset-editor">
+    <div class="preset-list" role="list" aria-label="@Name">
+        @for (int i = 0; i < Items.Count; i++)
+        {
+            var idx = i;
+            var p = Items[i];
+            var n = i + 1;
+            <div class="preset-row" role="listitem">
+                <DurationInput Seconds="p.WorkMin * 60" SecondsChanged="v => Edit(idx, x => x.WorkMin = (v ?? 15) / 60)" Label="@Strings.Intervals_Work" AriaLabel="@string.Format(Strings.Presets_Work, n)"
+                               MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <DurationInput Seconds="p.RestMin * 60" SecondsChanged="v => Edit(idx, x => x.RestMin = (v ?? 0) / 60)" Label="@Strings.Intervals_Rest" AriaLabel="@string.Format(Strings.Presets_Rest, n)"
+                               MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <RoundsInput Rounds="p.Rounds" RoundsChanged="v => Edit(idx, x => x.Rounds = v)" AriaName="@string.Format(Strings.Presets_Rounds, n)" />
+                <MudTooltip Text="@Strings.Common_Remove">
+                    <MudIconButton Icon="@Icons.Material.Rounded.Close" Size="Size.Small" aria-label="@string.Format(Strings.Presets_Remove, n)" OnClick="() => Remove(idx)" />
+                </MudTooltip>
+            </div>
+        }
+    </div>
+    @* outside the list, which may only hold its rows *@
     <div class="preset-actions">
         <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Rounded.Add" OnClick="Add">@Strings.Presets_Add</MudButton>
         @if (List != null)

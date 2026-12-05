@@ -1,8 +1,9 @@
 @* Generated from Hotkeys.All, the same entries the key handlers bind to, so the list can't drift from what works. *@
 <MudDialog>
     <DialogContent>
-        @* one grid for every group, so the descriptions line up down the whole list *@
-        <dl class="shortcut-list">
+        @* one grid for every group, so the descriptions line up down the whole list. Focusable, so the keyboard can scroll it
+           (nothing else in it takes the focus) *@
+        <dl class="shortcut-list" tabindex="0" aria-label="@Strings.Keys_Title">
             @foreach (var g in Hotkeys.All.GroupBy(h => h.Group))
             {
                 var note = Hotkeys.GroupNote(g.Key);

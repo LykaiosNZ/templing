@@ -31,7 +31,7 @@
                 <MudText Typo="Typo.body2" Class="muted">
                     @string.Format(Strings.Metronome_LastBest, (st.Last?.ToString("0") ?? "—") + piece.Unit.Suffix(), (st.Best?.ToString("0") ?? "—") + piece.Unit.Suffix())
                     @if (piece.Goal is { } g) { <span> · @string.Format(Strings.Metronome_GoalIs, g.ToString("0") + piece.Unit.Suffix())</span> }
-                    · <a href="library/@piece.Id">@Strings.Metronome_ViewProgress</a>
+                    · <a href="library/@piece.Id" class="text-link">@Strings.Metronome_ViewProgress</a>
                 </MudText>
                 <FeelHint Piece="piece" />
             </div>

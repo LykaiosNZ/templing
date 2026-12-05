@@ -13,3 +13,4 @@ tools/demo/*.mp4
 relay/node_modules/
 relay/.wrangler/
 relay/dist/
+tools/a11y/node_modules/

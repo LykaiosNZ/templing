@@ -28,7 +28,7 @@ public static class ThemeColours
         new("data", "#6a449f", "#6a449f"),
         new("good", "#0a8a0a", "#0ca30c"),
         new("warning", "#c98500", "#fab219"),
-        new("error", "#d03b3b", "#e66767"),
+        new("error", "#c53030", "#e66767"),
         new("background", "#f6f5f2", "#0f0f0e"),
         new("card", "#fcfcfb", "#1a1a19"),
         new("text", "#0b0b0b", "#f0efec"),

@@ -13,7 +13,7 @@
                 <InputFile id="score-input" OnChange="Pick" accept="@string.Join(",", ScoreImport.Extensions)" class="file-input" disabled="@_busy" />
             </label>
             <MudText Typo="Typo.caption" Class="muted d-block mt-2">@Strings.Score_Formats</MudText>
-            @if (_busy) { <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" /> }
+            @if (_busy) { <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" aria-label="@Strings.Score_Reading" /> }
             @if (_error != null) { <MudAlert Severity="Severity.Error" Class="mt-3" Dense="true">@_error</MudAlert> }
         }
         else

@@ -3144,4 +3144,12 @@
   <data name="ErrorUi_Text" xml:space="preserve">
     <value>Templing hit an error it couldn't recover from. Everything you've saved is still on this device.</value>
   </data>
+  <data name="Picker_ShowChoices" xml:space="preserve">
+    <value>Show choices</value>
+    <comment>Accessible name of the arrow button at the end of a piece picker (Metronome, Log practice, plan steps, History filter), which opens its list.</comment>
+  </data>
+  <data name="Tab_Loading" xml:space="preserve">
+    <value>Loading the score</value>
+    <comment>Accessible name of the progress bar shown while a piece's score (tab view) is being drawn.</comment>
+  </data>
 </root>

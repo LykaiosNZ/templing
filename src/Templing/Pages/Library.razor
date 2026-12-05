@@ -126,7 +126,7 @@ else
         @<text>
             @{ var piece = row.Piece; var st = row.Stats; var cardGroup = Store.GetGroup(piece.GroupId); }
             @* a piece in a group is outlined in its colour *@
-            <article class="piece-card @(piece.Archived ? "archived" : "") @(cardGroup is null ? "" : "in-group")" role="listitem"
+            <div class="piece-card @(piece.Archived ? "archived" : "") @(cardGroup is null ? "" : "in-group")" role="listitem"
                      style="@(cardGroup is null ? null : $"--group:{GroupColours.Hex(cardGroup.Colour)}")">
                 <a class="piece-card-link" href="library/@piece.Id" aria-label="@string.Format(Strings.Plans_Details, piece.Name)">
                     <div class="piece-card-top">
@@ -179,7 +179,7 @@ else
                     <span class="card-group"><GroupPicker Piece="piece" /></span>
                     @ManageActions(piece)
                 </div>
-            </article>
+            </div>
         </text>;
 
     async Task SetListView(bool list) { Store.Settings.LibraryList = list; await Store.SaveSettingsAsync(); }

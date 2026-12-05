@@ -14,7 +14,7 @@
                  Strict="false" MaxItems="null" OpenOnFocus="false" ItemDisabledFunc="o => o.Kind == SourceKind.Heading" DebounceInterval="100"
                  Label="@Label" Disabled="Disabled" Variant="@(Form ? Variant.Text : Variant.Outlined)" Margin="@(Form ? Margin.None : Margin.Dense)" Dense="!Form"
                  Class="@Class" Style="@Style"
-                 PopoverClass="source-popover" aria-label="@Label">
+                 PopoverClass="source-popover" aria-label="@Label" AdornmentAriaLabel="@Strings.Picker_ShowChoices">
     <ItemTemplate Context="o">@Item(o)</ItemTemplate>
     <ItemDisabledTemplate Context="o">@Item(o)</ItemDisabledTemplate>
 </MudAutocomplete>

@@ -50,3 +50,32 @@ jobs:
           npm ci
           npm test
           npx wrangler deploy --dry-run --outdir dist
+
+  # every page and the main dialogs of the demo build, in dark and light mode, through axe-core (tools/a11y)
+  accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/a11y/package-lock.json
+
+      - name: Start the demo build
+        run: |
+          dotnet build src/Templing/Templing.csproj -c Release -p:Demo=true
+          dotnet run --no-build --project src/Templing/Templing.csproj -c Release --launch-profile http -p:Demo=true > demo.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:5075/ > /dev/null && exit 0; sleep 2; done
+          cat demo.log; exit 1
+
+      - name: Accessibility check
+        working-directory: tools/a11y
+        run: |
+          npm ci
+          node audit.mjs
