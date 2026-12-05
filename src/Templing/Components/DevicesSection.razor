@@ -96,7 +96,7 @@
     void OnChanged() => InvokeAsync(StateHasChanged);
 
     string Status(PairedDevice d, Transfer? t) =>
-        t != null ? string.Format(t.Incoming ? Strings.Devices_Receiving : Strings.Devices_Sending, ((double)(t.Size > 0 ? t.Done / (double)t.Size : 0)).ToString("P0"))
+        t != null ? string.Format(t.Incoming ? Strings.Devices_Receiving : Strings.Devices_Sending, (t.Size > 0 ? Math.Floor(100.0 * t.Done / t.Size) / 100 : 0).ToString("P0"))
         : d.Connected ? Strings.Devices_Connected
         : Devices.Unreachable.Contains(d.Id) ? Strings.Devices_Unreachable
         : d.Paired is { } when ? string.Format(Strings.Devices_NotConnectedPaired, Stats.Ago(when.ToLocalTime(), DateTime.Today))

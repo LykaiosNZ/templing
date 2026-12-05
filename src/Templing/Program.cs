@@ -31,5 +31,4 @@ builder.Services.AddSingleton<Analytics>();
 builder.Services.AddSingleton<ILoggerProvider, ErrorReporter>();
 
 var host = builder.Build();
-host.Services.GetRequiredService<Analytics>();   // subscribes to the store and the plan runner
 await host.RunAsync();

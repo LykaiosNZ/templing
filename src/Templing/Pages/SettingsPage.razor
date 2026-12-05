@@ -351,7 +351,7 @@
         await ShowBusy(Busy.Export);
         try
         {
-            var name = $"templing-backup-{DateTime.Today:yyyy-MM-dd}.json";
+            var name = $"templing-backup-{DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}.json";
             if (Store.Settings.CompressBackups) await Store.DownloadAsync(name + ".gz", Backup.ExportGzip(Store), "application/gzip");
             else await Store.DownloadAsync(name, Backup.ExportUtf8(Store), "application/json");
         }
@@ -359,7 +359,7 @@
     }
 
     async Task ExportCsv() =>
-        await Store.DownloadAsync($"templing-log-{DateTime.Today:yyyy-MM-dd}.csv", LogCsv.ExportLogCsv(Store), "text/csv");
+        await Store.DownloadAsync($"templing-log-{DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}.csv", LogCsv.ExportLogCsv(Store), "text/csv");
 
     MudFileUpload<IBrowserFile>? _upload;
     const long MaxBackupBytes = 200_000_000;

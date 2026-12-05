@@ -40,8 +40,9 @@ Settings now shows a **Language** section, which only appears once there's more 
 - **Dates** are .NET format patterns, not text: `Date_Day` is `ddd d MMM` ("Sat 14 Nov"), `Date_Today` is
   `dddd d MMMM`. Reorder them for the language (`ddd, d. MMM` in German). Day and month names come from the culture.
 - **Lists of words** split on `|`: `Section_SongParts` (the section names offered for a song).
-- **`Csv_Header`**: the log export's column names, separated by commas. Keep seven, and no commas inside a name. Only the
-  header is translated. The values keep one format (`dd/MM/yyyy`, `.` decimals), so spreadsheets read them the same way.
+- **`Csv_Header`**: the log export's column names, separated by commas. Keep seven, and no commas inside a name. The header
+  and the Feel words are translated; dates and numbers keep one format (`dd/MM/yyyy`, `.` decimals), so spreadsheets
+  read them the same way.
 - **`Sound_*`** are the click sounds' names. `ClickSounds` looks them up by the word in the sound's id (`Perc_Tamb_B` →
   `Sound_Tamb`).
 

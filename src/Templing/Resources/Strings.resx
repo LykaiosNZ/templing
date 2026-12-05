@@ -1284,6 +1284,14 @@
   <data name="Trainer_Disable" xml:space="preserve">
     <value>Disable speed trainer</value>
   </data>
+  <data name="Metronome_TrainerStartIn" xml:space="preserve">
+    <value>Start ({0})</value>
+    <comment>The Metronome's speed trainer: the first tempo. {0} = the unit, bpm or %.</comment>
+  </data>
+  <data name="Metronome_TrainerEndIn" xml:space="preserve">
+    <value>End ({0})</value>
+    <comment>The Metronome's speed trainer: the last tempo. {0} = the unit, bpm or %.</comment>
+  </data>
   <data name="Trainer_FromIn" xml:space="preserve">
     <value>From ({0})</value>
     <comment>The trainer's first tempo. {0} = the unit, bpm or %.</comment>
@@ -2072,6 +2080,14 @@
   <data name="Keys_Then" xml:space="preserve">
     <value>then</value>
     <comment>Between the keys of a sequence: G then D.</comment>
+  </data>
+  <data name="Keys_Space" xml:space="preserve">
+    <value>Space</value>
+    <comment>The space bar's cap, in the keyboard shortcuts list.</comment>
+  </data>
+  <data name="Keys_Shift" xml:space="preserve">
+    <value>Shift</value>
+    <comment>The Shift key's cap, in the keyboard shortcuts list.</comment>
   </data>
   <data name="Keys_Esc" xml:space="preserve">
     <value>Esc</value>

@@ -276,7 +276,9 @@ kbd {
 .dash-strip { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
 .dash-week, .dash-streak { background: var(--card); border: 1px solid var(--ring); border-radius: var(--radius); padding: 10px 14px; }
 .dash-week { min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
-.dash-week-value { font-size: .95rem; }
+/* "4h 10m of 5h": the goal and "of" muted, the time practised (bold) not */
+.dash-week-value { font-size: .95rem; color: var(--muted); }
+.dash-week-value strong { color: var(--mud-palette-text-primary); }
 .dash-streak { display: flex; align-items: center; gap: 10px; }
 .dash-streak .mud-icon-root { color: var(--muted); }
 .dash-streak .mud-icon-root.streak-on { color: var(--accent); }

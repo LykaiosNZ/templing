@@ -113,6 +113,8 @@ public static class Hotkeys
         "ArrowLeft" => "←",
         "ArrowRight" => "→",
         "Escape" => Strings.Keys_Esc,
+        "Space" => Strings.Keys_Space,
+        "Shift" => Strings.Keys_Shift,
         _ => k.Length == 1 ? k.ToUpperInvariant() : k,
     };
 }
