@@ -21,10 +21,19 @@ public class LogCsvTests
     [Fact]
     public async Task Export_quotes_fields_and_writes_ranges()
     {
-        // dates and numbers keep one format whatever the language (de writes 02.03.2026 and 5,5)
+        // dates and numbers keep one format whatever the language (de would write 02.03.2026 and 5,5)
         var culture = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
         try { await Export(); } finally { CultureInfo.CurrentCulture = culture; }
+    }
+
+    [Fact]
+    public void File_names_use_an_iso_time()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");   // another calendar and digits
+        try { Assert.Equal("2026-12-05_15-16", LogCsv.FileStamp(new DateTime(2026, 12, 5, 15, 16, 42))); }
+        finally { CultureInfo.CurrentCulture = culture; }
     }
 
     static async Task Export()
@@ -39,8 +48,8 @@ public class LogCsvTests
         });
         var lines = LogCsv.ExportLogCsv(store).Split('\n');
         Assert.Equal("Date,Exercise,Section,BPM/Speed,Time (min),Feel,Notes", lines[0]);
-        Assert.Equal("01/03/2026,Gone,,75%,,,", lines[1]); // oldest first
-        Assert.Equal("02/03/2026,\"Scales, major\",Up,80 - 100,5.5,Just right,\"said \"\"ok\"\"\"", lines[2]);
+        Assert.Equal("2026-03-01,Gone,,75%,,,", lines[1]); // oldest first
+        Assert.Equal("2026-03-02,\"Scales, major\",Up,80 - 100,5.5,Just right,\"said \"\"ok\"\"\"", lines[2]);
     }
 }
 

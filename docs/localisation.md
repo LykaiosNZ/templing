@@ -41,7 +41,7 @@ Settings now shows a **Language** section, which only appears once there's more 
   `dddd d MMMM`. Reorder them for the language (`ddd, d. MMM` in German). Day and month names come from the culture.
 - **Lists of words** split on `|`: `Section_SongParts` (the section names offered for a song).
 - **`Csv_Header`**: the log export's column names, separated by commas. Keep seven, and no commas inside a name. The header
-  and the Feel words are translated; dates and numbers keep one format (`dd/MM/yyyy`, `.` decimals), so spreadsheets
+  and the Feel words are translated; dates and numbers keep one format (ISO dates, `2026-03-02`, and `.` decimals), so spreadsheets
   read them the same way.
 - **`Sound_*`** are the click sounds' names. `ClickSounds` looks them up by the word in the sound's id (`Perc_Tamb_B` →
   `Sound_Tamb`).
