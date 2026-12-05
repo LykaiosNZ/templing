@@ -28,8 +28,9 @@ public static class AppTheme
             Divider = "#e1e0d9",
             ActionDefault = "#52514e",
             Success = "#0a8a0a",
+            Info = "#0361c3", // MudBlazor's #2196f3 is too light for an alert's text
             Warning = "#c98500",
-            Error = "#d03b3b",
+            Error = "#c53030",
         },
         PaletteDark = new PaletteDark
         {

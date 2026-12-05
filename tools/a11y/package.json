@@ -1,0 +1,13 @@
+{
+  "name": "templing-a11y",
+  "private": true,
+  "description": "Accessibility check of Templing's demo build with axe-core, in light and dark mode. See audit.mjs.",
+  "type": "module",
+  "scripts": {
+    "audit": "node audit.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.3",
+    "puppeteer-core": "24.43.1"
+  }
+}

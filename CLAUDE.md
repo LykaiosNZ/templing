@@ -39,6 +39,7 @@ dotnet run --project src/Templing/Templing.csproj --launch-profile http   # http
   - `FakeJs` stands in for the browser on the C# side: `import("./js/db.js")` is an in-memory IndexedDB, so `DataStore`, `Backup` and `MetronomeService` run as they are. Seed it with `FakeJs.StoreAsync(db => db.Seed(...))`.
   - `tests/js/fakeaudio.js` runs `metronome.js` on a hand-moved audio clock with Vitest's fake timers, recording each click's time and kind; `db.test.js` uses `fake-indexeddb`. jsdom has no layout or `isContentEditable`, so leave drawing details to the browser.
   - `BackupTests.Every_list_in_the_store_is_backed_up` fails when a `DataStore` list has no `BackupFile` field of the same name (the checklist below).
+  - **Accessibility** (also in CI, its own job): `tools/a11y/audit.mjs` runs axe-core (WCAG 2.2 AA) over the demo build's pages, list views, rails and main dialogs, in dark and light mode and at phone width. Start the demo on :5075, then `cd tools/a11y && npm install && node audit.mjs` (`--only library,stats` for some pages, `--json` for the details). New screens and dialogs go in its lists. Rules: DESIGN.md, Accessibility.
   - Unit tests don't replace a look in the browser for UI changes. The preview pane (`.claude/launch.json`) is its own browser with its own IndexedDB, not the developer's, so its data is scratch: change settings, add pieces, run and log sessions, delete things as the check needs, and don't bother restoring them afterwards.
 
 ## Layout
@@ -61,6 +62,7 @@ dotnet run --project src/Templing/Templing.csproj --launch-profile http   # http
 | `Services/ClickSounds.cs` + `wwwroot/sounds` | Click sounds: hi/lo WAV pairs (CC0, `Credits.txt`), the catalog and display names, `Default`. Every WAV is peak-normalised to −1 dBFS (`node tools/sounds/normalize.mjs`; run it on any sound you add), and the volume slider only turns them down. Audio cues stay synthesised in `metronome.js` |
 | `wwwroot/js/db.js` | IndexedDB wrapper (JSON stores + binary `files` store) |
 | `tests/Templing.Tests`, `tests/js` | C# (xUnit) and JS (Vitest) unit tests; see Run / build |
+| `tools/a11y` | The accessibility check (axe-core + Puppeteer over the demo build); see Run / build |
 | `wwwroot/js/link.js`, `Services/Devices.cs`, `Components/DevicesSection.razor`, `PairDialog.razor`, `wwwroot/js/qr.js` | The device link: pairing, the WebRTC connection and proof, sending backups; Settings > Devices; QR codes via qrcode-generator (MIT, vendored in `wwwroot/lib/qrcode`) |
 | `relay/` | The relay: a Cloudflare Worker + Durable Object that lets two devices swap a WebRTC handshake (`relay/README.md`). Its own Node project (Wrangler needs Node 22.12+), tested in CI, deployed by `relay.yml` when it changes on `main` |
 | `Components/Charts/*` + `wwwroot/js/charts.js` | Charts via Apache ECharts (Apache-2.0): a trimmed bundle in `wwwroot/lib/echarts`, built by `tools/echarts`; C# formats all text, JS draws |

@@ -127,7 +127,7 @@ Never hand-roll a duration format in a page. If `Stats.Duration` doesn't fit, ch
   - Option order: most relevant first (e.g. pieces by most recently logged), not alphabetical, unless the list is a fixed set.
 - **Hide controls that don't apply; don't disable them.** A greyed-out field ("Rest" with 1 round) makes you work out why. Show it once it applies. Disable only when the control's presence matters (e.g. Move up on the first row), and then make the reason obvious.
 - **A disabled primary button says why** next to it, phrased as what to do ("Select a piece for step 2", "Add a name"), so nothing is blocked silently.
-- **Empty fields look alike:** a label resting inside an empty field is styled like a placeholder (text colour at 42%), so an unselected select and a placeholder read the same. Handled globally in `templing.css`.
+- **Empty fields look alike:** a label resting inside an empty field is styled like a placeholder (both `--muted`), so an unselected select and a placeholder read the same. Handled globally in `templing.css`.
 - **Placeholders, not defaults:** example names ("My routine") are placeholders. Don't pre-fill a value the user has to delete. A useful suggestion (e.g. "128 bpm · 4/4" for a new custom metronome) goes in the placeholder too.
 - **Asking for a name** (save as, rename): `PromptDialog.ShowAsync`. The field is focused with its text selected, Enter saves, and Save says why it's disabled ("Add a name", "You already have “…”" via `taken`).
 - **Page actions beyond the main one go in a ⋮ menu** (e.g. a custom metronome: Save changes, Edit sections…, Rename…, Delete…). The piece page shows Metronome (filled) and Timer (outlined) as icon buttons with tooltips, then ⋮: Log practice…, Edit…, Rename…, Archive / Unarchive, Delete…, the same `PieceMenu` as a Library card's or row's. A page with a single action may show it as an icon button with a tooltip (Save as custom metronome).
@@ -154,7 +154,19 @@ Never hand-roll a duration format in a page. If `Stats.Duration` doesn't fit, ch
 
 - Use the CSS tokens (`--ink`, `--ink-2`, `--muted`, `--accent`, `--accent-soft`, `--ring`, `--card-2`, MudBlazor palette vars). No literal colours in pages, and none in `templing.css` outside the token blocks either: tints and gradients derive from a token with `color-mix(in srgb, var(--accent) 16%, transparent)`, so they follow custom colours.
 - **Custom colours** (Settings > Colours, `ColoursEditor`): the user can change the slots in `ThemeColours.Slots` (accent, charts and rests, goals, warnings, errors, background, cards, text) separately for light and dark mode, with MudBlazor's `MudColorPicker`. Changes apply live. Each slot sets both the MudBlazor palette and the CSS tokens (`ThemeColours.Theme` / `ThemeColours.Css`); derived tokens (accent-soft, heatmap shades, `--card-2`) follow by `color-mix`. A new built-in colour that should be customisable becomes a slot, with its default kept in step with `AppTheme` and the token blocks.
+- **Accent as text** (links, outlined chips, the current page in the nav, small accent icons, focus rings) is `--accent-ink`, not `--accent`: the same colour in light mode, mixed 40% towards white in dark mode, where the accent is a fill colour too dark to read on the page (3:1). MudBlazor's text in `Color.Primary` is pointed at it in `templing.css`. Fills (filled buttons, the play button, bars) keep `--accent`.
 - Accent (blue, `#0361c3`) means primary action, current or active state. Warning (amber) means something needs attention, e.g. a step whose piece was deleted. The data colour (purple, `#6a449f`) is for data (chart bars, ranked bars, the practice heatmap) and for rest phases. These are the built-in colours; the user can change them (see Custom colours).
+
+## Accessibility
+
+- **WCAG 2.2 AA** is the bar. `tools/a11y` (axe-core over every page, the list views, the options rails and the main dialogs of the demo build, in both modes and at phone width) runs in CI and must stay clean: a new screen, dialog or state worth checking gets a line in its `pages` / `states`.
+- **Contrast:** text 4.5:1 against what it's on, in both modes, including hover tints and placeholders; icons, focus rings and field outlines 3:1. Muted text is `--muted` (light `#696762`); an empty field's resting label and placeholders are `--muted` too, never a faded text colour. A coloured word on its own tint (the feel hint) mixes its colour towards `--ink`.
+- **Names:** every control has one (Controls: tooltips and `aria-label`); a progress bar too (`aria-label`, or `aria-hidden` when the same number is written beside it); an input's adornment button gets `AdornmentAriaLabel`.
+- **No control inside a control.** MudBlazor wraps a `MudMenu`'s `ActivatorContent` in its own focusable `role="button"` (which also opens it from the keyboard), so custom activators are spans, named by hidden text (`GroupPicker`).
+- **Lists:** a `role="list"` holds only `role="listitem"` children (a list's buttons go after it); a card in a list is a `div role="listitem"`, not an `article`.
+- **Links in a sentence** are underlined (`text-link`), not told apart by colour alone. Links elsewhere (names in tables, cards) underline on hover.
+- **Targets** are at least 24 px (the duration fields' numbers are padded to it). A box that scrolls on its own and has nothing focusable in it gets `tabindex="0"` and a name (the shortcuts list), so the keyboard can scroll it.
+- axe can't judge keyboard use or what a screen reader says: check a new control by keyboard (Tab, Enter / Space, Escape, arrows) and that its focus ring shows.
 
 ## Corners
 

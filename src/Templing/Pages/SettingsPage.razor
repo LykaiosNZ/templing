@@ -237,7 +237,7 @@
         <div class="setting-row">
             <div class="setting-text">
                 <div class="setting-title">@Strings.Settings_Analytics</div>
-                <div class="setting-desc">@Strings.Settings_AnalyticsDesc.Html(new MarkupString("<a href=\"https://umami.is\" target=\"_blank\" rel=\"noopener\">Umami</a>"))</div>
+                <div class="setting-desc">@Strings.Settings_AnalyticsDesc.Html(new MarkupString("<a href=\"https://umami.is\" class=\"text-link\" target=\"_blank\" rel=\"noopener\">Umami</a>"))</div>
             </div>
             <div class="setting-control">
                 <MudSwitch T="bool" @bind-Value="Store.Settings.Analytics" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Analytics" Class="ma-0" />

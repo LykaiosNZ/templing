@@ -74,7 +74,7 @@ else
             var p = plan;
             // the run's own steps, which may have been changed for this session only
             var shown = running ? Runner.Plan! : plan;
-            <article class="plan-card @(running ? "running" : "")" role="listitem">
+            <div class="plan-card @(running ? "running" : "")" role="listitem">
                 <a class="plan-card-open" href="plans/@plan.Id" aria-label="@string.Format(Strings.Plans_Details, shown.Name)">
                     <span class="plan-card-name">@shown.Name</span>
                     <span class="plan-card-meta">@Meta(shown, running)</span>
@@ -110,7 +110,7 @@ else
                     <FavouriteToggle On="plan.Favourite" Name="@plan.Name" OnToggle="() => ToggleFavourite(p)" />
                     <PlanMenu Plan="plan" />
                 </div>
-            </article>
+            </div>
         }
     </div>
 }

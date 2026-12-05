@@ -27,7 +27,7 @@
                 <div class="setting-desc">@Status(device, transfer)</div>
                 @if (transfer != null)
                 {
-                    <MudProgressLinear Value="@(transfer.Size > 0 ? 100.0 * transfer.Done / transfer.Size : 0)" Color="Color.Primary" Class="device-progress" />
+                    <MudProgressLinear Value="@(transfer.Size > 0 ? 100.0 * transfer.Done / transfer.Size : 0)" Color="Color.Primary" Class="device-progress" aria-label="@Status(device, transfer)" />
                 }
             </div>
             <div class="setting-control">

@@ -5,13 +5,14 @@
 }
 /* tokens live on the root too, so dialogs, menus and tooltips (rendered outside the layout) get them */
 .theme-light, :root:has(.theme-light) {
-    --ink: #0b0b0b; --ink-2: #52514e; --muted: #77756f;
+    --ink: #0b0b0b; --ink-2: #52514e; --muted: #696762; /* 4.5:1 on the page, a card and a hovered row */
     --grid: #e1e0d9; --axis: #c3c2b7; --card: #fcfcfb; --card-2: #f1f0ec; --ring: rgba(11,11,11,.09);
     --series: #6a449f; --accent: #0361c3; --accent-soft: rgba(3,97,195,.12); --good: #0a8a0a; --rest: #6a449f;
     --star: #c08b00; /* a lit favourite star: gold, dark enough for 3:1 on a card */
     --hm-0: #ebeae5; --hm-1: #cbbedd; --hm-2: #977cbc; --hm-3: #6a449f; --hm-4: #40295f;
     --tip-bg: #0b0b0b; --tip-ink: #f0efec; --tip-muted: #c3c2b7;
     --hover-neutral-strength: 14%; --hover-accent-strength: 16%;
+    --accent-ink-strength: 100%;
 }
 .theme-dark, :root:has(.theme-dark) {
     --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8d87;
@@ -21,6 +22,7 @@
     --hm-0: #252523; --hm-1: #251838; --hm-2: #4a306f; --hm-3: #6a449f; --hm-4: #a68fc5;
     --tip-bg: #f0efec; --tip-ink: #0b0b0b; --tip-muted: #52514e;
     --hover-neutral-strength: 14%; --hover-accent-strength: 34%; /* the accent is dark against a dark card, so its tint needs more */
+    --accent-ink-strength: 60%; /* and as text it's lightened, to 4.5:1 on a card (#68a0db from the built-in accent) */
 }
 /* Hover: one look for every control (button, icon button, toggle, chip, menu button, clickable text). Change these, not the
    controls (DESIGN.md, Hover). --hover-neutral and --hover-accent tint a control in its own colour; --hover-filled is a filled
@@ -32,7 +34,16 @@
     --hover-filled: color-mix(in srgb, var(--accent) 80%, var(--ink));
     --hover-lit: color-mix(in srgb, var(--accent) 34%, transparent);
     --outline: var(--mud-palette-lines-inputs);
+    /* text and small icons in the accent: the accent itself in light mode, lighter in dark, where the accent is a fill colour too
+       dark to read on the page (DESIGN.md, Colour) */
+    --accent-ink: color-mix(in srgb, var(--accent) var(--accent-ink-strength), #fff);
 }
+/* MudBlazor colours text in the accent with the palette's primary, the fill colour: give it the readable one (not a selected chip,
+   which is filled) */
+.mud-primary-text, .mud-button-text.mud-button-text-primary, .mud-button-outlined.mud-button-outlined-primary,
+.mud-chip:is(.mud-chip-outlined, .mud-chip-text).mud-chip-color-primary:not(.mud-chip-selected), .mud-tab.mud-tab-active,
+.mud-nav-link.active:not(.mud-nav-link-disabled), .mud-nav-link.active:not(.mud-nav-link-disabled) .mud-nav-link-icon,
+.mud-input:focus-within ~ label.mud-input-label.mud-input-label-inputcontrol { color: var(--accent-ink) !important; }
 /* MudBlazor's controls hover with these palette variables (6% by default, too faint in dark mode). They're set on the controls
    rather than the root, because MudBlazor also uses them for things at rest (the current page in the nav, alerts), which keep
    their look. This reaches icon buttons, text, outlined and filled buttons, toggle groups, menu buttons and chips. */
@@ -49,13 +60,17 @@ body { -webkit-font-smoothing: antialiased; }
 .mud-layout { background: var(--mud-palette-background); min-height: 100vh; min-height: 100dvh; } /* dvh: a phone browser's 100vh is the screen with its address bar hidden, taller than what shows, so a page that fits scrolled by the bar's height */
 .muted { color: var(--muted) !important; }
 /* a label resting inside an empty field (e.g. an unselected "Piece" select) reads as a placeholder, so style it like one */
-.mud-input-control-input-container:not(:focus-within) > .mud-input:not(.mud-shrink) ~ .mud-input-label { color: var(--mud-palette-text-primary); opacity: .42; }
+.mud-input-control-input-container:not(:focus-within) > .mud-input:not(.mud-shrink) ~ .mud-input-label { color: var(--muted); }
+/* and placeholders in the same muted text, which reads at 4.5:1 (MudBlazor fades the text colour to 42%, too faint) */
+.mud-input > :is(input, textarea).mud-input-root::placeholder, .mud-input .seg-part::placeholder { color: var(--muted); opacity: 1; }
 .small { font-size: .82rem; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:where(.mud-layout) a:where(:not(.mud-button-root):not(.mud-nav-link)) { color: var(--accent); text-decoration: none; }
+:where(.mud-layout) a:where(:not(.mud-button-root):not(.mud-nav-link)) { color: var(--accent-ink); text-decoration: none; }
 :where(.mud-layout) a:where(:not(.mud-button-root):not(.mud-nav-link)):hover { text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--accent, #0361c3); outline-offset: 2px; }
+/* a link in a line of text is underlined, not told apart by its colour alone */
+a.text-link { text-decoration: underline; text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent-ink, #0361c3); outline-offset: 2px; }
 main:focus { outline: none; }
 kbd {
     font-family: var(--mono); font-size: .75em; padding: 1px 6px; border-radius: 5px; margin: 0 1px;
@@ -130,14 +145,16 @@ kbd {
 .pr-overlay .group-pick-menu, .pr-overlay .group-pick-menu .mud-menu-activator, .pr-overlay .group-pick-menu .mud-tooltip-root { display: flex; width: 100%; height: 100%; min-width: 0; }
 .group-pick { display: flex; align-items: center; gap: 2px; width: 100%; height: 100%; min-width: 0; margin-left: -6px; padding: 0 6px; border: 0; border-radius: 6px;
     background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.group-pick:hover, .group-pick:focus-visible { background: var(--hover-neutral); }
-.group-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.group-pick:hover, :focus-visible > .group-pick { background: var(--hover-neutral); }
+/* the focus is on MudBlazor's activator around it, which is laid out as the pick itself (pr-overlay, card-group): ring the pick */
+.group-pick-menu .mud-menu-activator:focus-visible { outline: none; }
+:focus-visible > .group-pick { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 /* the dropdown arrow shows on hover; a piece in no group reads "Add group", shown while its row or card is hovered */
 .group-pick-hint { color: var(--muted); opacity: 0; flex: none; transition: opacity .12s ease; }
-.group-pick:hover .group-pick-hint, .group-pick:focus-visible .group-pick-hint { opacity: 1; }
+.group-pick:hover .group-pick-hint, :focus-visible > .group-pick .group-pick-hint { opacity: 1; }
 .group-pick-add { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group-pick.none { opacity: 0; transition: opacity .12s ease; }
-.group-pick-menu.always .group-pick.none, .piece-row:hover .group-pick.none, .piece-card:hover .group-pick.none, .group-pick.none:focus-visible, .mud-menu-activator[aria-expanded="true"] .group-pick.none { opacity: 1; }
+.group-pick-menu.always .group-pick.none, .piece-row:hover .group-pick.none, .piece-card:hover .group-pick.none, :focus-visible > .group-pick.none, .mud-menu-activator[aria-expanded="true"] .group-pick.none { opacity: 1; }
 .pr-cols { display: grid; grid-template-columns: 22px minmax(140px, 2fr) minmax(90px, 1fr) minmax(130px, 1fr) 170px 100px 110px; align-items: center; gap: 12px; min-width: 0; }
 /* practice time is a number column, as in the other tables: mono, right-aligned under its heading */
 .pr-time { text-align: right; }
@@ -199,7 +216,7 @@ kbd {
 .group-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; background: var(--group); color: var(--mud-palette-white); cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 .group-swatch.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--group); }
-.group-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.group-swatch:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
 .piece-card {
     background: var(--card); border: 1px solid var(--ring); border-radius: var(--radius); display: flex; flex-direction: column;
     transition: border-color .12s ease, box-shadow .12s ease, background-color .12s ease;
@@ -219,14 +236,14 @@ kbd {
 .type-icon { display: inline-flex; align-items: center; }
 .type-icon .mud-icon-root { font-size: 18px; }
 .type-Exercise .mud-icon-root { color: var(--series); }
-.type-RiffLick .mud-icon-root { color: var(--accent); }
+.type-RiffLick .mud-icon-root { color: var(--accent-ink); }
 .type-Song .mud-icon-root { color: #1baf7a; }
 /* type select (piece editor): coloured icon + label, colours kept on the list's selected row; Other is muted there */
 .type-opt { display: inline-flex; align-items: center; gap: 8px; }
 .type-opt .mud-icon-root { font-size: 20px; }
 .type-opt.type-Other .mud-icon-root { color: var(--muted); }
 .mud-selected-item .type-opt.type-Exercise .mud-icon-root { color: var(--series); }
-.mud-selected-item .type-opt.type-RiffLick .mud-icon-root { color: var(--accent); }
+.mud-selected-item .type-opt.type-RiffLick .mud-icon-root { color: var(--accent-ink); }
 .mud-selected-item .type-opt.type-Song .mud-icon-root { color: #1baf7a; }
 .mud-selected-item .type-opt.type-Other .mud-icon-root { color: var(--muted); }
 /* an action at the end of a select's list (GroupSelect's New group…), set off by a rule */
@@ -281,7 +298,7 @@ kbd {
 .dash-week-value strong { color: var(--mud-palette-text-primary); }
 .dash-streak { display: flex; align-items: center; gap: 10px; }
 .dash-streak .mud-icon-root { color: var(--muted); }
-.dash-streak .mud-icon-root.streak-on { color: var(--accent); }
+.dash-streak .mud-icon-root.streak-on { color: var(--accent-ink); }
 .dash-heading { font-size: 1rem; font-weight: 700; margin: 0 0 10px; letter-spacing: -.01em; }
 .dash-rows { display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
 /* rows other than Favourites get up to 8 cards (Home.PerRow) and show what fits on one line: n columns of
@@ -307,13 +324,13 @@ kbd {
 .card.fav-card:hover, .card.fav-card:focus-within { background: color-mix(in srgb, var(--ink) 5%, var(--card)); border-color: var(--accent); box-shadow: 0 6px 24px rgba(0,0,0,.12); }
 .fav-open { outline: none; }
 .fav-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
-.fav-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fav-open:focus-visible::after { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 .fav-card .fav-actions > * { position: relative; z-index: 1; }
 /* the buttons under a dashed line across the card, the star at their end, as on a Library card (piece-card-actions) */
 .fav-actions { display: flex; align-items: center; gap: 4px; margin: auto -14px -10px; padding: 4px 10px 6px; border-top: 1px dashed var(--ring); }
 .fav-card.in-group .fav-actions { border-top-color: color-mix(in srgb, var(--group) 40%, var(--ring)); }
 .fav-star { margin-left: auto; }
-.fav-running { color: var(--accent); font-weight: 600; }
+.fav-running { color: var(--accent-ink); font-weight: 600; }
 .fav-toggle.on.mud-icon-button { color: var(--star); }
 
 /* tables: every list of rows shares one look, the Library list view's (DESIGN.md, Tables). The Library list is a grid of
@@ -417,7 +434,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .beat-display[data-phase=rest] .bd-labels { visibility: hidden; }
 .status-line { min-height: 26px; display: flex; gap: 8px; align-items: center; font-size: .92rem; flex-wrap: wrap; justify-content: center; }
 .phase { font-weight: 700; padding: 2px 10px; border-radius: 999px; font-size: .82rem; }
-.phase.work { background: var(--accent-soft); color: var(--accent); }
+.phase.work { background: var(--accent-soft); color: var(--accent-ink); }
 .phase.countin { background: color-mix(in srgb, var(--series) 16%, transparent); color: var(--series); }
 .phase.rest { background: color-mix(in srgb, var(--series) 16%, transparent); color: var(--series); font-family: var(--mono); }
 .training-bar { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 520px; font-family: var(--mono); font-size: .85rem; color: var(--ink-2); }
@@ -443,7 +460,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 /* On/off toggles: lit is a soft accent tint with an accent edge; hovering a lit one deepens the tint and doubles the edge,
    so lit and hovered don't read the same. The rail section's icon (.rail-sec-dot) is the same toggle, so it follows. */
 .opt-toggle.mud-icon-button, .rail-sec-dot { border: 1px solid var(--ring); color: var(--ink-2); }
-.opt-toggle.on.mud-icon-button, .rail-sec.on .rail-sec-dot { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.opt-toggle.on.mud-icon-button, .rail-sec.on .rail-sec-dot { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 @media (hover: hover) and (pointer: fine) {
     .opt-toggle.mud-icon-button:not(:disabled):is(:hover, :focus-visible), .rail-sec-toggle:not(:disabled):is(:hover, :focus-visible) .rail-sec-dot {
         border-color: var(--outline); color: var(--ink);
@@ -457,8 +474,9 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 /* Metronome / Timer: one centred practice column, options in the rail (OptionsRail) */
 /* DurationInput: h:mm:ss as three numbers with fixed colons, like MeterInput */
 .duration-input.mud-input-control { margin-top: 0; }
-.seg-parts { display: flex; align-items: center; padding: 10.5px 12px; line-height: 19px; font-size: 1rem; font-variant-numeric: tabular-nums; }
-.seg-parts.seg-text { padding: 6px 0 7px; }
+/* each number is 24px tall and padded (a target big enough to hit, WCAG 2.5.8), the field's own padding less by as much */
+.seg-parts { display: flex; align-items: center; padding: 8px 9px; line-height: 19px; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.seg-parts.seg-text { padding: 3.5px 0 4.5px; }
 /* MudField pads its slot 14px a side; these fields pad their own parts */
 .mud-input-control.duration-input .mud-input .mud-input-slot, .mud-input-control.meter-input .mud-input .mud-input-slot { padding-left: 0; padding-right: 0; }
 /* outlined: MudField also pads the slot vertically (7px / 2px dense); drop it so these are 40px like a dense select or number field */
@@ -469,8 +487,8 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .rounds-input { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .rounds-input .rounds-number { flex: 1; min-width: 0; margin: 0; }
 .form-grid > * { min-width: 0; }
-.rail-sec-body .seg-parts { padding-left: 8px; padding-right: 8px; justify-content: center; font-size: .95rem; }
-.seg-part { flex: 0 0 auto; padding: 0; border: 0; outline: 0; background: none; color: var(--mud-palette-text-primary); font: inherit; text-align: center; border-radius: 4px; min-width: 0; }
+.rail-sec-body .seg-parts { padding-left: 5px; padding-right: 5px; justify-content: center; font-size: .95rem; }
+.seg-part { flex: 0 0 auto; box-sizing: content-box; padding: 2.5px 3px; border: 0; outline: 0; background: none; color: var(--mud-palette-text-primary); font: inherit; text-align: center; border-radius: 4px; min-width: 0; }
 .seg-part:focus { background: var(--accent-soft); }
 .seg-part:disabled { color: var(--mud-palette-text-disabled); }
 .seg-colon { color: var(--muted); padding: 0 1px; }
@@ -515,21 +533,21 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .source-option .group-dot.none { background: transparent; }
 .source-option .source-icon { color: var(--muted); margin: 0 -3px; }
 .source-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.source-browse { color: var(--accent); font-weight: 600; }
+.source-browse { color: var(--accent-ink); font-weight: 600; }
 /* SourcePickerDialog: the Library list's rows, a button for the row, star and sections at the end */
 .source-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 4px 0 12px; }
 .source-list .piece-list-head, .source-list .piece-row { grid-template-columns: minmax(0, 1fr) auto; }
 .source-cols { display: grid; grid-template-columns: 22px minmax(140px, 2fr) minmax(90px, 1fr) minmax(110px, 1fr) 150px 112px; align-items: center; gap: 12px; min-width: 0; }
 .source-main { width: 100%; padding: 8px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
-.source-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source-main:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .source-list .piece-row.current { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.source-list .piece-row.current .pr-name { color: var(--accent); }
+.source-list .piece-row.current .pr-name { color: var(--accent-ink); }
 .source-no-sections { display: inline-block; width: 30px; }
 .source-sections { grid-column: 1 / -1; display: flex; flex-direction: column; padding: 0 0 8px 34px; }
 .source-section { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 8px; border: 0; border-radius: 6px;
     background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .source-section:hover, .source-section:focus-visible { background: var(--hover-neutral); }
-.source-section:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.source-section:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 @media (max-width: 700px) {
     /* just the name: the tempo would squeeze it */
     .source-cols { grid-template-columns: 22px minmax(0, 1fr); }
@@ -553,7 +571,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .rail-sec-toggle:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .rail-sec-toggle:disabled { cursor: default; color: inherit; }
 .rail-sec-toggle:disabled:hover { background: none; }
-.rail-sec-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rail-sec-toggle:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 .rail-sec-dot { width: 32px; height: 32px; flex: 0 0 auto; border-radius: var(--radius); display: grid; place-items: center; transition: background .15s, border-color .15s, box-shadow .15s, color .15s; }
 .rail-sec.off .rail-sec-title { color: var(--muted); }
 /* options inside a section read smaller than its title */
@@ -669,9 +687,10 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .setting-row-top { align-items: flex-start; }
 .setting-row-top .setting-text { padding-top: 10px; }
 /* Settings > Interval presets */
+.preset-editor { min-width: 0; }
 .preset-list { display: flex; flex-direction: column; gap: 8px; }
 .preset-row { display: grid; grid-template-columns: 120px 120px 130px auto; gap: 8px; align-items: center; }
-.preset-actions { display: flex; gap: 4px; justify-content: flex-end; }
+.preset-actions { display: flex; gap: 4px; justify-content: flex-end; margin-top: 8px; }
 @media (max-width: 600px) { .preset-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .preset-row .rounds-input { grid-column: 1 / 3; } }
 .setting-title { font-weight: 500; }
 .setting-desc { font-size: .85rem; color: var(--muted); margin-top: 2px; }
@@ -709,7 +728,7 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
     position: relative; display: flex; align-items: center; gap: 10px; padding: 18px; border-radius: 4px; cursor: pointer;
     border: 2px dashed var(--mud-palette-lines-inputs); color: var(--ink-2); font-weight: 600;
 }
-.file-drop:hover, .file-drop:focus-within { border-color: var(--accent); color: var(--accent); }
+.file-drop:hover, .file-drop:focus-within { border-color: var(--accent); color: var(--accent-ink); }
 .file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .import-report { margin: 12px 0 0; padding-left: 20px; font-size: .88rem; color: var(--ink-2); }
 code { font-family: var(--mono); font-size: .85em; background: var(--card-2); padding: 1px 5px; border-radius: 4px; }
@@ -777,7 +796,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 
 /* the plan a log was practised in, after its piece (LogTable) */
 .plan-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 0 6px; border-radius: var(--radius); font-size: .74rem; font-weight: 600;
-    line-height: 1.4; white-space: nowrap; vertical-align: middle; color: var(--accent); background: var(--accent-soft); }  /* no taller than the row's text */
+    line-height: 1.4; white-space: nowrap; vertical-align: middle; color: var(--accent-ink); background: var(--accent-soft); }  /* no taller than the row's text */
 .plan-tag .mud-icon-root { font-size: .95rem; }
 .mud-layout a.plan-tag { text-decoration: none; }
 .mud-layout a.plan-tag:hover { background: var(--hover-accent); }
@@ -789,6 +808,8 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
     display: flex; align-items: center; gap: 8px; font-size: .88rem; padding: 6px 12px; border-radius: 3px;
     border: 1px solid color-mix(in srgb, var(--feel) 45%, transparent); background: color-mix(in srgb, var(--feel) 10%, transparent);
 }
+/* the feel's colour as text, darkened (lightened in dark mode) towards the ink to read on its tint */
+.feel-word { color: color-mix(in srgb, var(--feel) 55%, var(--ink)); }
 .feel-hint .feel-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--feel); flex: none; }
 
 /* library card: feel + song parts */
@@ -799,7 +820,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 /* the piece's log sits on the page under the cards (DESIGN.md, Tables) */
 .piece-log { padding-top: 12px; }
 .parts-table tr.weakest > * { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-.weak-tag { margin-left: 8px; font-size: .68rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 1px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
+.weak-tag { margin-left: 8px; font-size: .68rem; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); padding: 1px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
 
 /* score import preview */
 /* one grid for all rows (rows are display: contents) so each column sizes to its widest entry and rows stay aligned */
@@ -862,7 +883,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .plan-bar.done { background: color-mix(in srgb, var(--good) 12%, var(--mud-palette-background)); border-bottom-color: color-mix(in srgb, var(--good) 40%, transparent); }
 .plan-bar-main { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .plan-bar-info { display: flex; flex-direction: column; min-width: 0; }
-.plan-name { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+.plan-name { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-ink); }
 .plan-bar.rest .plan-name { color: var(--series); }
 .plan-step { font-size: .95rem; }
 .plan-next { font-size: .8rem; }
@@ -914,7 +935,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .plan-page-meta { color: var(--ink-2); font-size: .9rem; }
 /* Practised in this plan: a row is one line, so a long piece name is cut short (it's a link to the piece) */
 .plan-pieces tbody th { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan-card-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.plan-card-open:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 .plan-card-open .plan-strip { margin-top: 10px; }
 .plan-card-name { font-size: 1.08rem; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plan-card-meta { font-size: .82rem; color: var(--ink-2); }
@@ -923,7 +944,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .plan-card-toggle { display: inline-flex; align-items: center; gap: 4px; margin: 0 auto 0 4px; padding: 4px 8px 4px 4px; background: none; border: 0; border-radius: 3px;
     color: var(--ink-2); font: inherit; font-size: .85rem; cursor: pointer; }
 .plan-card-toggle:hover { background: var(--hover-neutral); }
-.plan-card-toggle:focus-visible { outline: 2px solid var(--accent); }
+.plan-card-toggle:focus-visible { outline: 2px solid var(--accent-ink); }
 /* points down to open the steps, up to close them */
 .plan-card-chevron { transition: transform .15s; color: var(--muted); }
 .plan-card-toggle.open .plan-card-chevron { transform: rotate(180deg); }
@@ -935,10 +956,10 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .plan-trow { padding: 2px 8px; border-radius: 3px; }
 .plan-trow.running { background: var(--accent-soft); }
 .plt-open { padding: 8px 0; background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.plt-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.plt-open:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; border-radius: 6px; }
 .plt-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plt-num { text-align: right; }
-.plt-on { color: var(--accent); font-weight: 600; }
+.plt-on { color: var(--accent-ink); font-weight: 600; }
 .plt-actions { display: flex; align-items: center; justify-content: flex-end; }
 @media (max-width: 700px) {
     .plan-grid { grid-template-columns: minmax(0, 1fr); }
@@ -954,7 +975,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .plan-list li.missing, .plan-list li.missing .pl-icon { color: var(--mud-palette-warning); }
 .plan-list li.on .pl-icon { color: inherit; }
 .plan-list li.rest { color: var(--muted); }
-.plan-list li.on { color: var(--accent); font-weight: 700; }
+.plan-list li.on { color: var(--accent-ink); font-weight: 700; }
 .plan-list .pl-meta { color: var(--ink-2); font-size: .8rem; }
 .plan-list li.on .pl-meta { color: inherit; }
 .plan-list .pl-start { margin: -6px 0 -6px auto; align-self: center; flex: none; }
@@ -964,7 +985,7 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .edit-row.rest { border-style: dashed; }
 .edit-row.open { border-color: var(--mud-palette-lines-inputs); }
 .edit-row.now { border-left: 3px solid var(--accent); }
-.er-now { flex: none; align-self: center; font-size: .72rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.er-now { flex: none; align-self: center; font-size: .72rem; font-weight: 600; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .04em; }
 .edit-row.missing .pl-name, .edit-row.missing .pl-icon { color: var(--mud-palette-warning); }
 .er-head { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 0; }
 .er-drag { display: flex; align-items: center; padding: 8px 0 8px 6px; cursor: grab; color: var(--muted); }

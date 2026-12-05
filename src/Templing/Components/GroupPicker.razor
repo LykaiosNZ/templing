@@ -5,19 +5,23 @@
 @inject IDialogService Dialogs
 
 <MudMenu Dense="true" AriaLabel="@string.Format(Strings.Group_ForPiece, Piece.Name)" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="@($"group-pick-menu {Class}")">
-    @* a custom activator opens the menu itself (MudBlazor 9: context.ToggleAsync) *@
+    @* a custom activator opens the menu itself on a click (MudBlazor 9: context.ToggleAsync). MudBlazor wraps it in a focusable
+       role="button" that opens the menu from the keyboard, so it's a span, not a button inside a button, and its name for screen
+       readers is the hidden text (the wrapper takes its name from what's in it). *@
     <ActivatorContent>
         @if (Store.GetGroup(Piece.GroupId) is { } current)
         {
-            <button type="button" @onclick="e => context.ToggleAsync(e)" class="group-pick" aria-label="@string.Format(Strings.Group_ForPieceIs, Piece.Name, current.Name)">
-                <GroupTag Group="current" /><MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="group-pick-hint" />
-            </button>
+            <span @onclick="e => context.ToggleAsync(e)" class="group-pick">
+                <span class="sr-only">@string.Format(Strings.Group_ForPieceIs, Piece.Name, current.Name)</span>
+                <GroupTag Group="current" aria-hidden="true" /><MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="group-pick-hint" />
+            </span>
         }
         else
         {
-            <button type="button" @onclick="e => context.ToggleAsync(e)" class="group-pick none" aria-label="@string.Format(Strings.Group_AddPiece, Piece.Name)">
-                <span class="group-pick-add">@Strings.Group_Add</span><MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="group-pick-hint" />
-            </button>
+            <span @onclick="e => context.ToggleAsync(e)" class="group-pick none">
+                <span class="sr-only">@string.Format(Strings.Group_AddPiece, Piece.Name)</span>
+                <span class="group-pick-add" aria-hidden="true">@Strings.Group_Add</span><MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="group-pick-hint" />
+            </span>
         }
     </ActivatorContent>
     <ChildContent>
