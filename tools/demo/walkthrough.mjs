@@ -191,22 +191,23 @@ const scenes = {
         await pick('Warm-ups');
         await escape(2200);
         await click('.toolbar-end .mud-input-clear-button', { pause: 1500 });
-        // a card's "Add group" (shown on hover) moves it into a group
-        await click('button[aria-label="Add Three-string sweep lick to a group"]', { pause: 800 });
+        // a card's "Add group" (shown on hover) moves it into a group. The group menu is MudBlazor's activator (a role="button"),
+        // named by hidden text, so it's found by its accessible name
+        await click('::-p-aria([name="Add Three-string sweep lick to a group"][role="button"])', { pause: 800 });
         await pick('Warm-ups', 1800);
         // or into a new one
-        await click('button[aria-label="Add Legato: three notes per string to a group"]', { pause: 800 });
+        await click('::-p-aria([name="Add Legato: three notes per string to a group"][role="button"])', { pause: 800 });
         await pick('New group…', 1000);
         await type('Technique');
         await click('.mud-dialog button[aria-label="Teal"]', { pause: 700 });
         await click('.mud-dialog button::-p-text(Add)', { pause: 2200 });
         // the list view: a Group column, and its cell is the same menu
         await click('.view-toggle button:last-of-type', { pause: 1800 });
-        await click('button[aria-label="Add Schism (verse riff) to a group"]', { pause: 800 });
+        await click('::-p-aria([name="Add Schism (verse riff) to a group"][role="button"])', { pause: 800 });
         await pick('Technique', 1800);
         // the piece page's header has it too
         await click('a[href="library/demo-spain"]', { pause: 1500 });
-        await click('button[aria-label="Group for Spain: Repertoire"]', { pause: 1500 });
+        await click('::-p-aria([name="Group for Spain: Repertoire"][role="button"])', { pause: 1500 });
         await escape(800);
         await nav('library');
         await click('.view-toggle button:first-of-type', { pause: 2500 });
