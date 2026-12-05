@@ -4,19 +4,19 @@
 @inject DataStore Store
 @inject IDialogService Dialogs
 
-<MudMenu Dense="true" AriaLabel="@($"Group for {Piece.Name}")" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="@($"group-pick-menu {Class}")">
+<MudMenu Dense="true" AriaLabel="@string.Format(Strings.Group_ForPiece, Piece.Name)" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="@($"group-pick-menu {Class}")">
     @* a custom activator opens the menu itself (MudBlazor 9: context.ToggleAsync) *@
     <ActivatorContent>
         @if (Store.GetGroup(Piece.GroupId) is { } current)
         {
-            <button type="button" @onclick="e => context.ToggleAsync(e)" class="group-pick" aria-label="@($"Group for {Piece.Name}: {current.Name}")">
+            <button type="button" @onclick="e => context.ToggleAsync(e)" class="group-pick" aria-label="@string.Format(Strings.Group_ForPieceIs, Piece.Name, current.Name)">
                 <GroupTag Group="current" /><MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="group-pick-hint" />
             </button>
         }
         else
         {
-            <button type="button" @onclick="e => context.ToggleAsync(e)" class="group-pick none" aria-label="@($"Add {Piece.Name} to a group")">
-                <span class="group-pick-add">Add group</span><MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="group-pick-hint" />
+            <button type="button" @onclick="e => context.ToggleAsync(e)" class="group-pick none" aria-label="@string.Format(Strings.Group_AddPiece, Piece.Name)">
+                <span class="group-pick-add">@Strings.Group_Add</span><MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="group-pick-hint" />
             </button>
         }
     </ActivatorContent>
@@ -28,10 +28,10 @@
                 <GroupTag Group="group" />
             </MudMenuItem>
         }
-        <MudMenuItem OnClick="() => SetGroup(null)" Icon="@(Store.GetGroup(Piece.GroupId) is null ? Icons.Material.Rounded.Check : null)">No group</MudMenuItem>
+        <MudMenuItem OnClick="() => SetGroup(null)" Icon="@(Store.GetGroup(Piece.GroupId) is null ? Icons.Material.Rounded.Check : null)">@Strings.Group_None</MudMenuItem>
         <MudDivider />
         @* MudMenu only closes once a menu item's handler finishes: start the dialog after it closes *@
-        <MudMenuItem Icon="@Icons.Material.Rounded.CreateNewFolder" OnClick="() => { _ = InvokeAsync(NewGroup); }">New group…</MudMenuItem>
+        <MudMenuItem Icon="@Icons.Material.Rounded.CreateNewFolder" OnClick="() => { _ = InvokeAsync(NewGroup); }">@Strings.Group_NewMenu</MudMenuItem>
     </ChildContent>
 </MudMenu>
 

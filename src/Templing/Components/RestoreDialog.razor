@@ -2,7 +2,7 @@
 
 <MudDialog Class="phone-full">
     <TitleContent>
-        <MudText Typo="Typo.h6">Restore backup</MudText>
+        <MudText Typo="Typo.h6">@Strings.Restore_Title</MudText>
     </TitleContent>
     <DialogContent>
         <MudText Typo="Typo.body2" Class="mb-1"><strong>@FileName</strong></MudText>
@@ -14,32 +14,32 @@
             }
         </div>
 
-        <MudRadioGroup T="bool" @bind-Value="_includeSettings" aria-label="What to restore">
+        <MudRadioGroup T="bool" @bind-Value="_includeSettings" aria-label="@Strings.Restore_What">
             @* the whole card picks the option, not just the radio and its title *@
             <div class="restore-option @(!_includeSettings ? "on" : "")" @onclick="() => _includeSettings = false">
                 <MudRadio T="bool" Value="false" Color="Color.Primary">
-                    <strong>Data only</strong>
+                    <strong>@Strings.Restore_DataOnly</strong>
                 </MudRadio>
-                <MudText Typo="Typo.caption" Class="muted d-block restore-desc">Pieces, groups, practice log, plans and custom metronomes. Your settings stay as they are.</MudText>
+                <MudText Typo="Typo.caption" Class="muted d-block restore-desc">@Strings.Restore_DataOnlyDesc</MudText>
             </div>
             @if (File.Settings != null)
             {
                 <div class="restore-option @(_includeSettings ? "on" : "")" @onclick="() => _includeSettings = true">
                     <MudRadio T="bool" Value="true" Color="Color.Primary">
-                        <strong>Everything, including settings</strong>
+                        <strong>@Strings.Restore_Everything</strong>
                     </MudRadio>
-                    <MudText Typo="Typo.caption" Class="muted d-block restore-desc">Also replaces your settings.</MudText>
+                    <MudText Typo="Typo.caption" Class="muted d-block restore-desc">@Strings.Restore_EverythingDesc</MudText>
                 </div>
             }
         </MudRadioGroup>
 
         <MudText Typo="Typo.caption" Class="muted d-block mt-3">
-            Adds to what's here. Anything in both is replaced by the backup's version. Score files aren't included.
+            @Strings.Restore_Merge
         </MudText>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => Dialog.Close(DialogResult.Ok(_includeSettings))">Restore</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="() => Dialog.Close(DialogResult.Ok(_includeSettings))">@Strings.Restore_Restore</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -53,7 +53,7 @@
     public static async Task<bool?> ShowAsync(IDialogService dialogs, Backup.BackupFile file, string fileName)
     {
         var p = new DialogParameters<RestoreDialog> { { x => x.File, file }, { x => x.FileName, fileName } };
-        var r = await dialogs.ShowAsync<RestoreDialog>("Restore backup", p, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+        var r = await dialogs.ShowAsync<RestoreDialog>(Strings.Restore_Title, p, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
         var res = await r.Result;
         return res is { Canceled: false, Data: bool b } ? b : null;
     }

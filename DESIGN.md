@@ -12,6 +12,7 @@ The house rules for how screens look and read. Follow them when building or chan
 - **"Piece", never "item".** A thing in the library is a *piece* in every bit of UI text ("Add piece", "All pieces", "Select a piece for step 2"). The code, routes and stored data say piece too (`Piece`, `PieceId`).
 - **"Section", never "part".** A song is just another type of piece; don't word anything differently for songs.
 - Sentence case everywhere ("Log practice", not "Log Practice").
+- **Every word on screen comes from `Strings.resx`** ([docs/localisation.md](docs/localisation.md)), tooltips and `aria-label`s included. Write whole sentences with placeholders (`Last run {0}`), never one stuck together from pieces, and give each string a comment saying where it shows and what `{0}` is. Counts use `.Plural(n)` (`one={0} step|other={0} steps`).
 
 ## Numbers, times and dates
 
@@ -25,7 +26,7 @@ The house rules for how screens look and read. Follow them when building or chan
 | Relative dates | `today`, `yesterday`, `3 days ago`, `2w ago`, then a date | `Stats.Ago` |
 | Tempo | `120 bpm`, `90%`, ranges `65–145` | |
 
-Never hand-roll a duration format in a page. If `Stats.Duration` doesn't fit, change it there.
+Never hand-roll a duration format in a page. If `Stats.Duration` doesn't fit, change it there. The words and patterns behind these formats (`Time_*`, `Date_*`, `Ago_*`, `Unit_*`) are in `Strings.resx`, so a translation changes them in one place.
 
 ## Charts
 

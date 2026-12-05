@@ -84,8 +84,12 @@ public class ClickSoundTests
     [InlineData("Perc_Tamb_B", "Tambourine B", "Percussion")]
     [InlineData("Perc_Can", "Can", "Percussion")]
     [InlineData("Synth_Block_C", "Block C", "Synth")]
-    public void Names_and_groups(string id, string name, string group) =>
-        Assert.Equal(new ClickSound(id, name, group), ClickSounds.Find(id));
+    public void Names_and_groups(string id, string name, string group)
+    {
+        var sound = ClickSounds.Find(id);
+        Assert.NotNull(sound);
+        Assert.Equal((name, group), (sound.Name, sound.Group));
+    }
 }
 
 public class AppInfoTests

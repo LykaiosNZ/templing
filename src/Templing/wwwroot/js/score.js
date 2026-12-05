@@ -18,7 +18,7 @@ function loadAlphaTab() {
         const s = document.createElement('script');
         s.src = resolveAsset(LIB + 'alphaTab.min.js');
         s.onload = () => resolve(window.alphaTab);
-        s.onerror = () => { loading = null; reject(new Error('Could not load the score library.')); };
+        s.onerror = () => { loading = null; reject(new Error('score:load')); };   // ScoreImport.Problem says it in words
         document.head.appendChild(s);
     });
     return loading;
@@ -58,7 +58,7 @@ export async function parse(bytes, name) {
     const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     let score;
     try { score = at.importer.ScoreLoader.loadScoreFromBytes(data, settings(at)); }
-    catch (e) { throw new Error('This file could not be read as a Guitar Pro or MusicXML score.'); }
+    catch (e) { throw new Error('score:read'); }
     pending = { bytes: data, name };
 
     // tempo at the start of each master bar (automations mid-bar take effect from the next bar)
@@ -76,7 +76,7 @@ export async function parse(bytes, name) {
     });
     return JSON.stringify({
         title: score.title || '', artist: score.artist || '',
-        tracks: score.tracks.map(t => ({ index: t.index, name: t.name || `Track ${t.index + 1}` })),
+        tracks: score.tracks.map(t => ({ index: t.index, name: t.name || '' })),   // the app names unnamed ones
         bars, order: playOrder(score.masterBars),
     });
 }
@@ -207,7 +207,7 @@ export function dispose(hostId) {
 export function tracks(hostId) {
     const v = views.get(hostId);
     if (!v) return '[]';
-    return JSON.stringify(v.score.tracks.map(t => ({ index: t.index, name: t.name || `Track ${t.index + 1}` })));
+    return JSON.stringify(v.score.tracks.map(t => ({ index: t.index, name: t.name || '' })));   // the app names unnamed ones
 }
 
 /** Scroll the tab so a master bar is near the top (used when a part is selected). Waits for layout if needed. */

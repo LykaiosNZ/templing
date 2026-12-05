@@ -6,7 +6,7 @@
             @foreach (var g in Hotkeys.All.GroupBy(h => h.Group))
             {
                 var note = Hotkeys.GroupNote(g.Key);
-                <dt class="shortcut-group stat-label">@g.Key@if (note != null) {<span class="shortcut-note"> · @note</span>}</dt>
+                <dt class="shortcut-group stat-label">@Hotkeys.GroupName(g.Key)@if (note != null) {<span class="shortcut-note"> · @note</span>}</dt>
                 @foreach (var h in g)
                 {
                     <dt>
@@ -14,7 +14,7 @@
                         {
                             if (i > 0)
                             {
-                                <span class="muted sep">or</span>
+                                <span class="muted sep">@Strings.Keys_Or</span>
                             }
                             foreach (var (text, key) in Hotkeys.Display(h.Combos[i]))
                             {

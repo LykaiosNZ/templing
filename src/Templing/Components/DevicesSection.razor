@@ -7,14 +7,14 @@
 @implements IAsyncDisposable
 
 <section aria-labelledby="set-devices">
-    <h2 class="settings-heading" id="set-devices">Devices</h2>
+    <h2 class="settings-heading" id="set-devices">@Strings.Devices_Title</h2>
     <div class="setting-row">
         <div class="setting-text">
-            <div class="setting-title">This device</div>
+            <div class="setting-title">@Strings.Devices_ThisDevice</div>
             <div class="setting-desc">@Devices.SelfName</div>
         </div>
         <div class="setting-control">
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Edit" OnClick="RenameSelf" Disabled="!_started">Rename…</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Edit" OnClick="RenameSelf" Disabled="!_started">@Strings.Common_RenameMenu</MudButton>
         </div>
     </div>
     @foreach (var d in Devices.List)
@@ -34,23 +34,23 @@
                 @* only while connected and nothing is on its way: the description says why they're not there *@
                 @if (device.Connected && Devices.Transfer == null)
                 {
-                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Upload" OnClick="() => SendTo(device)">Send data</MudButton>
-                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Download" OnClick="() => AskFor(device)">Get data</MudButton>
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Upload" OnClick="() => SendTo(device)">@Strings.Devices_Send</MudButton>
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Download" OnClick="() => AskFor(device)">@Strings.Devices_Get</MudButton>
                 }
-                <MudMenu Icon="@Icons.Material.Rounded.MoreVert" AriaLabel="@($"More for {device.Name}")" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
-                    <MudMenuItem Icon="@Icons.Material.Rounded.LinkOff" IconColor="Color.Error" OnClick="() => AfterMenu(() => Forget(device))">Forget…</MudMenuItem>
+                <MudMenu Icon="@Icons.Material.Rounded.MoreVert" AriaLabel="@string.Format(Strings.Common_MoreFor, device.Name)" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <MudMenuItem Icon="@Icons.Material.Rounded.LinkOff" IconColor="Color.Error" OnClick="() => AfterMenu(() => Forget(device))">@Strings.Devices_ForgetMenu</MudMenuItem>
                 </MudMenu>
             </div>
         </div>
     }
     <div class="setting-row">
         <div class="setting-text">
-            <div class="setting-title">Pair a device</div>
-            <div class="setting-desc">Paired devices connect directly while Settings is open on both, to send each other their data. Score files aren't included.</div>
+            <div class="setting-title">@Strings.Pair_Title</div>
+            <div class="setting-desc">@Strings.Devices_PairDesc</div>
         </div>
         <div class="setting-control">
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Keyboard" OnClick="EnterCode" Disabled="!_started">Enter a code…</MudButton>
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.QrCode2" OnClick="() => Pair()" Disabled="!_started">Pair…</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Keyboard" OnClick="EnterCode" Disabled="!_started">@Strings.Devices_EnterCodeMenu</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.QrCode2" OnClick="() => Pair()" Disabled="!_started">@Strings.Devices_PairMenu</MudButton>
         </div>
     </div>
 </section>
@@ -79,7 +79,7 @@
         catch (JSException)
         {
             Devices.PendingJoin = null;   // a pairing link can't be joined here either
-            Snackbar.Add("Devices aren't available in this browser.", Severity.Warning);
+            Snackbar.Add(Strings.Devices_Unavailable, Severity.Warning);
         }
     }
 
@@ -96,17 +96,17 @@
     void OnChanged() => InvokeAsync(StateHasChanged);
 
     string Status(PairedDevice d, Transfer? t) =>
-        t != null ? $"{(t.Incoming ? "Receiving" : "Sending")}… {(t.Size > 0 ? 100 * t.Done / t.Size : 0)}%"
-        : d.Connected ? "Connected"
-        : Devices.Unreachable.Contains(d.Id) ? "Couldn't connect directly. A VPN or work network may be blocking it."
-        : d.Paired is { } when ? $"Not connected · paired {Stats.Ago(when.ToLocalTime(), DateTime.Today)}"
-        : "Not connected";
+        t != null ? string.Format(t.Incoming ? Strings.Devices_Receiving : Strings.Devices_Sending, ((double)(t.Size > 0 ? t.Done / (double)t.Size : 0)).ToString("P0"))
+        : d.Connected ? Strings.Devices_Connected
+        : Devices.Unreachable.Contains(d.Id) ? Strings.Devices_Unreachable
+        : d.Paired is { } when ? string.Format(Strings.Devices_NotConnectedPaired, Stats.Ago(when.ToLocalTime(), DateTime.Today))
+        : Strings.Devices_NotConnected;
 
     void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
 
     async Task RenameSelf()
     {
-        var name = await PromptDialog.ShowAsync(Dialogs, "Rename this device", "Name", Devices.SelfName, placeholder: "My phone");
+        var name = await PromptDialog.ShowAsync(Dialogs, Strings.Devices_RenameTitle, Strings.Common_Name, Devices.SelfName, placeholder: Strings.Devices_NamePlaceholder);
         if (string.IsNullOrWhiteSpace(name)) return;
         await Devices.RenameSelfAsync(name);
     }
@@ -117,43 +117,42 @@
     static string? CodeProblem(string text)
     {
         var n = text.Count(char.IsLetterOrDigit);
-        return n < 10 ? $"Type all 10 characters ({n} so far)" : n > 10 ? "That's more than 10 characters" : null;
+        return n < 10 ? string.Format(Strings.Devices_CodeShort, n) : n > 10 ? Strings.Devices_CodeLong : null;
     }
 
     // for a device without a camera: the pairing code Pair… shows on the other device, typed in
     async Task EnterCode()
     {
-        var code = await PromptDialog.ShowAsync(Dialogs, "Enter a pairing code", "Pairing code", ok: "Pair", placeholder: "K7Q2M-9XDAH",
-            empty: "Type the code from the other device", check: CodeProblem);
+        var code = await PromptDialog.ShowAsync(Dialogs, Strings.Devices_EnterCodeTitle, Strings.Devices_PairingCode, ok: Strings.Pair_Pair, placeholder: "K7Q2M-9XDAH",
+            empty: Strings.Devices_TypeCode, check: CodeProblem);
         if (string.IsNullOrWhiteSpace(code)) return;
         await PairDialog.ShowAsync(Dialogs, code.Trim());
     }
 
-    void OnPaired(PairedDevice d) => InvokeAsync(() => Snackbar.Add($"Paired with “{d.Name}”", Severity.Success));
+    void OnPaired(PairedDevice d) => InvokeAsync(() => Snackbar.Add(string.Format(Strings.Devices_Paired, d.Name), Severity.Success));
 
     async Task<string> SendTo(PairedDevice d)
     {
         var result = await Devices.SendAsync(d.Id, Backup.ExportGzip(Store));
         switch (result)
         {
-            case "received": Snackbar.Add($"Sent to “{d.Name}”", Severity.Success); break;
-            case "declined": Snackbar.Add($"“{d.Name}” didn't accept your data.", Severity.Warning); break;
-            case "busy": Snackbar.Add("A transfer is already under way.", Severity.Info); break;
-            default: Snackbar.Add($"The connection to “{d.Name}” closed before it was sent.", Severity.Warning); break;
+            case "received": Snackbar.Add(string.Format(Strings.Devices_Sent, d.Name), Severity.Success); break;
+            case "declined": Snackbar.Add(string.Format(Strings.Devices_NotAccepted, d.Name), Severity.Warning); break;
+            case "busy": Snackbar.Add(Strings.Devices_Busy, Severity.Info); break;
+            default: Snackbar.Add(string.Format(Strings.Devices_ClosedBeforeSent, d.Name), Severity.Warning); break;
         }
         return result;
     }
 
     async Task AskFor(PairedDevice d)
     {
-        if (await Devices.RequestAsync(d.Id)) Snackbar.Add($"Asked “{d.Name}” for its data", Severity.Info);
+        if (await Devices.RequestAsync(d.Id)) Snackbar.Add(string.Format(Strings.Devices_Asked, d.Name), Severity.Info);
     }
 
     void OnRequested(PairedDevice d) => InvokeAsync(async () =>
     {
-        var ok = await ConfirmDialog.ShowAsync(Dialogs, $"Send your data to “{d.Name}”?",
-            $"“{d.Name}” is asking for a copy of your pieces, practice log, plans, custom metronomes and settings. It chooses what to restore.",
-            "Send", cancel: "Not now");
+        var ok = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Devices_SendTitle, d.Name),
+            string.Format(Strings.Devices_SendMessage, d.Name), Strings.Devices_SendButton, cancel: Strings.Common_NotNow);
         // busy with another transfer: say no, so the asking device isn't left waiting for one
         if (ok != true || await SendTo(d) == "busy") await Devices.DeclineAsync(d.Id);
     });
@@ -161,18 +160,17 @@
     // a backup only comes in once you say so (or after you asked for it, with Get)
     void OnOffered(PairedDevice d, long size) => InvokeAsync(async () =>
     {
-        var ok = await ConfirmDialog.ShowAsync(Dialogs, $"Receive data from “{d.Name}”?",
-            $"“{d.Name}” wants to send you its data ({Size(size)}). You choose what to restore once it's here.",
-            "Receive", cancel: "Not now");
+        var ok = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Devices_ReceiveTitle, d.Name),
+            string.Format(Strings.Devices_ReceiveMessage, d.Name, Size(size)), Strings.Devices_ReceiveButton, cancel: Strings.Common_NotNow);
         if (ok == true) await Devices.AcceptAsync(d.Id);
         else await Devices.DeclineAsync(d.Id);
     });
 
-    static string Size(long bytes) => bytes >= 1_000_000 ? $"{bytes / 1_000_000.0:0.#} MB" : $"{Math.Max(1, bytes / 1000)} KB";
+    static string Size(long bytes) => bytes >= 1_000_000 ? string.Format(Strings.Size_MB, $"{bytes / 1_000_000.0:0.#}") : string.Format(Strings.Size_KB, Math.Max(1, bytes / 1000));
 
-    void OnDeclined(PairedDevice d) => InvokeAsync(() => Snackbar.Add($"“{d.Name}” declined to send its data.", Severity.Info));
+    void OnDeclined(PairedDevice d) => InvokeAsync(() => Snackbar.Add(string.Format(Strings.Devices_Declined, d.Name), Severity.Info));
 
-    void OnForgotten(string name) => InvokeAsync(() => Snackbar.Add($"“{name}” unpaired from this device.", Severity.Info));
+    void OnForgotten(string name) => InvokeAsync(() => Snackbar.Add(string.Format(Strings.Devices_Unpaired, name), Severity.Info));
 
     Task OnBackup(PairedDevice from, byte[] bytes) => InvokeAsync(async () =>
     {
@@ -183,17 +181,16 @@
             Snackbar.Add(ex.Message, Severity.Error);   // too new, too old or damaged
             return;
         }
-        await Restore(file, $"From “{from.Name}”");
+        await Restore(file, string.Format(Strings.Devices_From, from.Name));
     });
 
     async Task Forget(PairedDevice d)
     {
-        var ok = await ConfirmDialog.ShowAsync(Dialogs, $"Forget “{d.Name}”?",
-            $"This device and “{d.Name}” won't connect any more. Your data stays as it is on both. Pair them again to reconnect.",
-            "Forget", destructive: true);
+        var ok = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Devices_ForgetTitle, d.Name),
+            string.Format(Strings.Devices_ForgetMessage, d.Name), Strings.Devices_Forget, destructive: true);
         if (ok != true) return;
         await Devices.ForgetAsync(d.Id);
-        Snackbar.Add($"Forgot “{d.Name}”", Severity.Info);
+        Snackbar.Add(string.Format(Strings.Devices_Forgot, d.Name), Severity.Info);
     }
 
     public async ValueTask DisposeAsync()

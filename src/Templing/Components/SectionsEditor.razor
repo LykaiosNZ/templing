@@ -4,15 +4,15 @@
 
 <div class="sections-editor">
     <div class="d-flex justify-space-between align-center flex-wrap gap-2">
-        <MudText Typo="Typo.subtitle2">Sections (@Sections.Count)@(TotalBars is { } tb ? $" · {tb} bars" : "")</MudText>
+        <MudText Typo="Typo.subtitle2">@string.Format(Strings.Score_Sections, Sections.Count)@(TotalBars is { } tb ? " · " + Strings.Common_Bars.Plural(tb) : "")</MudText>
         <div class="d-flex gap-2 align-center flex-wrap">
             @HeaderContent
-            <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Add" OnClick="Add">Add section</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Add" OnClick="Add">@Strings.Sections_Add</MudButton>
         </div>
     </div>
     @if (QuickAdd)
     {
-        <div class="d-flex flex-wrap gap-1 align-center" role="group" aria-label="Add a named section">
+        <div class="d-flex flex-wrap gap-1 align-center" role="group" aria-label="@Strings.Sections_AddNamed">
             @foreach (var part in PieceTypeExt.SongParts)
             {
                 var name = part;
@@ -24,7 +24,7 @@
     {
         @* one tempo for the whole piece (an exercise played through at one speed, e.g. one bar of each division) *@
         <div class="d-flex flex-wrap gap-3 align-center sec-shared">
-            <MudSwitch T="bool" Value="same" ValueChanged="SetSameTempo" Color="Color.Primary" Label="Same tempo for all sections" />
+            <MudSwitch T="bool" Value="same" ValueChanged="SetSameTempo" Color="Color.Primary" Label="@Strings.Sections_SameTempo" />
             @if (same && Sections.Count > 0)
             {
                 <MudNumericField T="double" Value="Sections[0].Bpm" ValueChanged="SetSharedBpm" Label="@BpmLabel" Min="TempoLimits.MinBpm" Max="TempoLimits.MaxBpm"
@@ -32,7 +32,7 @@
             }
         </div>
     }
-    <div class="edit-rows" role="list" aria-label="Sections">
+    <div class="edit-rows" role="list" aria-label="@Strings.Sections_Title">
         @for (int i = 0; i < Sections.Count; i++)
         {
             var idx = i;
@@ -49,24 +49,24 @@
                         <SectionSummary Section="s" Index="idx" />
                     </button>
                     <span class="er-actions">
-                        <MudTooltip Text="Move up">
-                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowUpward" Disabled="idx == 0" aria-label="@($"Move {s.Name} up")" OnClick="() => Move(idx, -1)" />
+                        <MudTooltip Text="@Strings.Common_MoveUp">
+                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowUpward" Disabled="idx == 0" aria-label="@string.Format(Strings.Common_MoveUpName, s.Name)" OnClick="() => Move(idx, -1)" />
                         </MudTooltip>
-                        <MudTooltip Text="Move down">
-                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowDownward" Disabled="idx == Sections.Count - 1" aria-label="@($"Move {s.Name} down")" OnClick="() => Move(idx, 1)" />
+                        <MudTooltip Text="@Strings.Common_MoveDown">
+                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ArrowDownward" Disabled="idx == Sections.Count - 1" aria-label="@string.Format(Strings.Common_MoveDownName, s.Name)" OnClick="() => Move(idx, 1)" />
                         </MudTooltip>
-                        <MudTooltip Text="Duplicate">
-                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ContentCopy" aria-label="@($"Duplicate {s.Name}")" OnClick="() => Duplicate(idx)" />
+                        <MudTooltip Text="@Strings.Common_Duplicate">
+                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.ContentCopy" aria-label="@string.Format(Strings.Common_DuplicateName, s.Name)" OnClick="() => Duplicate(idx)" />
                         </MudTooltip>
-                        <MudTooltip Text="Remove">
-                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" Disabled="Sections.Count == 1" aria-label="@($"Remove {s.Name}")" OnClick="() => Remove(idx)" />
+                        <MudTooltip Text="@Strings.Common_Remove">
+                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" Disabled="Sections.Count == 1" aria-label="@string.Format(Strings.Common_RemoveName, s.Name)" OnClick="() => Remove(idx)" />
                         </MudTooltip>
                     </span>
                 </div>
                 @if (open)
                 {
                     <div class="er-body sec-body" id="@($"sec-body-{s.Id}")">
-                        <MudTextField @bind-Value="s.Name" @bind-Value:after="Changed" Label="Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-name" />
+                        <MudTextField @bind-Value="s.Name" @bind-Value:after="Changed" Label="@Strings.Common_Name" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-name" />
                         @if (SameTempo != true)
                         {
                             <MudNumericField T="double" @bind-Value="s.Bpm" @bind-Value:after="Changed" Label="@BpmLabel" Min="TempoLimits.MinBpm" Max="TempoLimits.MaxBpm" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-num" />
@@ -75,23 +75,23 @@
                         {
                             <MeterInput Section="s" OnChanged="Changed" />
                         }
-                        <MudSelect T="int" @bind-Value="s.Subdivision" @bind-Value:after="Changed" Label="Division" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="sec-sub">
+                        <MudSelect T="int" @bind-Value="s.Subdivision" @bind-Value:after="Changed" Label="@Strings.Sections_Division" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="sec-sub">
                             @foreach (var (v, _) in Section.Divisions(s.BeatUnit, s.Subdivision)) { <MudSelectItem T="int" Value="v"><DivisionIcon Subdivision="v" BeatUnit="s.BeatUnit" ShowLabel="true" Tooltip="false" /></MudSelectItem> }
                         </MudSelect>
                         @if (s.FromScore)
                         {
-                            <span class="sec-score muted small">@s.Meter · @s.Length bars · from the score</span>
+                            <span class="sec-score muted small">@s.Meter · @Strings.Common_Bars.Plural(s.Length) · @Strings.Sections_FromScoreLower</span>
                         }
                         else
                         {
                             var loop = s.Bars == 0;
-                            <MudTooltip Text="@(loop ? "Set a length in bars" : "Loop section")">
-                                <MudIconButton Icon="@Icons.Material.Rounded.Repeat" Size="Size.Small" Class="@(loop ? "opt-toggle on" : "opt-toggle")" aria-label="Loop"
+                            <MudTooltip Text="@(loop ? Strings.Sections_SetLength : Strings.Sections_Loop)">
+                                <MudIconButton Icon="@Icons.Material.Rounded.Repeat" Size="Size.Small" Class="@(loop ? "opt-toggle on" : "opt-toggle")" aria-label="@Strings.Sections_LoopShort"
                                                aria-pressed="@(loop ? "true" : "false")" OnClick="() => ToggleLoop(s)" />
                             </MudTooltip>
                             @if (!loop)
                             {
-                                <MudNumericField T="int" @bind-Value="s.Bars" @bind-Value:after="Changed" Label="Bars" Min="1" Max="999" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-num-s" />
+                                <MudNumericField T="int" @bind-Value="s.Bars" @bind-Value:after="Changed" Label="@Strings.Sections_Bars" Min="1" Max="999" Variant="Variant.Outlined" Margin="Margin.Dense" Class="sec-num-s" />
                             }
                         }
                     </div>
@@ -104,7 +104,7 @@
 @code {
     [Parameter] public List<Section> Sections { get; set; } = new();
     [Parameter] public EventCallback OnChanged { get; set; }
-    [Parameter] public string BpmLabel { get; set; } = "BPM";
+    [Parameter] public string BpmLabel { get; set; } = Strings.Sections_Bpm;
     /// <summary>Extra header controls, left of Add section (e.g. the piece editor's score import).</summary>
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     /// <summary>Show the "+ Intro", "+ Verse"… chips.</summary>
@@ -176,7 +176,7 @@
 
     Task Add()
     {
-        var s = NewAfter(Sections.LastOrDefault(), Unique($"Section {Sections.Count + 1}"));
+        var s = NewAfter(Sections.LastOrDefault(), Unique(string.Format(Strings.Sections_NewName, Sections.Count + 1)));
         Sections.Add(s);
         OpenOnly(s);
         return Changed();
@@ -185,7 +185,7 @@
     Task AddNamed(string name)
     {
         var last = Sections.LastOrDefault();
-        if (ReplaceDefault && Sections.Count == 1 && last is { Name: "Main", FromScore: false })
+        if (ReplaceDefault && Sections.Count == 1 && last is { FromScore: false } && last.Name == Strings.Section_DefaultName)
         {
             last.Name = Unique(name);
             OpenOnly(last);
@@ -207,7 +207,7 @@
     {
         var c = Sections[i].Clone();
         c.Id = Guid.NewGuid().ToString("N")[..8];
-        c.Name = Unique(c.Name + " (copy)");
+        c.Name = Unique(string.Format(Strings.Common_CopyName, c.Name));
         Sections.Insert(i + 1, c);
         OpenOnly(c);
         return Changed();

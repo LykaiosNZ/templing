@@ -7,10 +7,10 @@
 <MudDialog>
     <DialogContent>
         <div class="d-flex flex-column gap-4">
-            <MudTextField @ref="_field" T="string" @bind-Value="_name" Label="Name" Placeholder="e.g. an artist or a set list" Immediate="true"
+            <MudTextField @ref="_field" T="string" @bind-Value="_name" Label="@Strings.Common_Name" Placeholder="@Strings.Group_NamePlaceholder" Immediate="true"
                           OnKeyDown="KeyDown" OnKeyUp="KeyUp" />
             <div>
-                <MudText Typo="Typo.subtitle2" Class="mb-1" id="group-colour-label">Colour</MudText>
+                <MudText Typo="Typo.subtitle2" Class="mb-1" id="group-colour-label">@Strings.Group_Colour</MudText>
                 <div class="group-swatches" role="radiogroup" aria-labelledby="group-colour-label">
                     @foreach (var c in GroupColours.All)
                     {
@@ -33,15 +33,15 @@
     <DialogActions>
         @if (!IsNew)
         {
-            <MudButton Color="Color.Error" OnClick="Delete">Delete</MudButton>
+            <MudButton Color="Color.Error" OnClick="Delete">@Strings.Common_Delete</MudButton>
         }
         @if (Blocker is { } why)
         {
             <MudText Typo="Typo.body2" Class="muted ml-2">@why</MudText>
         }
         <MudSpacer />
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Blocker != null)" OnClick="Save">@(IsNew ? "Add" : "Save")</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Blocker != null)" OnClick="Save">@(IsNew ? Strings.Common_Add : Strings.Common_Save)</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -58,9 +58,9 @@
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(_name)) return "Add a name";
+            if (string.IsNullOrWhiteSpace(_name)) return Strings.Common_AddAName;
             var clash = Store.FindGroupByName(_name);
-            return clash is null || clash.Id == Group?.Id ? null : $"You already have “{clash.Name}”";
+            return clash is null || clash.Id == Group?.Id ? null : string.Format(Strings.Common_AlreadyHave, clash.Name);
         }
     }
 
@@ -69,7 +69,7 @@
         _name = Group?.Name;
         // a new group takes the first colour no group uses yet, so groups start out apart
         _colour = Group?.Colour is { } c && GroupColours.All.Any(x => x.Key == c) ? c
-            : GroupColours.All.FirstOrDefault(x => Store.Groups.All(g => g.Colour != x.Key)).Key ?? GroupColours.Default;
+            : GroupColours.All.FirstOrDefault(x => Store.Groups.All(g => g.Colour != x.Key))?.Key ?? GroupColours.Default;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -93,15 +93,10 @@
     async Task Delete()
     {
         var count = Store.Pieces.Count(p => p.GroupId == Group!.Id);
-        var stays = count switch
-        {
-            0 => null,
-            1 => "Its piece stays in your library, in no group.",
-            _ => $"Its {count} pieces stay in your library, in no group.",
-        };
-        if (!await ConfirmDialog.DeleteAsync(Dialogs, "group", Group!.Name, stays)) return;
+        var stays = count == 0 ? null : Strings.Group_DeletePiecesStay.Plural(count);
+        if (!await ConfirmDialog.DeleteAsync(Dialogs, Strings.Group_DeleteTitle, Group!.Name, stays)) return;
         await Store.DeleteGroupAsync(Group);
-        Snackbar.Add($"Deleted “{Group.Name}”", Severity.Info);
+        Snackbar.Add(string.Format(Strings.Common_Deleted, Group.Name), Severity.Info);
         Dialog.Close(DialogResult.Ok<PieceGroup?>(null));
     }
 
@@ -114,7 +109,7 @@
     public static async Task<PieceGroup?> ShowAsync(IDialogService dialogs, PieceGroup? group = null)
     {
         var p = new DialogParameters<GroupDialog> { { x => x.Group, group } };
-        var r = await dialogs.ShowAsync<GroupDialog>(group is null ? "New group" : "Edit group", p,
+        var r = await dialogs.ShowAsync<GroupDialog>(group is null ? Strings.Group_New : Strings.Group_Edit, p,
             new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
         var res = await r.Result;
         return res is { Canceled: false } ? res.Data as PieceGroup : null;

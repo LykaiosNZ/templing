@@ -55,7 +55,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
     public MetronomeSource Source { get; private set; } = MetronomeSource.Free;
     public Piece? Piece { get; private set; }
     public MetronomePreset? Preset { get; private set; }
-    public List<Section> Sections { get; private set; } = new() { new Section { Name = "Click", Bpm = 100 } };
+    public List<Section> Sections { get; private set; } = new() { new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 } };
     public bool PlayThrough { get; set; }
     public bool Loop { get; set; } = true;
     public int CurrentStep { get; private set; }
@@ -194,9 +194,9 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
 
     public string Title => Source switch
     {
-        MetronomeSource.Piece => Piece?.Name ?? "Piece",
-        MetronomeSource.Preset => Preset?.Name ?? "Preset",
-        _ => "Metronome"
+        MetronomeSource.Piece => Piece?.Name ?? Strings.Common_Piece,
+        MetronomeSource.Preset => Preset?.Name ?? Strings.Metronome_Preset,
+        _ => Strings.Nav_Metronome
     };
 
     public Section RefSection => Sections[Math.Clamp(CurrentStep, 0, Sections.Count - 1)];
@@ -276,7 +276,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         Source = MetronomeSource.Free; Piece = null; Preset = null; _pieceTraining = null;
         SourceSound = store.Settings.FreeSound;
         // the free metronome is a single click: tempo maps belong to custom metronomes and pieces
-        Sections = [store.Settings.FreeSections.FirstOrDefault() ?? new Section { Name = "Click", Bpm = 100 }];
+        Sections = [store.Settings.FreeSections.FirstOrDefault() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }];
         PlayThrough = false;
         CurrentStep = 0; Factor = 1;
     }
@@ -634,7 +634,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         {
             Date = DateTime.Today,
             PieceId = piece?.Id,
-            PieceName = piece?.Name ?? (Preset?.Name ?? "Metronome"),
+            PieceName = piece?.Name ?? (Preset?.Name ?? Strings.Nav_Metronome),
             // timer mode usually means playing along to the whole song: default to a full run-through
             SectionId = piece != null && piece.Sections.Count > 1 && !PlayThrough && !Silent ? RefSection.Id : null,
             Unit = Unit,

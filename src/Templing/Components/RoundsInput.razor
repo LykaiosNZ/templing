@@ -2,13 +2,13 @@
    section's Loop toggle; turning Repeat off brings back the last count. *@
 
 <div class="rounds-input">
-    <MudTooltip Text="@(Endless ? "Set a number of rounds" : "Repeat until stopped")">
+    <MudTooltip Text="@(Endless ? Strings.Rounds_SetNumber : Strings.Rounds_Repeat)">
         <MudIconButton Icon="@Icons.Material.Rounded.Repeat" Size="Size.Small" Class="@(Endless ? "opt-toggle on" : "opt-toggle")"
-                       aria-label="@($"Repeat until stopped{(AriaName is { } n ? $" ({n})" : "")}")" aria-pressed="@(Endless ? "true" : "false")" Disabled="Disabled" OnClick="ToggleEndless" />
+                       aria-label="@(AriaName is { } n ? string.Format(Strings.Rounds_RepeatFor, n) : Strings.Rounds_Repeat)" aria-pressed="@(Endless ? "true" : "false")" Disabled="Disabled" OnClick="ToggleEndless" />
     </MudTooltip>
     @if (!Endless)
     {
-        <MudNumericField T="int" Value="Rounds" ValueChanged="Set" Label="Rounds" Min="1" Max="99"
+        <MudNumericField T="int" Value="Rounds" ValueChanged="Set" Label="@Strings.Intervals_Rounds" Min="1" Max="99"
                          Variant="Variant.Outlined" Margin="Margin.Dense" Class="rounds-number" aria-label="@AriaName" Disabled="Disabled" />
     }
 </div>

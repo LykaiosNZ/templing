@@ -4,22 +4,22 @@
 
 <MudHidden Breakpoint="Breakpoint.MdAndDown">
     <MudDrawer Open="_open" OpenChanged="v => _open = v" Anchor="Anchor.End" Variant="DrawerVariant.Mini" ClipMode="DrawerClipMode.Always"
-               Elevation="0" Width="320px" MiniWidth="56px" Class="options-rail" aria-label="Options">
+               Elevation="0" Width="320px" MiniWidth="56px" Class="options-rail" aria-label="@Strings.Rail_Options">
         @if (_open)
         {
             <div class="rail-head">
-                <h2 class="rail-title">Options</h2>
-                <MudTooltip Text="Hide options" Placement="Placement.Left">
-                    <MudIconButton Icon="@Icons.Material.Rounded.KeyboardDoubleArrowRight" Size="Size.Small" aria-label="Hide options" OnClick="() => _open = false" />
+                <h2 class="rail-title">@Strings.Rail_Options</h2>
+                <MudTooltip Text="@Strings.Rail_Hide" Placement="Placement.Left">
+                    <MudIconButton Icon="@Icons.Material.Rounded.KeyboardDoubleArrowRight" Size="Size.Small" aria-label="@Strings.Rail_Hide" OnClick="() => _open = false" />
                 </MudTooltip>
             </div>
             <div class="rail-scroll">@ChildContent</div>
         }
         else
         {
-            <div class="rail-strip" role="group" aria-label="Quick options">
-                <MudTooltip Text="Show options" Placement="Placement.Left">
-                    <MudIconButton Icon="@Icons.Material.Rounded.Tune" aria-label="Show options" OnClick="() => _open = true" />
+            <div class="rail-strip" role="group" aria-label="@Strings.Rail_Quick">
+                <MudTooltip Text="@Strings.Rail_Show" Placement="Placement.Left">
+                    <MudIconButton Icon="@Icons.Material.Rounded.Tune" aria-label="@Strings.Rail_Show" OnClick="() => _open = true" />
                 </MudTooltip>
                 <MudDivider Class="rail-strip-divider" />
                 @Strip
@@ -29,10 +29,10 @@
 </MudHidden>
 
 <MudHidden Breakpoint="Breakpoint.LgAndUp">
-    <MudDrawer @bind-Open="_sheet" Anchor="Anchor.Bottom" Variant="DrawerVariant.Temporary" Elevation="8" Class="options-sheet" aria-label="Options">
+    <MudDrawer @bind-Open="_sheet" Anchor="Anchor.Bottom" Variant="DrawerVariant.Temporary" Elevation="8" Class="options-sheet" aria-label="@Strings.Rail_Options">
         <div class="rail-head">
-            <h2 class="rail-title">Options</h2>
-            <MudIconButton Icon="@Icons.Material.Rounded.Close" Size="Size.Small" aria-label="Close options" OnClick="() => _sheet = false" />
+            <h2 class="rail-title">@Strings.Rail_Options</h2>
+            <MudIconButton Icon="@Icons.Material.Rounded.Close" Size="Size.Small" aria-label="@Strings.Rail_Close" OnClick="() => _sheet = false" />
         </div>
         <div class="rail-scroll">@ChildContent</div>
     </MudDrawer>

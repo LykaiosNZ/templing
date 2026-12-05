@@ -2,7 +2,7 @@
    Enter sets it, and Set says why it's disabled (empty or out of range). *@
 <MudDialog>
     <DialogContent>
-        <MudNumericField @ref="_field" T="int?" @bind-Value="_value" Label="Tempo" Immediate="true" OnKeyDown="KeyDown" OnKeyUp="KeyUp"
+        <MudNumericField @ref="_field" T="int?" @bind-Value="_value" Label="@Strings.Common_Tempo" Immediate="true" OnKeyDown="KeyDown" OnKeyUp="KeyUp"
                          Adornment="Adornment.End" AdornmentText="@UnitText" HideSpinButtons="true" InputMode="InputMode.numeric" />
     </DialogContent>
     <DialogActions>
@@ -11,8 +11,8 @@
             <MudText Typo="Typo.body2" Class="muted ml-2">@why</MudText>
         }
         <MudSpacer />
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Blocker != null)" OnClick="Ok">Set</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Blocker != null)" OnClick="Ok">@Strings.Tempo_Set</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -28,8 +28,8 @@
 
     string UnitText => Percent ? "%" : "bpm";
 
-    string? Blocker => _value is not { } v ? "Add a tempo"
-        : v < Min || v > Max ? $"Pick {Min}–{Max}{(Percent ? "%" : " bpm")}"
+    string? Blocker => _value is not { } v ? Strings.Tempo_AddTempo
+        : v < Min || v > Max ? string.Format(Strings.Tempo_Pick, Min, $"{Max}{(Percent ? Strings.Unit_PercentSuffix : Strings.Unit_BpmSuffix)}")
         : null;
 
     protected override void OnInitialized() => _value = Value;
@@ -62,7 +62,7 @@
         {
             { x => x.Value, (int)Math.Round(value) }, { x => x.Min, (int)min }, { x => x.Max, (int)max }, { x => x.Percent, percent },
         };
-        var r = await d.ShowAsync<TempoDialog>("Set tempo", p, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
+        var r = await d.ShowAsync<TempoDialog>(Strings.Tempo_Title, p, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
         var res = await r.Result;
         return res is { Canceled: false, Data: int v } ? v : null;
     }

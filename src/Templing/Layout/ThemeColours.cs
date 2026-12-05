@@ -12,18 +12,26 @@ namespace Templing.Layout;
 /// </summary>
 public static class ThemeColours
 {
-    public record Slot(string Key, string Label, string Light, string Dark);
+    public record Slot(string Key, string Light, string Dark)
+    {
+        public string Label => Key switch
+        {
+            "accent" => Strings.Colours_Accent, "data" => Strings.Colours_Data, "good" => Strings.Colours_Good,
+            "warning" => Strings.Colours_Warning, "error" => Strings.Colours_Error, "background" => Strings.Colours_Background,
+            "card" => Strings.Colours_Card, _ => Strings.Colours_Text,
+        };
+    }
 
     public static readonly Slot[] Slots =
     [
-        new("accent", "Accent", "#0361c3", "#0361c3"),
-        new("data", "Charts and rests", "#6a449f", "#6a449f"),
-        new("good", "Goals reached", "#0a8a0a", "#0ca30c"),
-        new("warning", "Warnings", "#c98500", "#fab219"),
-        new("error", "Errors and deletes", "#d03b3b", "#e66767"),
-        new("background", "Background", "#f6f5f2", "#0f0f0e"),
-        new("card", "Cards", "#fcfcfb", "#1a1a19"),
-        new("text", "Text", "#0b0b0b", "#f0efec"),
+        new("accent", "#0361c3", "#0361c3"),
+        new("data", "#6a449f", "#6a449f"),
+        new("good", "#0a8a0a", "#0ca30c"),
+        new("warning", "#c98500", "#fab219"),
+        new("error", "#d03b3b", "#e66767"),
+        new("background", "#f6f5f2", "#0f0f0e"),
+        new("card", "#fcfcfb", "#1a1a19"),
+        new("text", "#0b0b0b", "#f0efec"),
     ];
 
     /// <summary>

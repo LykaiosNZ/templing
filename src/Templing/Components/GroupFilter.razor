@@ -8,7 +8,7 @@
 {
     <MudSelect T="string" MultiSelection="true" SelectedValues="Selected" SelectedValuesChanged="Pick" MultiSelectionTextFunc="Text"
                RelativeWidth="DropdownWidth.Adaptive" Clearable="true" OnClearButtonClick="Clear"
-               Label="Group" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
+               Label="@Strings.Group_Label" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
         @foreach (var g in Store.Groups)
         {
             var group = g;
@@ -19,8 +19,8 @@
                     <span class="group-option">
                         <GroupTag Group="group" />
                         <span class="group-option-edit" @onclick:stopPropagation="true">
-                            <MudTooltip Text="Edit group">
-                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@($"Edit group {group.Name}")"
+                            <MudTooltip Text="@Strings.Group_Edit">
+                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@string.Format(Strings.Group_EditName, group.Name)"
                                                OnClick="() => GroupDialog.ShowAsync(Dialogs, group)" />
                             </MudTooltip>
                         </span>
@@ -32,7 +32,7 @@
                 }
             </MudSelectItem>
         }
-        <MudSelectItem T="string" Value="@NoGroup">No group</MudSelectItem>
+        <MudSelectItem T="string" Value="@NoGroup">@Strings.Group_None</MudSelectItem>
     </MudSelect>
 }
 
@@ -61,8 +61,8 @@
 
     string Text(IReadOnlyList<string> picked) => picked.Count switch
     {
-        0 => "All groups",
-        1 => picked[0] == NoGroup ? "No group" : Store.GetGroup(picked[0])?.Name ?? "All groups",
-        var n => $"{n} groups",
+        0 => Strings.Group_All,
+        1 => picked[0] == NoGroup ? Strings.Group_None : Store.GetGroup(picked[0])?.Name ?? Strings.Group_All,
+        var n => Strings.Group_Count.Plural(n),
     };
 }

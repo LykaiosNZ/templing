@@ -1,8 +1,8 @@
 @* Star a piece or plan so it shows under Favourites on the Dashboard. Filled and gold (--star) while starred. *@
 
-<MudTooltip Text="@(On ? "Remove from favourites" : "Add to favourites")">
+<MudTooltip Text="@(On ? Strings.Favourite_Remove : Strings.Favourite_Add)">
     <MudIconButton Icon="@(On ? Icons.Material.Rounded.Star : Icons.Material.Rounded.StarBorder)" Size="@Size" Class="@(On ? "fav-toggle on" : "fav-toggle")"
-                   aria-label="@($"Favourite {Name}")" aria-pressed="@(On ? "true" : "false")" OnClick="() => OnToggle.InvokeAsync()" />
+                   aria-label="@string.Format(Strings.Favourite_Name, Name)" aria-pressed="@(On ? "true" : "false")" OnClick="() => OnToggle.InvokeAsync()" />
 </MudTooltip>
 
 @code {

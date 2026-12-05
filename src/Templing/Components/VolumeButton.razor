@@ -9,9 +9,9 @@
     <VolumeControl />
 </div>
 <div class="vol-button show-phone">
-    <MudTooltip Text="Volume" Placement="Placement.Left" Disabled="_open">
+    <MudTooltip Text="@Strings.Volume_Label" Placement="Placement.Left" Disabled="_open">
         <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
-                       aria-label="Volume" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open" />
+                       aria-label="@Strings.Volume_Label" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open" />
     </MudTooltip>
     <MudPopover Open="_open" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="vol-pop">
         <VolumeControl Vertical />

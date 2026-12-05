@@ -25,7 +25,7 @@
     string Kind(PlanStep s) => PlanStepSummary.IsMissing(s, Store) ? "missing"
         : s.Kind == PlanStepKind.Rest ? "rest" : s.Kind == PlanStepKind.Free ? "free" : s.Mode == StepMode.Timer ? "timer" : "metro";
 
-    string Tip(PlanStep s) => $"{(s.Kind == PlanStepKind.Piece && s.PieceId == null ? "No piece" : Runner.Describe(s))} · {Stats.DurationMin(s.TotalMinutes)}";
+    string Tip(PlanStep s) => $"{(s.Kind == PlanStepKind.Piece && s.PieceId == null ? Strings.PlanStep_NoPiece : Runner.Describe(s))} · {Stats.DurationMin(s.TotalMinutes)}";
 
-    string Label => $"Steps: {string.Join(", ", Plan.Steps.Select(Tip))}";
+    string Label => string.Format(Strings.PlanStrip_Label, string.Join(Strings.Common_ListSeparator, Plan.Steps.Select(Tip)));
 }

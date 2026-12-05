@@ -21,7 +21,7 @@
 <MudDialogProvider CloseOnEscapeKey="true" BackdropClick="true" />
 <MudSnackbarProvider />
 
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">@Strings.Nav_SkipToContent</a>
 
 @if (!_ready)
 {
@@ -31,43 +31,43 @@ else
 {
     <MudLayout Class="@(_dark ? "theme-dark" : "theme-light")">
         <MudAppBar Elevation="0" Dense="false" Class="app-bar">
-            <MudTooltip Text="Menu">
+            <MudTooltip Text="@Strings.Nav_Menu">
                 <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" Edge="Edge.Start" Class="app-menu"
-                               aria-label="Toggle navigation" OnClick="@(() => _drawer = !_drawer)" />
+                               aria-label="@Strings.Nav_Toggle" OnClick="@(() => _drawer = !_drawer)" />
             </MudTooltip>
-            <a href="" class="brand" aria-label="Templing home">
+            <a href="" class="brand" aria-label="@Strings.Nav_Home">
                 <span class="brand-mark" aria-hidden="true"><LogoMark Rooted /></span>
                 <span class="brand-name">Templing</span>
             </a>
             @DemoChip
             <MudSpacer />
             <VolumeButton />
-            <MudTooltip Text="Log practice">
+            <MudTooltip Text="@Strings.Log_Title">
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.AddTask" Color="Color.Inherit"
-                           Class="hide-phone appbar-log" OnClick="QuickLog">Log</MudButton>
-                <MudIconButton Icon="@Icons.Material.Rounded.AddTask" Color="Color.Inherit" aria-label="Log practice" Class="show-phone" OnClick="QuickLog" />
+                           Class="hide-phone appbar-log" OnClick="QuickLog">@Strings.Nav_Log</MudButton>
+                <MudIconButton Icon="@Icons.Material.Rounded.AddTask" Color="Color.Inherit" aria-label="@Strings.Log_Title" Class="show-phone" OnClick="QuickLog" />
             </MudTooltip>
-            <MudTooltip Text="Keyboard shortcuts">
-                <MudIconButton Icon="@Icons.Material.Rounded.Keyboard" Color="Color.Inherit" aria-label="Keyboard shortcuts" OnClick="ShowShortcuts" />
+            <MudTooltip Text="@Strings.Keys_Title">
+                <MudIconButton Icon="@Icons.Material.Rounded.Keyboard" Color="Color.Inherit" aria-label="@Strings.Keys_Title" OnClick="ShowShortcuts" />
             </MudTooltip>
-            <MudTooltip Text="@(_dark ? "Light mode" : "Dark mode")">
+            <MudTooltip Text="@(_dark ? Strings.Nav_LightMode : Strings.Nav_DarkMode)">
                 <MudIconButton Icon="@(_dark ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)" Color="Color.Inherit"
-                               aria-label="Toggle dark mode" OnClick="ToggleDark" />
+                               aria-label="@Strings.Nav_ToggleDark" OnClick="ToggleDark" />
             </MudTooltip>
         </MudAppBar>
         <MudDrawer @bind-Open="_drawer" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive" Class="app-drawer">
-            <MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2" aria-label="Main">
-                <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Rounded.SpaceDashboard">Dashboard</MudNavLink>
-                <MudNavLink Href="library" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.LibraryMusic">Library</MudNavLink>
-                <div class="nav-heading stat-label" role="presentation">Practice</div>
-                <MudNavLink Href="metronome" Match="NavLinkMatch.Prefix" Icon="@Mdi.Metronome">Metronome</MudNavLink>
-                <MudNavLink Href="timer" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.HourglassBottom">Timer</MudNavLink>
-                <MudNavLink Href="plans" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.ChecklistRtl">Plans</MudNavLink>
-                <div class="nav-heading stat-label" role="presentation">Progress</div>
-                <MudNavLink Href="history" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.History">History</MudNavLink>
-                <MudNavLink Href="stats" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Insights">Stats</MudNavLink>
+            <MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2" aria-label="@Strings.Nav_Main">
+                <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Rounded.SpaceDashboard">@Strings.Nav_Dashboard</MudNavLink>
+                <MudNavLink Href="library" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.LibraryMusic">@Strings.Nav_Library</MudNavLink>
+                <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Practice</div>
+                <MudNavLink Href="metronome" Match="NavLinkMatch.Prefix" Icon="@Mdi.Metronome">@Strings.Nav_Metronome</MudNavLink>
+                <MudNavLink Href="timer" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.HourglassBottom">@Strings.Nav_Timer</MudNavLink>
+                <MudNavLink Href="plans" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.ChecklistRtl">@Strings.Nav_Plans</MudNavLink>
+                <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Progress</div>
+                <MudNavLink Href="history" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.History">@Strings.Nav_History</MudNavLink>
+                <MudNavLink Href="stats" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Insights">@Strings.Nav_Stats</MudNavLink>
                 <MudDivider Class="my-2" />
-                <MudNavLink Href="settings" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Settings">Settings &amp; data</MudNavLink>
+                <MudNavLink Href="settings" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Settings">@Strings.Nav_Settings</MudNavLink>
             </MudNavMenu>
         </MudDrawer>
         <MudMainContent>
@@ -85,8 +85,8 @@ else
     // the demo build's label (DEMO_MODE; #if in markup isn't a directive, so it's here): the normal build doesn't contain it
 #if DEMO_MODE
     private static readonly RenderFragment DemoChip =
-        @<MudTooltip Text="Sample data, kept in memory: changes go when you reload">
-            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="demo-chip">Demo</MudChip>
+        @<MudTooltip Text="@Strings.Demo_Tip">
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Class="demo-chip">@Strings.Demo_Chip</MudChip>
         </MudTooltip>;
 #else
     private static readonly RenderFragment? DemoChip = null;
@@ -104,6 +104,7 @@ else
     {
         await Store.EnsureLoadedAsync();
         Analytics.Apply();   // the boot script usually decided already; this covers an IndexedDB that didn't answer it
+        await Localise();
         _dark = Store.Settings.DarkMode;
         ApplyColours();
         Store.Changed += OnStoreChanged;
@@ -116,6 +117,17 @@ else
         if (await Narrow()) _drawer = false;
         Nav.LocationChanged += OnLocationChanged;
         _ready = true;
+    }
+
+    /// <summary>The page's lang, and the error panel's text in index.html, in the language the app runs in.</summary>
+    async Task Localise()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("templingLocalise", System.Globalization.CultureInfo.CurrentUICulture.Name,
+                new { title = Strings.ErrorUi_Title, text = Strings.ErrorUi_Text, dismiss = Strings.Common_Dismiss, reload = Strings.Update_Reload });
+        }
+        catch (JSException) { }
     }
 
     // Below md the drawer lies over the page: it starts closed and closes once a page is picked. MudBlazor's Responsive
@@ -137,11 +149,11 @@ else
     // a newer build is deployed: say so until dismissed (Settings > About keeps saying it)
     private void OnUpdateAvailable() => InvokeAsync(() =>
     {
-        Snackbar.Add("A new version of Templing is available", Severity.Info, c =>
+        Snackbar.Add(Strings.Update_Available, Severity.Info, c =>
         {
             c.RequireInteraction = true;
             c.ShowCloseIcon = true;
-            c.Action = "Reload";
+            c.Action = Strings.Update_Reload;
             c.ActionColor = Color.Primary;
             c.OnClick = _ => Updates.ReloadAsync().AsTask();
         }, key: "update-available");
@@ -166,11 +178,11 @@ else
     {
         var log = new PracticeLog { Date = DateTime.Today };
         if (Metro.Source == MetronomeSource.Piece && Metro.Piece != null) { log = Metro.BuildSessionLog(); }
-        if (await LogDialog.ShowAsync(Dialogs, log, isNew: true)) Snackbar.Add("Practice logged", Severity.Success);
+        if (await LogDialog.ShowAsync(Dialogs, log, isNew: true)) Snackbar.Add(Strings.Log_Logged, Severity.Success);
     }
 
     private async Task ShowShortcuts() =>
-        await Dialogs.ShowAsync<ShortcutsDialog>("Keyboard shortcuts", new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
+        await Dialogs.ShowAsync<ShortcutsDialog>(Strings.Keys_Title, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
 
     private async Task ToggleDark()
     {

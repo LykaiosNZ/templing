@@ -8,7 +8,7 @@
     @if (Switchable)
     {
         <h3 class="rail-sec-heading">
-            <MudTooltip Text="@($"{(On ? "Disable" : "Enable")} {Title.ToLowerInvariant()}")" Placement="Placement.Top" Inline="false" RootClass="rail-sec-tip">
+            <MudTooltip Text="@string.Format(On ? Strings.Common_DisableName : Strings.Common_EnableName, Title.InSentence())" Placement="Placement.Top" Inline="false" RootClass="rail-sec-tip">
                 <button type="button" class="rail-sec-head rail-sec-toggle" role="switch" aria-checked="@(On ? "true" : "false")" disabled="@Disabled" @onclick="Toggle">
                     <span class="rail-sec-dot" aria-hidden="true"><MudIcon Icon="@Icon" Size="Size.Small" /></span>
                     <span class="rail-sec-title">@Title</span>

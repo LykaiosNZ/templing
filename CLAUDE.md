@@ -4,6 +4,8 @@ Practice tracker for any instrument: Blazor WebAssembly (.NET 11) + MudBlazor 9,
 
 **UI conventions live in [DESIGN.md](DESIGN.md)** (copy, formats, controls, icons, shared components). Read it before UI work, and add to it when a new UI decision is made.
 
+**All UI text is in `Resources/Strings.resx`** (read as `Strings.Key`), never a literal in a page or component: see [docs/localisation.md](docs/localisation.md) for keys, comments, plurals (`.Plural(n)`), lists (`.JoinAnd()`), bold text mid-sentence (`.Html(...)`) and how the language is chosen. `LanguageTests` fails on a string nothing reads. English only for now; a language is a `Strings.<code>.resx` plus its code in `Languages.All` and `templingLanguages` (index.html). The .NET culture is fixed once Blazor starts (the boot script picks it), so never set `CultureInfo` in C#.
+
 ## Workflow
 
 - **Never commit to `main` directly.** Work on a branch (`git switch -c <short-topic>` from an up-to-date `main`), push it and open a pull request. `main` only changes by merging PRs.
@@ -43,6 +45,7 @@ dotnet run --project src/Templing/Templing.csproj --launch-profile http   # http
 
 | Path | What |
 | --- | --- |
+| `Resources/Strings.resx`, `Services/Languages.cs`, `Services/TextExtensions.cs`, `Services/AppMudLocalizer.cs` | UI text (generated `Strings` class), languages and plural rules, text helpers, MudBlazor's own text (`Mud_` keys); docs/localisation.md |
 | `Models/Models.cs` | All persisted types: `Piece`/`Section`, `PieceGroup` (+ `GroupColours`), `PracticeLog`, `MetronomePreset`, `PracticePlan`/`PlanStep`, `AppSettings` |
 | `Services/DataStore.cs` | In-memory cache over IndexedDB: load once, write-through, `Changed` event |
 | `Services/Backup.cs` | JSON backup export/restore (**single source of truth for what's backed up**) |

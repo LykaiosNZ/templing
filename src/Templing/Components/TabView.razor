@@ -4,19 +4,19 @@
 @inject ScoreImport Importer
 @inject DataStore Store
 
-<section class="card tab-card" aria-label="Tab">
+<section class="card tab-card" aria-label="@Strings.Tab_Title">
     <div class="card-head">
-        <h2 class="card-title">Tab</h2>
+        <h2 class="card-title">@Strings.Tab_Title</h2>
         <div class="d-flex gap-2 align-center flex-wrap">
             @if (_tracks.Count > 1)
             {
-                <MudSelect T="int" Value="Piece.ScoreTrack" ValueChanged="TrackChanged" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Label="Track" Class="toolbar-select">
+                <MudSelect T="int" Value="Piece.ScoreTrack" ValueChanged="TrackChanged" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Label="@Strings.Score_Track" Class="toolbar-select">
                     @foreach (var t in _tracks) { <MudSelectItem T="int" Value="t.Index">@t.Name</MudSelectItem> }
                 </MudSelect>
             }
-            <MudToggleGroup T="string" Value="Piece.ScoreStave" ValueChanged="StaveChanged" Size="Size.Small" Outlined="true" Color="Color.Primary" aria-label="Notation">
-                <MudToggleItem Value="@("tab")" Text="Tab" />
-                <MudToggleItem Value="@("score")" Text="Notation + tab" />
+            <MudToggleGroup T="string" Value="Piece.ScoreStave" ValueChanged="StaveChanged" Size="Size.Small" Outlined="true" Color="Color.Primary" aria-label="@Strings.Tab_Notation">
+                <MudToggleItem Value="@("tab")" Text="@Strings.Tab_Title" />
+                <MudToggleItem Value="@("score")" Text="@Strings.Tab_NotationAndTab" />
             </MudToggleGroup>
         </div>
     </div>
@@ -24,7 +24,7 @@
     {
         <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert>
     }
-    <div id="@_hostId" class="tab-host" aria-label="Rendered tab"></div>
+    <div id="@_hostId" class="tab-host" aria-label="@Strings.Tab_Rendered"></div>
     @if (!_ready && _error == null)
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
@@ -58,7 +58,7 @@
                 var ok = await _mod.InvokeAsync<bool>("mount", _hostId, Piece.ScoreFileId, Opts());
                 _tracks = ok ? await TrackList() : new();
                 _ready = ok;
-                _error = ok ? null : "The score file for this piece wasn't found in this browser. Re-import it from the piece editor.";
+                _error = ok ? null : Strings.Tab_Missing;
                 StateHasChanged();
                 return;
             }
@@ -69,13 +69,13 @@
                 await _mod.InvokeVoidAsync("scrollToBar", _hostId, p.ScoreBars![0][0]);
             }
         }
-        catch (JSException ex) { _error = ex.Message; _ready = false; StateHasChanged(); }
+        catch (JSException ex) { _error = ScoreImport.Problem(ex); _ready = false; StateHasChanged(); }
     }
 
     async Task<List<ScoreTrackInfo>> TrackList()
     {
         var json = await _mod!.InvokeAsync<string>("tracks", _hostId);
-        return System.Text.Json.JsonSerializer.Deserialize<List<ScoreTrackInfo>>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+        return ScoreImport.NameTracks(System.Text.Json.JsonSerializer.Deserialize<List<ScoreTrackInfo>>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new());
     }
 
     object Opts() => new { track = Piece.ScoreTrack, stave = Piece.ScoreStave, start = 0, count = -1, dark = Dark };

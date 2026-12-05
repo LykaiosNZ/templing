@@ -4,6 +4,7 @@ using Templing.Models;
 
 namespace Templing.Services;
 
+/// <summary>A track of a score. score.js leaves an unnamed track's name empty: <see cref="ScoreImport.NameTracks"/> fills it in.</summary>
 public record ScoreTrackInfo(int Index, string Name);
 public record ScoreBarInfo(int N, int D, double T, string? Marker);
 public record ScoreInfo(string Title, string Artist, List<ScoreTrackInfo> Tracks, List<ScoreBarInfo> Bars, List<int> Order);
@@ -19,11 +20,22 @@ public class ScoreImport(IJSRuntime js)
     public async Task<IJSObjectReference> ModuleAsync() =>
         _mod ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/score.js");
 
+    /// <summary>Unnamed tracks (score.js leaves their name empty) as "Track 2".</summary>
+    public static List<ScoreTrackInfo> NameTracks(List<ScoreTrackInfo> tracks) =>
+        tracks.Select(t => string.IsNullOrWhiteSpace(t.Name) ? t with { Name = string.Format(Strings.Score_TrackN, t.Index + 1) } : t).ToList();
+
+    /// <summary>What went wrong in score.js, in words: it throws "score:load" or "score:read" rather than text of its own.</summary>
+    public static string Problem(JSException e) =>
+        e.Message.Contains("score:load") ? Strings.Score_LoadFailed
+        : e.Message.Contains("score:read") ? Strings.Score_CantRead
+        : e.Message;
+
     public async Task<ScoreInfo> ParseAsync(byte[] bytes, string fileName)
     {
         var mod = await ModuleAsync();
         var json = await mod.InvokeAsync<string>("parse", bytes, fileName);
-        return JsonSerializer.Deserialize<ScoreInfo>(json, Opts) ?? throw new FormatException("Empty score");
+        var info = JsonSerializer.Deserialize<ScoreInfo>(json, Opts) ?? throw new FormatException("Empty score");
+        return info with { Tracks = NameTracks(info.Tracks) };
     }
 
     /// <summary>Saves the most recently parsed file under a new id and returns it.</summary>
@@ -61,7 +73,7 @@ public class ScoreImport(IJSRuntime js)
             if (cur == null || marker || tempoChange)
             {
                 curBase = marker ? b.Marker!.Trim()
-                    : cur == null ? (anyMarkers ? "Start" : "Part")
+                    : cur == null ? (anyMarkers ? Strings.Score_PartStart : Strings.Score_Part)
                     : curBase;
                 cur = new Section
                 {
@@ -79,13 +91,13 @@ public class ScoreImport(IJSRuntime js)
         }
 
         // names: single unnamed part = "Full song"; otherwise number duplicates "Chorus", "Chorus (2)"
-        if (parts.Count == 1 && !anyMarkers) parts[0].Name = "Full song";
-        else if (!anyMarkers) for (int i = 0; i < parts.Count; i++) parts[i].Name = $"Part {i + 1}";
+        if (parts.Count == 1 && !anyMarkers) parts[0].Name = Strings.Score_FullSong;
+        else if (!anyMarkers) for (int i = 0; i < parts.Count; i++) parts[i].Name = string.Format(Strings.Score_PartN, i + 1);
         var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in parts)
         {
             seen[p.Name] = seen.GetValueOrDefault(p.Name) + 1;
-            if (seen[p.Name] > 1) p.Name = $"{p.Name} ({seen[p.Name]})";
+            if (seen[p.Name] > 1) p.Name = string.Format(Strings.Score_RepeatName, p.Name, seen[p.Name]);
         }
         foreach (var p in parts) p.Bars = p.ScoreBars!.Count;
         return parts;

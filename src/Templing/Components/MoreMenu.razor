@@ -10,7 +10,7 @@
 </MudTooltip>
 
 @code {
-    [Parameter] public string Tooltip { get; set; } = "More";
+    [Parameter] public string Tooltip { get; set; } = Strings.Common_More;
     /// <summary>The button's accessible name, which can say more than the tooltip ("More for Spain"). The tooltip if not set.</summary>
     [Parameter] public string? AriaLabel { get; set; }
     [Parameter] public string Icon { get; set; } = Icons.Material.Rounded.MoreVert;

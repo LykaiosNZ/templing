@@ -45,7 +45,13 @@ function loadECharts() {
     return loading;
 }
 
-const FAILED = 'This chart couldn’t load. Reload the page to try again.';
+// the words this module shows itself, in the app's language (ChartBase.Text sends them before the first chart)
+let text = {
+    failed: 'This chart couldn’t load. Reload the page to try again.',
+    days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+export function setText(t) { text = { ...text, ...t }; }
 
 function tokens(el) {
     const cs = getComputedStyle(el);
@@ -63,7 +69,10 @@ async function chartFor(el) {
     let echarts;
     try { echarts = await loadECharts(); }
     catch {
-        el.innerHTML = `<div class="viz-empty">${FAILED}</div>`;
+        const empty = document.createElement('div');
+        empty.className = 'viz-empty';
+        empty.textContent = text.failed;
+        el.replaceChildren(empty);
         return null;
     }
     let entry = charts.get(el);
@@ -255,8 +264,9 @@ export async function calendar(el, spec) {
             left, top, cellSize: [cell, cell],
             splitLine: { show: false },
             itemStyle: { color: 'transparent', borderWidth: 0 },
-            dayLabel: { firstDay: 1, nameMap: ['', 'Mon', '', 'Wed', '', 'Fri', ''], color: t.muted, fontSize: 11, margin: 8 },
-            monthLabel: { color: t.muted, fontSize: 11, margin: 6, align: 'left', formatter: p => `${p.yyyy}-${+p.M}` === spec.hideMonth ? '' : p.nameMap },
+            // Mon, Wed and Fri only (nameMap starts on Sunday)
+            dayLabel: { firstDay: 1, nameMap: text.days.map((d, i) => i % 2 ? d : ''), color: t.muted, fontSize: 11, margin: 8 },
+            monthLabel: { color: t.muted, fontSize: 11, margin: 6, align: 'left', formatter: p => `${p.yyyy}-${+p.M}` === spec.hideMonth ? '' : text.months[+p.M - 1] },
             yearLabel: { show: false },
         },
         series: [{

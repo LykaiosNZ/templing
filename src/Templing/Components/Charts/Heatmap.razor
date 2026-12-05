@@ -5,9 +5,9 @@
 <div class="viz heatmap" role="img" aria-label="@AriaLabel">
     <div @ref="El" class="hm-plot"></div>
     <div class="hm-legend" aria-hidden="true">
-        <span class="muted">Less</span>
+        <span class="muted">@Strings.Chart_Less</span>
         @for (int i = 0; i <= 4; i++) { <span class="hm-swatch" style="background:var(--hm-@i)"></span> }
-        <span class="muted">More</span>
+        <span class="muted">@Strings.Chart_More</span>
     </div>
 </div>
 
@@ -19,7 +19,7 @@
     /// <summary>Start of the selected period; earlier days are faded.</summary>
     [Parameter] public DateTime? From { get; set; }
     [Parameter] public DateTime Today { get; set; } = DateTime.Today;
-    [Parameter] public string AriaLabel { get; set; } = "Practice calendar";
+    [Parameter] public string AriaLabel { get; set; } = Strings.Chart_Calendar;
 
     protected override string Kind => "calendar";
 
@@ -38,7 +38,7 @@
             {
                 date = IsoDate(d),
                 level,
-                tip = sec > 0 ? Stats.Duration(sec) : did ? "Practised, no time logged" : "No practice",
+                tip = sec > 0 ? Stats.Duration(sec) : did ? Strings.Chart_PractisedNoTime : Strings.Chart_NoPractice,
                 sub = Stats.Day(d),
                 faded = From is { } f && d < f.Date,
                 today = d == today,

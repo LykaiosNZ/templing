@@ -59,6 +59,33 @@
         // MainLayout: whether the nav drawer lies over the page (below MudBlazor's md), asked before MudBlazor's own scripts are up
         function templingMatches(query) { return window.matchMedia(query).matches; }
         function templingTrack(name, data) { if (templingAnalyticsOn && window.umami) window.umami.track(name, data || undefined); }
+
+        // The app's language (docs/localisation.md). The script at the end of <body> starts Blazor once the saved choice
+        // (Settings > Language) has been read, in a language the app has: the .NET culture can't change after that, as
+        // Blazor only downloads the date and number data for the one it starts in. MainLayout then calls templingLocalise.
+        var templingLanguages = ['en'];   // Languages.All in Services/Languages.cs, English first (LanguageTests checks)
+        var templingStartIn;
+        var templingLanguage = new Promise(function (resolve) { templingStartIn = resolve; });
+        // The culture to start in: the saved language if this build has it, else the first of the browser's languages it
+        // has, else English. The browser's own tag for that language keeps its region's formats (en-NZ, de-AT).
+        function templingCulture(saved) {
+            var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+            function has(code) { return templingLanguages.indexOf(code) >= 0; }
+            function base(tag) { return String(tag || '').split('-')[0].toLowerCase(); }
+            var lang = typeof saved === 'string' && has(saved.toLowerCase()) ? saved.toLowerCase() : null;
+            for (var i = 0; i < langs.length && !lang; i++) if (has(base(langs[i]))) lang = base(langs[i]);
+            lang = lang || templingLanguages[0];
+            for (var j = 0; j < langs.length; j++) if (base(langs[j]) === lang) return langs[j];
+            return lang;
+        }
+        // <html lang> and the error panel below (shown when C# can't be), in the app's language
+        function templingLocalise(lang, text) {
+            document.documentElement.lang = lang;
+            ['title', 'text', 'dismiss', 'reload'].forEach(function (k) {
+                var e = document.getElementById('error-ui-' + k);
+                if (e && text && text[k]) e.textContent = text[k];
+            });
+        }
     </script>
 </head>
 
@@ -85,12 +112,17 @@
             // If IndexedDB never answers, the app decides once it has loaded (Analytics.ApplyAsync).
             var decided = false;
             function analytics(on) { if (!decided) { decided = true; templingAnalytics(on); } }
+            // And the language to start the app in (templingLanguage): the browser's unless one was picked. Blazor waits for
+            // this, so if IndexedDB is slow to answer the app starts in the browser's language rather than not at all.
+            var started = false;
+            function language(code) { if (!started) { started = true; templingStartIn(templingCulture(code)); } }
+            setTimeout(function () { language(null); }, 2000);
             // the demo build (pages.yml marks its <html data-demo>) keeps its settings in memory, and the IndexedDB here is someone's real data
-            if (document.documentElement.hasAttribute('data-demo')) { analytics(true); return; }
+            if (document.documentElement.hasAttribute('data-demo')) { analytics(true); language(null); return; }
             try {
                 var q = indexedDB.open('templing');   // DB_NAME in js/db.js
                 q.onupgradeneeded = function (e) { e.target.transaction.abort(); };
-                q.onerror = function () { analytics(true); };
+                q.onerror = function () { analytics(true); language(null); };
                 q.onsuccess = function () {
                     var db = q.result;
                     try {
@@ -98,6 +130,7 @@
                         g.onsuccess = function () {
                             var s = g.result, root = document.documentElement;
                             analytics(!(s && s.Analytics === false));
+                            language(s && s.Language);
                             if (s && s.DarkMode === false) root.classList.add('boot-light');
                             // custom accent and good colour (Settings > Colours), so the loading screen isn't the built-in orange
                             var c = s && s.Colours;
@@ -107,27 +140,30 @@
                             if (c && c.Dark && c.Dark.good) root.style.setProperty('--boot-good-dark', c.Dark.good);
                             db.close();
                         };
-                        g.onerror = function () { analytics(true); db.close(); };
-                    } catch (e) { analytics(true); db.close(); }
+                        g.onerror = function () { analytics(true); language(null); db.close(); };
+                    } catch (e) { analytics(true); language(null); db.close(); }
                 };
-            } catch (e) { analytics(true); }
+            } catch (e) { analytics(true); language(null); }
         })();
     </script>
 
     <!-- shown by Blazor (display: block) on an unhandled exception; .reload and .dismiss are wired up by blazor.webassembly.js.
-         Styled in templing.css with fallbacks, since it may appear before the theme is applied. -->
+         Styled in templing.css with fallbacks, since it may appear before the theme is applied. The text is English until
+         the app has started, then the app's language (templingLocalise). -->
     <div id="blazor-error-ui" role="alertdialog" aria-modal="true" aria-labelledby="error-ui-title" aria-describedby="error-ui-text">
         <div class="error-ui-card">
             <svg class="error-ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 11c-.55 0-1-.45-1-1V8c0-.55.45-1 1-1s1 .45 1 1v4c0 .55-.45 1-1 1zm1 4h-2v-2h2v2z"/></svg>
             <h2 id="error-ui-title" class="error-ui-title">Something went wrong</h2>
             <p id="error-ui-text" class="error-ui-text">Templing hit an error it couldn't recover from. Everything you've saved is still on this device.</p>
             <div class="error-ui-actions">
-                <a href="." class="dismiss error-ui-button">Dismiss</a>
-                <a href="." class="reload error-ui-button primary">Reload</a>
+                <a href="." id="error-ui-dismiss" class="dismiss error-ui-button">Dismiss</a>
+                <a href="." id="error-ui-reload" class="reload error-ui-button primary">Reload</a>
             </div>
         </div>
     </div>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <!-- autostart off: Blazor starts once the saved language is known (templingLanguage, in the language it names) -->
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+    <script>templingLanguage.then(function (culture) { Blazor.start({ applicationCulture: culture }); });</script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
     <script src="js/drag#[.{fingerprint}].js"></script>
 </body>

@@ -1,7 +1,21 @@
 namespace Templing.Services;
 
 /// <summary>A metronome click: a hi/lo pair of samples, <c>wwwroot/sounds/{Id}_hi.wav</c> and <c>{Id}_lo.wav</c>.</summary>
-public record ClickSound(string Id, string Name, string Group);
+/// <summary>A click sound. Its name and group are read in the app's language when asked for.</summary>
+public record ClickSound(string Id)
+{
+    // <Type>_<Name>[_<Variation>]: "Perc_Tamb_A" is "Tambourine A"
+    public string Name
+    {
+        get
+        {
+            var parts = Id.Split('_');
+            var name = Strings.ResourceManager.GetString("Sound_" + parts[1], Strings.Culture) ?? parts[1];
+            return parts.Length > 2 ? $"{name} {parts[2]}" : name;
+        }
+    }
+    public string Group => Id.StartsWith("Perc_") ? Strings.Sound_Percussion : Strings.Sound_Synth;
+}
 
 /// <summary>
 /// The metronome's click sounds. Samples by Ludwig Peter Müller (CC0, see <c>wwwroot/sounds/Credits.txt</c>).
@@ -13,19 +27,6 @@ public static class ClickSounds
     /// <summary>The click when nothing has been chosen (Settings > Metronome > Click sound).</summary>
     public const string Default = "Perc_MetronomeQuartz";
 
-    static readonly Dictionary<string, string> Names = new()
-    {
-        ["ClickToy"] = "Click toy",
-        ["HeadKnock"] = "Head knock",
-        ["MetronomeQuartz"] = "Quartz metronome",
-        ["MouthPop"] = "Mouth pop",
-        ["MusicStand"] = "Music stand",
-        ["PracticePad"] = "Practice pad",
-        ["Tamb"] = "Tambourine",
-        ["TrashCan"] = "Trash can",
-        ["WhistleParty"] = "Party whistle",
-        ["WhistleRef"] = "Referee whistle",
-    };
 
     static readonly string[] Ids =
     [
@@ -42,20 +43,8 @@ public static class ClickSounds
     ];
 
     /// <summary>Every sound, percussion first, in the order the pickers list them.</summary>
-    public static readonly IReadOnlyList<ClickSound> All = Ids.Select(Make).ToList();
-
-    static ClickSound Make(string id)
-    {
-        // <Type>_<Name>[_<Variation>]
-        var parts = id.Split('_');
-        var name = Names.TryGetValue(parts[1], out var n) ? n : Words(parts[1]);
-        if (parts.Length > 2) name += " " + parts[2];
-        return new ClickSound(id, name, parts[0] == "Perc" ? "Percussion" : "Synth");
-    }
-
-    /// <summary>"ClickToy" → "Click toy".</summary>
-    static string Words(string camel) =>
-        string.Concat(camel.Select((c, i) => i > 0 && char.IsUpper(c) ? " " + char.ToLowerInvariant(c) : c.ToString()));
+    /// <remarks>Each sound's name is <c>Sound_&lt;Name&gt;</c> in Strings.resx (<c>LanguageTests</c> checks there's one).</remarks>
+    public static readonly IReadOnlyList<ClickSound> All = Ids.Select(id => new ClickSound(id)).ToList();
 
     public static ClickSound? Find(string? id) => All.FirstOrDefault(s => s.Id == id);
 

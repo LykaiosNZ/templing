@@ -9,7 +9,7 @@
 
 @if (Ended)
 {
-    <div class="session-end" role="region" aria-label="Session">
+    <div class="session-end" role="region" aria-label="@Strings.Session_Label">
         <div class="session-end-title">
             @if (Title != null)
             {
@@ -17,26 +17,26 @@
             }
             else
             {
-                <span>@Heading <strong>@Stats.Clock(Metro.SessionActiveSec)</strong> practised@(Detail is { } d ? $" · {d}" : "").</span>
+                <span>@((Detail is null ? Strings.Session_Ended : Strings.Session_EndedDetail).Html(Heading, TextExtensions.Strong(Stats.Clock(Metro.SessionActiveSec)), Detail))</span>
             }
         </div>
         <div class="session-end-actions">
             @Lead
             @if (HasTime)
             {
-                <MudButton Variant="@(Lead == null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Log">Log @Stats.Clock(Metro.SessionActiveSec)</MudButton>
+                <MudButton Variant="@(Lead == null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Log">@string.Format(Strings.Session_Log, Stats.Clock(Metro.SessionActiveSec))</MudButton>
             }
             @Extras
             @if (HasTime)
             {
-                <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Discard">Discard</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Discard">@Strings.Practice_Discard</MudButton>
             }
         </div>
     </div>
 }
 else if (HasTime && !Runner.Active)
 {
-    <div class="session-line muted">This session: <strong>@Stats.Clock(Metro.SessionActiveSec)</strong> practised@(Detail is { } d ? $" · {d}" : "")</div>
+    <div class="session-line muted">@((Detail is null ? Strings.Session_Line : Strings.Session_LineDetail).Html(TextExtensions.Strong(Stats.Clock(Metro.SessionActiveSec)), Detail))</div>
 }
 
 @code {
@@ -58,9 +58,9 @@ else if (HasTime && !Runner.Active)
     /// <summary>Why it stopped: the intervals finished, the speed trainer hit its target, or you stopped it.</summary>
     string Heading => Metro.LastFinishReason switch
     {
-        "interval" => "Done!",
-        "training" => "Target tempo reached.",
-        _ => "Paused.",
+        "interval" => Strings.Session_Done,
+        "training" => Strings.Session_TargetReached,
+        _ => Strings.Session_Paused,
     };
 
     // the practised time ticks while playing, without any parameter changing
@@ -79,7 +79,7 @@ else if (HasTime && !Runner.Active)
         await metro.StopAsync();
         if (!await LogDialog.ShowAsync(dialogs, metro.BuildSessionLog(), isNew: true)) return false;
         metro.ResetSession();
-        snackbar.Add("Session logged", Severity.Success);
+        snackbar.Add(Strings.Session_Logged, Severity.Success);
         return true;
     }
 

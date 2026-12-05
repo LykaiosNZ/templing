@@ -10,50 +10,51 @@
 
 @if (Runner.Active && Runner.Plan is { } plan && Runner.Current is { } step)
 {
-    <section class="plan-bar @(step.Kind == PlanStepKind.Rest ? "rest" : "")" aria-label="Practice plan">
+    <section class="plan-bar @(step.Kind == PlanStepKind.Rest ? "rest" : "")" aria-label="@Strings.PlanBar_Label">
         <div class="plan-bar-main">
             <div class="plan-bar-info">
-                <span class="plan-name">@plan.Name <span class="plan-left">· step @(Runner.Index + 1) of @plan.Steps.Count · about @Stats.Duration((int)(Runner.MinutesLeft * 60)) left</span></span>
+                <span class="plan-name">@plan.Name <span class="plan-left">@string.Format(Strings.PlanBar_Where, Runner.Index + 1, plan.Steps.Count, Stats.Duration((int)(Runner.MinutesLeft * 60)))</span></span>
                 <span class="plan-step">
                     <strong>@Runner.Describe(step)</strong>
-                    <span class="muted plan-step-meta"> · @step.IntervalText@(step.Kind == PlanStepKind.Piece ? $" · {(step.Mode == StepMode.Timer ? "timer" : "metronome")}" : "")@(step.TempoText(Store.GetPiece(step.PieceId)?.Unit ?? TempoUnit.Bpm) is { Length: > 0 } tt ? $" · {tt}" : "")</span>
+                    <span class="muted plan-step-meta"> · @step.IntervalText@(step.Kind == PlanStepKind.Piece ? $" · {(step.Mode == StepMode.Timer ? Strings.PlanStep_ModeTimer : Strings.PlanStep_ModeMetronome)}" : "")@(step.TempoText(Store.GetPiece(step.PieceId)?.Unit ?? TempoUnit.Bpm) is { Length: > 0 } tt ? $" · {tt}" : "")</span>
                 </span>
-                <span class="plan-next muted">@(Runner.NextStep is { } next ? $"Next: {Runner.Describe(next)} · {next.IntervalText}" : "Last step")</span>
+                <span class="plan-next muted">@(Runner.NextStep is { } next ? string.Format(Strings.PlanBar_Next, Runner.Describe(next), next.IntervalText) : Strings.PlanBar_LastStep)</span>
             </div>
             <div class="plan-bar-actions">
                 @if (Runner.State == StepState.Ready)
                 {
                     <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Runner.StartStepAsync()">
-                        @(step.Kind == PlanStepKind.Rest ? "Start rest" : StepTimeSec >= 1 ? "Resume" : "Start step")
+                        @(step.Kind == PlanStepKind.Rest ? Strings.PlanBar_StartRest : StepTimeSec >= 1 ? Strings.PlanBar_Resume : Strings.PlanBar_StartStep)
                     </MudButton>
                     @if (step.Kind != PlanStepKind.Rest && StepTimeSec >= 1)
                     {
-                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Done" OnClick="FinishEarly">Finish step</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Done" OnClick="FinishEarly">@Strings.PlanBar_FinishStep</MudButton>
                     }
                 }
-                <span class="plan-nav" role="group" aria-label="Step navigation">
-                    <MudTooltip Text="Back">
-                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.SkipPrevious" aria-label="Previous step" Disabled="Runner.Index == 0" OnClick="Back" />
+                <span class="plan-nav" role="group" aria-label="@Strings.PlanBar_Navigation">
+                    <MudTooltip Text="@Strings.PlanBar_Back">
+                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.SkipPrevious" aria-label="@Strings.PlanBar_PreviousStep" Disabled="Runner.Index == 0" OnClick="Back" />
                     </MudTooltip>
-                    <MudTooltip Text="@(Runner.IsLast ? "Finish" : "Skip")">
-                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.SkipNext" aria-label="@(Runner.IsLast ? "Finish the plan" : "Skip to the next step")" OnClick="Skip" />
+                    <MudTooltip Text="@(Runner.IsLast ? Strings.PlanBar_Finish : Strings.PlanBar_Skip)">
+                        <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.SkipNext" aria-label="@(Runner.IsLast ? Strings.PlanBar_FinishPlan : Strings.PlanBar_SkipToNext)" OnClick="Skip" />
                     </MudTooltip>
                 </span>
-                <MudTooltip Text="Edit plan">
-                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@($"Edit {plan.Name}")" OnClick="EditPlan" />
+                <MudTooltip Text="@Strings.Plan_Edit">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@string.Format(Strings.Common_EditName, plan.Name)" OnClick="EditPlan" />
                 </MudTooltip>
-                <MudTooltip Text="End plan">
-                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" Class="plan-end" aria-label="@($"End {plan.Name}")" OnClick="End" />
+                <MudTooltip Text="@Strings.Plan_End">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" Class="plan-end" aria-label="@string.Format(Strings.Plan_EndName, plan.Name)" OnClick="End" />
                 </MudTooltip>
             </div>
         </div>
-        <div class="plan-dots" role="group" aria-label="Steps">
+        <div class="plan-dots" role="group" aria-label="@Strings.Plan_Steps">
             @for (int i = 0; i < plan.Steps.Count; i++)
             {
                 var idx = i;
                 var s = plan.Steps[i];
                 var state = i == Runner.Index ? "on" : Runner.Completed.Contains(s.Id) ? "done" : i < Runner.Index ? "skipped" : "";
-                var label = $"Step {i + 1}: {Runner.Describe(s)} · {s.IntervalText}{(state == "done" ? " (done)" : state == "skipped" ? " (skipped)" : state == "on" ? " (current)" : "")}";
+                var label = string.Format(Strings.PlanBar_Dot, i + 1, Runner.Describe(s), s.IntervalText)
+                    + (state == "done" ? Strings.PlanBar_DotDone : state == "skipped" ? Strings.PlanBar_DotSkipped : state == "on" ? Strings.PlanBar_DotCurrent : "");
                 <button type="button" class="plan-dot @state @(s.Kind == PlanStepKind.Rest ? "rest" : s.Kind == PlanStepKind.Free ? "free" : "")" title="@label" aria-label="@label"
                         aria-current="@(state == "on" ? "step" : null)" @onclick="() => JumpTo(idx)"></button>
             }
@@ -62,21 +63,21 @@
 }
 else if (Runner.Summary is { } sum)
 {
-    <section class="plan-bar done" aria-label="Plan finished" role="status">
+    <section class="plan-bar done" aria-label="@Strings.PlanBar_Finished" role="status">
         <div class="plan-bar-main">
             <div class="plan-bar-info">
                 <span class="plan-name">@sum.Name</span>
                 <span class="plan-step">
-                    <strong>@(sum.Logs > 0 || sum.Done > 0 ? "Plan complete." : "Plan ended.")</strong>
-                    <span class="muted"> @sum.Done of @sum.Steps steps · @(sum.Logs == 1 ? "1 log" : $"{sum.Logs} logs") · @Stats.Duration(sum.LoggedSec) practised</span>
+                    <strong>@(sum.Logs > 0 || sum.Done > 0 ? Strings.PlanBar_Complete : Strings.PlanBar_Ended)</strong>
+                    <span class="muted"> @Strings.PlanBar_DoneSteps.Plural(sum.Steps, sum.Done) · @Strings.PlanBar_Logs.Plural(sum.Logs) · @string.Format(Strings.PlanBar_Practised, Stats.Duration(sum.LoggedSec))</span>
                 </span>
             </div>
             <div class="plan-bar-actions">
-                <MudTooltip Text="Plan history">
-                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.History" Href="@($"plans/{sum.PlanId}")" aria-label="@($"{sum.Name} history")" OnClick="() => Runner.DismissSummary()" />
+                <MudTooltip Text="@Strings.PlanBar_History">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.History" Href="@($"plans/{sum.PlanId}")" aria-label="@string.Format(Strings.PlanBar_HistoryName, sum.Name)" OnClick="() => Runner.DismissSummary()" />
                 </MudTooltip>
-                <MudTooltip Text="Dismiss">
-                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" aria-label="Dismiss" OnClick="() => Runner.DismissSummary()" />
+                <MudTooltip Text="@Strings.Common_Dismiss">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Close" aria-label="@Strings.Common_Dismiss" OnClick="() => Runner.DismissSummary()" />
                 </MudTooltip>
             </div>
         </div>
@@ -110,7 +111,7 @@ else if (Runner.Summary is { } sum)
     /// <summary>A changed current step starts again, so its practice time is logged or discarded first (backing out keeps the editor open).</summary>
     async Task<bool> ApplyEdit(PracticePlan edited, bool toPlan)
     {
-        if (Runner.ChangesCurrentStep(edited) && !await ConfirmLeave("Change this step")) return false;
+        if (Runner.ChangesCurrentStep(edited) && !await ConfirmLeave(Strings.PlanBar_ChangeStep)) return false;
         await Runner.ApplyEditAsync(edited, toPlan);
         return true;
     }
@@ -143,7 +144,7 @@ else if (Runner.Summary is { } sum)
         if (!ask)
         {
             await Store.SaveLogAsync(log);
-            Snackbar.Add($"Logged {Stats.Clock(Metro.SessionActiveSec)} of {Runner.Describe(step)}", Severity.Success);
+            Snackbar.Add(string.Format(Strings.Practice_LoggedOf, Stats.Clock(Metro.SessionActiveSec), Runner.Describe(step)), Severity.Success);
             saved = true;
         }
         else saved = await LogDialog.ShowAsync(Dialogs, log, isNew: true);
@@ -177,14 +178,16 @@ else if (Runner.Summary is { } sum)
     /// Before leaving a step that's running or has practice time: log it, discard it, or keep going. Logging always
     /// shows the log dialog (auto-log is only for steps that reach their end); backing out of it stays. Returns false to stay.
     /// </summary>
+    /// <param name="verb">What's about to happen, as a button ("Leave this step"); the title asks it.</param>
     async Task<bool> ConfirmLeave(string verb)
     {
         if (Runner.Current is not { } step) return true;
         if (HasUnlogged)
         {
-            var r = await ConfirmDialog.ShowAsync(Dialogs, $"{verb}?",
-                $"You have {Stats.Duration((int)UnloggedSec)} {(Free ? "of free practice" : $"on {Runner.Describe(step)}")} that hasn't been logged.",
-                "Log it", cancel: "Keep going", alt: "Discard", altDestructive: true);
+            var r = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Common_Question, verb),
+                Free ? string.Format(Strings.PlanBar_UnloggedFree, Stats.Duration((int)UnloggedSec))
+                    : string.Format(Strings.PlanBar_Unlogged, Stats.Duration((int)UnloggedSec), Runner.Describe(step)),
+                Strings.Practice_LogIt, cancel: Strings.Practice_KeepGoing, alt: Strings.Practice_Discard, altDestructive: true);
             if (r == null) return false;
             await Metro.StopAsync();
             if (r == true) return await LogCurrent(step, ask: true);
@@ -193,8 +196,8 @@ else if (Runner.Summary is { } sum)
         }
         if (Metro.IsRunning)
         {
-            var ok = await ConfirmDialog.ShowAsync(Dialogs, $"{verb}?",
-                $"{(step.Kind == PlanStepKind.Rest ? "Your rest" : "This step")} is still running.", verb, cancel: "Keep going");
+            var ok = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Common_Question, verb),
+                step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning, verb, cancel: Strings.Practice_KeepGoing);
             if (ok != true) return false;
             await Metro.StopAsync();
         }
@@ -204,19 +207,19 @@ else if (Runner.Summary is { } sum)
     async Task JumpTo(int index)
     {
         if (index == Runner.Index || index < 0) return;
-        if (!await ConfirmLeave("Leave this step")) return;
+        if (!await ConfirmLeave(Strings.PlanBar_LeaveStep)) return;
         await Runner.GoToAsync(index);
     }
 
     async Task Back()
     {
-        if (Runner.Index == 0 || !await ConfirmLeave("Leave this step")) return;
+        if (Runner.Index == 0 || !await ConfirmLeave(Strings.PlanBar_LeaveStep)) return;
         await Runner.BackAsync();
     }
 
     async Task Skip()
     {
-        if (!await ConfirmLeave(Runner.IsLast ? "Finish the plan" : "Skip this step")) return;
+        if (!await ConfirmLeave(Runner.IsLast ? Strings.PlanBar_FinishPlan : Strings.PlanBar_SkipStep)) return;
         if (Runner.IsLast) await Runner.EndAsync(finished: true);
         else await Runner.SkipAsync();
     }
@@ -225,13 +228,13 @@ else if (Runner.Summary is { } sum)
     {
         if (HasUnlogged || Metro.IsRunning)
         {
-            if (!await ConfirmLeave("End plan")) return;
+            if (!await ConfirmLeave(Strings.Plan_End)) return;
         }
         else
         {
-            var ok = await ConfirmDialog.ShowAsync(Dialogs, "End plan?",
-                $"You're on step {Runner.Index + 1} of {Runner.Plan?.Steps.Count}. Logs already saved are kept.",
-                "End plan", cancel: "Keep going");
+            var ok = await ConfirmDialog.ShowAsync(Dialogs, Strings.Plan_EndTitle,
+                string.Format(Strings.PlanBar_EndMessage, Runner.Index + 1, Runner.Plan?.Steps.Count),
+                Strings.Plan_End, cancel: Strings.Practice_KeepGoing);
             if (ok != true) return;
         }
         await Runner.EndAsync();

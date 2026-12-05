@@ -8,60 +8,84 @@
 @inject Devices Devices
 @implements IDisposable
 
-<PageTitle>Settings · Templing</PageTitle>
+<PageTitle>@Strings.Settings_PageTitle · Templing</PageTitle>
 
 <div class="page-head">
-    <h1 class="page-title" tabindex="-1">Settings &amp; data</h1>
+    <h1 class="page-title" tabindex="-1">@Strings.Nav_Settings</h1>
 </div>
 
 @DemoNotice
 
 <div class="settings-list">
+    @* only once there's a language to choose (Languages.All) *@
+    @if (Languages.All.Count > 1)
+    {
+        <section aria-labelledby="set-language">
+            <h2 class="settings-heading" id="set-language">@Strings.Settings_Language</h2>
+            <div class="setting-row">
+                <div class="setting-text">
+                    <div class="setting-title">@Strings.Settings_AppLanguage</div>
+                    <div class="setting-desc">@Strings.Settings_LanguageDesc</div>
+                </div>
+                <div class="setting-control">
+                    <MudSelect T="string" Value="@(Languages.Find(Store.Settings.Language)?.Code ?? "")" ValueChanged="SetLanguage" aria-label="@Strings.Settings_AppLanguage"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
+                        <MudSelectItem T="string" Value="@("")">@Strings.Settings_DeviceLanguage</MudSelectItem>
+                        @foreach (var l in Languages.All)
+                        {
+                            <MudSelectItem T="string" Value="@l.Code"><span lang="@l.Code">@l.Name</span></MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+            </div>
+        </section>
+    }
+
     <section aria-labelledby="set-practice">
-        <h2 class="settings-heading" id="set-practice">Practice</h2>
+        <h2 class="settings-heading" id="set-practice">@Strings.Settings_Practice</h2>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Weekly goal</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_WeeklyGoal</div></div>
             <div class="setting-control">
                 <DurationInput Seconds="Store.Settings.WeeklyGoalMin * 60.0" SecondsChanged="async v => { Store.Settings.WeeklyGoalMin = (int)Math.Round((v ?? 0) / 60); await Save(); }"
-                               AriaLabel="Weekly goal" StepSeconds="900" MaxSeconds="100 * 3600" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:140px" />
+                               AriaLabel="@Strings.Settings_WeeklyGoal" StepSeconds="900" MaxSeconds="100 * 3600" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:140px" />
             </div>
         </div>
     </section>
 
     <section aria-labelledby="set-plans">
-        <h2 class="settings-heading" id="set-plans">Plans</h2>
+        <h2 class="settings-heading" id="set-plans">@Strings.Settings_Plans</h2>
         <div class="setting-row">
             <div class="setting-text">
-                <div class="setting-title">Log finished steps automatically</div>
-                <div class="setting-desc">Free practice always asks, so you can pick the piece.</div>
+                <div class="setting-title">@Strings.Settings_AutoLog</div>
+                <div class="setting-desc">@Strings.Settings_AutoLogDesc</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoLogPlanSteps" @bind-Value:after="Save" Color="Color.Primary" aria-label="Log finished plan steps automatically" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoLogPlanSteps" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_AutoLogAria" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
             <div class="setting-text">
-                <div class="setting-title">Start the next step automatically</div>
-                <div class="setting-desc">Rests always start on their own.</div>
+                <div class="setting-title">@Strings.Settings_AutoStart</div>
+                <div class="setting-desc">@Strings.Settings_AutoStartDesc</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoStartPlanSteps" @bind-Value:after="Save" Color="Color.Primary" aria-label="Start the next plan step automatically" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoStartPlanSteps" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_AutoStartAria" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Start steps automatically on Skip and Back</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_AutoStartSkip</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoStartPlanStepsOnSkip" @bind-Value:after="Save" Color="Color.Primary" aria-label="Start plan steps automatically on Skip and Back" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoStartPlanStepsOnSkip" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_AutoStartSkipAria" Class="ma-0" />
             </div>
         </div>
     </section>
 
     <section aria-labelledby="set-metronome">
-        <h2 class="settings-heading" id="set-metronome">Metronome</h2>
+        <h2 class="settings-heading" id="set-metronome">@Strings.Settings_Metronome</h2>
         <div class="setting-row">
             <div class="setting-text">
-                <div class="setting-title">Click sound</div>
-                <div class="setting-desc">Pieces and custom metronomes can have their own.</div>
+                <div class="setting-title">@Strings.Sound_Label</div>
+                <div class="setting-desc">@Strings.Settings_ClickSoundDesc</div>
             </div>
             <div class="setting-control">
                 <ClickSoundPicker Value="@ClickSounds.Resolve(Store.Settings.Metronome.Sound)" ValueChanged="SetClickSound" Label="@null" />
@@ -69,127 +93,127 @@
         </div>
         @{ var m = Store.Settings.Metronome; }
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Tempo slider</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_TempoSlider</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.TempoSlider" @bind-Value:after="Save" Color="Color.Primary" aria-label="Tempo slider" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="m.TempoSlider" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_TempoSlider" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Beat display</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_BeatDisplay</div></div>
             <div class="setting-control">
-                <MudSelect T="BeatDisplayStyle" @bind-Value="m.BeatDisplay" @bind-Value:after="Save" aria-label="Beat display"
+                <MudSelect T="BeatDisplayStyle" @bind-Value="m.BeatDisplay" @bind-Value:after="Save" aria-label="@Strings.Settings_BeatDisplay"
                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
-                    <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Strip">Strip</MudSelectItem>
-                    <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Ring">Ring</MudSelectItem>
-                    <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Both">Strip and ring</MudSelectItem>
+                    <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Strip">@Strings.Settings_Strip</MudSelectItem>
+                    <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Ring">@Strings.Settings_Ring</MudSelectItem>
+                    <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Both">@Strings.Settings_StripAndRing</MudSelectItem>
                 </MudSelect>
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Fill</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_Fill</div></div>
             <div class="setting-control">
-                <MudSelect T="BeatFill" @bind-Value="m.BeatFill" @bind-Value:after="Save" aria-label="Fill"
+                <MudSelect T="BeatFill" @bind-Value="m.BeatFill" @bind-Value:after="Save" aria-label="@Strings.Settings_Fill"
                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
-                    <MudSelectItem T="BeatFill" Value="BeatFill.OnClick">On the click</MudSelectItem>
-                    <MudSelectItem T="BeatFill" Value="BeatFill.Sweep">Sweep</MudSelectItem>
+                    <MudSelectItem T="BeatFill" Value="BeatFill.OnClick">@Strings.Settings_OnTheClick</MudSelectItem>
+                    <MudSelectItem T="BeatFill" Value="BeatFill.Sweep">@Strings.Settings_Sweep</MudSelectItem>
                 </MudSelect>
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">New bar</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_NewBar</div></div>
             <div class="setting-control">
-                <MudSelect T="NewBarStyle" @bind-Value="m.NewBar" @bind-Value:after="Save" aria-label="New bar"
+                <MudSelect T="NewBarStyle" @bind-Value="m.NewBar" @bind-Value:after="Save" aria-label="@Strings.Settings_NewBar"
                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
-                    <MudSelectItem T="NewBarStyle" Value="NewBarStyle.Clear">Clear</MudSelectItem>
-                    <MudSelectItem T="NewBarStyle" Value="NewBarStyle.Fade">Fade</MudSelectItem>
-                    <MudSelectItem T="NewBarStyle" Value="NewBarStyle.EmptyOut">Empty out every other bar</MudSelectItem>
+                    <MudSelectItem T="NewBarStyle" Value="NewBarStyle.Clear">@Strings.Settings_Clear</MudSelectItem>
+                    <MudSelectItem T="NewBarStyle" Value="NewBarStyle.Fade">@Strings.Settings_Fade</MudSelectItem>
+                    <MudSelectItem T="NewBarStyle" Value="NewBarStyle.EmptyOut">@Strings.Settings_EmptyOut</MudSelectItem>
                 </MudSelect>
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Pulse on each new bar</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_Pulse</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.BarPulse" @bind-Value:after="Save" Color="Color.Primary" aria-label="Pulse on each new bar" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="m.BarPulse" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Pulse" Class="ma-0" />
             </div>
         </div>
         @if (m.BarPulse)
         {
             <div class="setting-row setting-row-sub">
-                <div class="setting-text"><div class="setting-title">Pulse intensity</div></div>
+                <div class="setting-text"><div class="setting-title">@Strings.Settings_PulseIntensity</div></div>
                 <div class="setting-control">
-                    <MudSelect T="PulseIntensity" @bind-Value="m.BarPulseIntensity" @bind-Value:after="Save" aria-label="Pulse intensity"
+                    <MudSelect T="PulseIntensity" @bind-Value="m.BarPulseIntensity" @bind-Value:after="Save" aria-label="@Strings.Settings_PulseIntensity"
                                Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
-                        <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Subtle">Subtle</MudSelectItem>
-                        <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Medium">Medium</MudSelectItem>
-                        <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Strong">Strong</MudSelectItem>
+                        <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Subtle">@Strings.Settings_Subtle</MudSelectItem>
+                        <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Medium">@Strings.Settings_Medium</MudSelectItem>
+                        <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Strong">@Strings.Settings_Strong</MudSelectItem>
                     </MudSelect>
                 </div>
             </div>
         }
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Flash on each beat</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_Flash</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.Flash" @bind-Value:after="Save" Color="Color.Primary" aria-label="Flash on each beat" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="m.Flash" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Flash" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Mark the first beat</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_MarkFirst</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.MarkFirstBeat" @bind-Value:after="Save" Color="Color.Primary" aria-label="Mark the first beat" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="m.MarkFirstBeat" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_MarkFirst" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Show subdivisions</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_ShowSubdivisions</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.ShowSubdivisions" @bind-Value:after="Save" Color="Color.Primary" aria-label="Show subdivisions" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="m.ShowSubdivisions" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_ShowSubdivisions" Class="ma-0" />
             </div>
         </div>
         @if (m.ShowSubdivisions)
         {
             <div class="setting-row setting-row-sub">
-                <div class="setting-text"><div class="setting-title">Thinner subdivisions</div></div>
+                <div class="setting-text"><div class="setting-title">@Strings.Settings_ThinSubdivisions</div></div>
                 <div class="setting-control">
-                    <MudSwitch T="bool" @bind-Value="m.ThinSubdivisions" @bind-Value:after="Save" Color="Color.Primary" aria-label="Thinner subdivisions" Class="ma-0" />
+                    <MudSwitch T="bool" @bind-Value="m.ThinSubdivisions" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_ThinSubdivisions" Class="ma-0" />
                 </div>
             </div>
         }
     </section>
 
     <section aria-labelledby="set-presets">
-        <h2 class="settings-heading" id="set-presets">Interval presets</h2>
+        <h2 class="settings-heading" id="set-presets">@Strings.Settings_IntervalPresets</h2>
         <div class="setting-row setting-row-top">
-            <div class="setting-text"><div class="setting-title">Metronome intervals</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_MetronomeIntervals</div></div>
             <div class="setting-control">
-                <IntervalPresetsEditor List="Store.Settings.MetronomeIntervalPresets" Defaults="IntervalsEditor.MetronomeDefaults" Name="Metronome interval presets"
+                <IntervalPresetsEditor List="Store.Settings.MetronomeIntervalPresets" Defaults="IntervalsEditor.MetronomeDefaults" Name="@Strings.Settings_MetronomeIntervalPresets"
                                        ListChanged="async l => { Store.Settings.MetronomeIntervalPresets = l; await Save(); }" />
             </div>
         </div>
         <div class="setting-row setting-row-top">
-            <div class="setting-text"><div class="setting-title">Timer countdown</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_TimerCountdown</div></div>
             <div class="setting-control">
-                <IntervalPresetsEditor List="Store.Settings.TimerIntervalPresets" Defaults="IntervalsEditor.TimerDefaults" Name="Timer countdown presets"
+                <IntervalPresetsEditor List="Store.Settings.TimerIntervalPresets" Defaults="IntervalsEditor.TimerDefaults" Name="@Strings.Settings_TimerCountdownPresets"
                                        ListChanged="async l => { Store.Settings.TimerIntervalPresets = l; await Save(); }" />
             </div>
         </div>
     </section>
 
     <section aria-labelledby="set-colours">
-        <h2 class="settings-heading" id="set-colours">Colours</h2>
+        <h2 class="settings-heading" id="set-colours">@Strings.Settings_Colours</h2>
         <ColoursEditor />
     </section>
 
     <section aria-labelledby="set-data">
-        <h2 class="settings-heading" id="set-data">Data</h2>
+        <h2 class="settings-heading" id="set-data">@Strings.Settings_Data</h2>
         <div class="setting-row">
             <div class="setting-text">
-                <div class="setting-title">Backup</div>
-                <div class="setting-desc">Score files aren't included. Restore takes plain or compressed backups.</div>
+                <div class="setting-title">@Strings.Settings_Backup</div>
+                <div class="setting-desc">@Strings.Settings_BackupDesc</div>
             </div>
             <div class="setting-control">
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Download" OnClick="ExportJson" Disabled="_busy != null">@(_busy == Busy.Export ? "Exporting…" : "Export")</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Download" OnClick="ExportJson" Disabled="_busy != null">@(_busy == Busy.Export ? Strings.Settings_Exporting : Strings.Settings_Export)</MudButton>
                 <MudFileUpload T="IBrowserFile" @ref="_upload" FilesChanged="ImportJson" Accept=".json,.gz,application/json,application/gzip,application/x-gzip" Class="ma-0">
                     <CustomContent>
-                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Restore" OnClick="@context.OpenFilePickerAsync" Disabled="_busy != null">@(_busy switch { Busy.Read => "Reading…", Busy.Restore => "Restoring…", _ => "Restore…" })</MudButton>
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Restore" OnClick="@context.OpenFilePickerAsync" Disabled="_busy != null">@(_busy switch { Busy.Read => Strings.Settings_Reading, Busy.Restore => Strings.Settings_Restoring, _ => Strings.Settings_RestoreMenu })</MudButton>
                     </CustomContent>
                     <SelectedTemplate />
                 </MudFileUpload>
@@ -197,32 +221,32 @@
         </div>
         <div class="setting-row">
             <div class="setting-text">
-                <div class="setting-title">Compress backups</div>
-                <div class="setting-desc">Exports a .json.gz file, around a tenth of the size, handy for moving to another device.</div>
+                <div class="setting-title">@Strings.Settings_Compress</div>
+                <div class="setting-desc">@Strings.Settings_CompressDesc</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.CompressBackups" @bind-Value:after="Save" Color="Color.Primary" aria-label="Compress backups" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="Store.Settings.CompressBackups" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Compress" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Practice log</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_PracticeLog</div></div>
             <div class="setting-control">
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.TableView" OnClick="ExportCsv">Export CSV</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.TableView" OnClick="ExportCsv">@Strings.Settings_ExportCsv</MudButton>
             </div>
         </div>
         <div class="setting-row">
             <div class="setting-text">
-                <div class="setting-title">Share anonymous usage stats</div>
-                <div class="setting-desc">Counts which screens are opened, and when practice is logged, a piece added or a plan run, with <a href="https://umami.is" target="_blank" rel="noopener">Umami</a>. No cookies, and nothing from your library.</div>
+                <div class="setting-title">@Strings.Settings_Analytics</div>
+                <div class="setting-desc">@Strings.Settings_AnalyticsDesc.Html(new MarkupString("<a href=\"https://umami.is\" target=\"_blank\" rel=\"noopener\">Umami</a>"))</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.Analytics" @bind-Value:after="Save" Color="Color.Primary" aria-label="Share anonymous usage stats" Class="ma-0" />
+                <MudSwitch T="bool" @bind-Value="Store.Settings.Analytics" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Analytics" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Delete all data</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_DeleteAll</div></div>
             <div class="setting-control">
-                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Rounded.DeleteForever" OnClick="ClearAll">Delete…</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Rounded.DeleteForever" OnClick="ClearAll">@Strings.Common_DeleteMenu</MudButton>
             </div>
         </div>
     </section>
@@ -230,26 +254,26 @@
     @DevicesPart
 
     <section aria-labelledby="set-about">
-        <h2 class="settings-heading" id="set-about">About</h2>
+        <h2 class="settings-heading" id="set-about">@Strings.Settings_About</h2>
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Version</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_Version</div></div>
             <div class="setting-control"><span class="setting-value" title="@AppInfo.InformationalVersion">@AppInfo.Version</span></div>
         </div>
         @if (Updates.AvailableDisplay is { } next)
         {
             <div class="setting-row">
                 <div class="setting-text">
-                    <div class="setting-title">New version available</div>
+                    <div class="setting-title">@Strings.Settings_NewVersion</div>
                     <div class="setting-desc" title="@Updates.Available">@next</div>
                 </div>
                 <div class="setting-control">
                     <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Refresh"
-                               OnClick="@(() => Updates.ReloadAsync().AsTask())">Reload</MudButton>
+                               OnClick="@(() => Updates.ReloadAsync().AsTask())">@Strings.Update_Reload</MudButton>
                 </div>
             </div>
         }
         <div class="setting-row">
-            <div class="setting-text"><div class="setting-title">Source code</div></div>
+            <div class="setting-text"><div class="setting-title">@Strings.Settings_SourceCode</div></div>
             <div class="setting-control">
                 <MudButton Variant="Variant.Outlined" StartIcon="@Mdi.Github" EndIcon="@Icons.Material.Rounded.OpenInNew"
                            Href="@AppInfo.RepositoryUrl" Target="_blank" rel="noopener">GitHub</MudButton>
@@ -263,8 +287,7 @@
 #if DEMO_MODE
     private static readonly RenderFragment DemoNotice =
         @<MudAlert Severity="Severity.Info" Class="mb-4">
-            This is the demo: sample data, kept in memory. It never touches the data you keep in this browser, and it starts
-            afresh when you reload.
+            @Strings.Settings_DemoNote
         </MudAlert>;
 #else
     private static readonly RenderFragment? DemoNotice = null;
@@ -284,7 +307,7 @@
         Updates.Changed += OnUpdate;
         if (Restored == 1)
         {
-            Snackbar.Add($"Backup restored, including settings. You now have {Store.Pieces.Count} pieces and {Store.Logs.Count} log entries.", Severity.Success);
+            Snackbar.Add(string.Format(Strings.Settings_RestoredAll, Strings.Backup_Pieces.Plural(Store.Pieces.Count), Strings.Backup_Logs.Plural(Store.Logs.Count)), Severity.Success);
             Nav.NavigateTo("settings", replace: true);
         }
     }
@@ -293,6 +316,16 @@
     public void Dispose() => Updates.Changed -= OnUpdate;
 
     Task Save() => Store.SaveSettingsAsync();
+
+    /// <summary>A new language takes a reload: Blazor starts in it (index.html), and every screen reads its text as it draws.</summary>
+    async Task SetLanguage(string code)
+    {
+        var language = code == "" ? null : code;
+        if (language == Store.Settings.Language) return;
+        Store.Settings.Language = language;
+        await Store.SaveSettingsAsync();
+        Nav.NavigateTo(Nav.Uri, forceLoad: true);
+    }
 
     async Task SetClickSound(string? id)
     {
@@ -350,7 +383,7 @@
         }
         catch (Exception)
         {
-            Snackbar.Add("Couldn't restore that backup.", Severity.Error);
+            Snackbar.Add(Strings.Settings_RestoreFailed, Severity.Error);
         }
         finally
         {
@@ -383,12 +416,12 @@
 
     async Task ClearAll()
     {
-        var ok = await ConfirmDialog.ShowAsync(Dialogs, "Delete all data?",
-            "Every piece, group, log entry, plan, custom metronome and paired device in this browser will be deleted. Export a backup first if you might want it back. This can't be undone.",
-            "Delete everything", destructive: true);
+        var ok = await ConfirmDialog.ShowAsync(Dialogs, Strings.Settings_DeleteAllTitle,
+            Strings.Settings_DeleteAllMessage,
+            Strings.Settings_DeleteEverything, destructive: true);
         if (ok != true) return;
         await Store.ClearAllAsync();
         if (!AppInfo.Demo) await Devices.ResetAsync();
-        Snackbar.Add("All data deleted", Severity.Info);
+        Snackbar.Add(Strings.Settings_AllDeleted, Severity.Info);
     }
 }

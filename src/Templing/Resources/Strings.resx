@@ -1,0 +1,3131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Templing's UI text, in English: the source every translation starts from. See docs/localisation.md.
+     A translation is Strings.<language>.resx beside this file, with the same names. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Time_Hr" xml:space="preserve">
+    <value>{0} hr</value>
+    <comment>A duration in hours, abbreviated. {0} = hours.</comment>
+  </data>
+  <data name="Time_Min" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>A duration in minutes, abbreviated. {0} = minutes.</comment>
+  </data>
+  <data name="Time_Sec" xml:space="preserve">
+    <value>{0} sec</value>
+    <comment>A duration in seconds, abbreviated. {0} = seconds.</comment>
+  </data>
+  <data name="Time_Join" xml:space="preserve">
+    <value> </value>
+    <comment>Put between the parts of a duration: "1 hr" + this + "5 min". A single space in English.</comment>
+  </data>
+  <data name="Date_Day" xml:space="preserve">
+    <value>ddd d MMM</value>
+    <comment>A day in the current year: "Sat 14 Nov".</comment>
+  </data>
+  <data name="Date_DayYear" xml:space="preserve">
+    <value>ddd d MMM yyyy</value>
+    <comment>A day in another year: "Sat 14 Nov 2025".</comment>
+  </data>
+  <data name="Date_DayMonth" xml:space="preserve">
+    <value>d MMM</value>
+    <comment>A date in the current year, without the weekday: "14 Nov".</comment>
+  </data>
+  <data name="Date_DayMonthYear" xml:space="preserve">
+    <value>d MMM yyyy</value>
+    <comment>A date in another year, without the weekday: "14 Nov 2025".</comment>
+  </data>
+  <data name="Ago_Never" xml:space="preserve">
+    <value>never</value>
+    <comment>When something last happened, if it never has. Lower case: it follows other words.</comment>
+  </data>
+  <data name="Ago_Today" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="Ago_Yesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="Ago_Days" xml:space="preserve">
+    <value>one={0} day ago|other={0} days ago</value>
+    <comment>A plural (docs/localisation.md). Used for 2 to 6 days.</comment>
+  </data>
+  <data name="Ago_Weeks" xml:space="preserve">
+    <value>one={0}w ago|other={0}w ago</value>
+    <comment>Weeks ago, abbreviated. A plural. Used for 1 to 4 weeks.</comment>
+  </data>
+  <data name="Stats_ThisWeek" xml:space="preserve">
+    <value>This week</value>
+    <comment>A chart's label for the current week.</comment>
+  </data>
+  <data name="Stats_ThisWeekSoFar" xml:space="preserve">
+    <value>This week so far</value>
+    <comment>Tooltip for the current week's bar.</comment>
+  </data>
+  <data name="Stats_WeekOf" xml:space="preserve">
+    <value>Week of {0}</value>
+    <comment>Tooltip for a week's bar. {0} = the Monday, e.g. "9 Nov".</comment>
+  </data>
+  <data name="Unit_BpmSuffix" xml:space="preserve">
+    <value> bpm</value>
+    <comment>After a tempo in beats per minute: "120 bpm". Starts with a space.</comment>
+  </data>
+  <data name="Unit_PercentSuffix" xml:space="preserve">
+    <value>%</value>
+    <comment>After a tempo as a percentage of a song's tempo: "90%".</comment>
+  </data>
+  <data name="PieceType_Exercise" xml:space="preserve">
+    <value>Exercise</value>
+  </data>
+  <data name="PieceType_RiffLick" xml:space="preserve">
+    <value>Riff / Lick</value>
+  </data>
+  <data name="PieceType_Song" xml:space="preserve">
+    <value>Song</value>
+  </data>
+  <data name="PieceType_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Section_SongParts" xml:space="preserve">
+    <value>Intro|Verse|Pre-chorus|Chorus|Bridge|Solo|Breakdown|Outro</value>
+    <comment>Names offered for a song's sections, separated by |.</comment>
+  </data>
+  <data name="Section_DefaultName" xml:space="preserve">
+    <value>Main</value>
+    <comment>The name of a new piece's only section.</comment>
+  </data>
+  <data name="Section_MeterMixed" xml:space="preserve">
+    <value>{0} (mixed)</value>
+    <comment>A meter that changes within the section. {0} = the first meter, e.g. 4/4.</comment>
+  </data>
+  <data name="Section_PerBeat" xml:space="preserve">
+    <value>one={0} per beat|other={0} per beat</value>
+    <comment>A plural. Clicks per beat, for divisions with no note value.</comment>
+  </data>
+  <data name="Effort_TooEasy" xml:space="preserve">
+    <value>Too easy</value>
+    <comment>How practice felt, 1 of 5.</comment>
+  </data>
+  <data name="Effort_TooEasyAdvice" xml:space="preserve">
+    <value>Push the tempo up</value>
+  </data>
+  <data name="Effort_Comfortable" xml:space="preserve">
+    <value>Comfortable</value>
+    <comment>How practice felt, 2 of 5.</comment>
+  </data>
+  <data name="Effort_ComfortableAdvice" xml:space="preserve">
+    <value>Ready to nudge faster</value>
+  </data>
+  <data name="Effort_JustRight" xml:space="preserve">
+    <value>Just right</value>
+    <comment>How practice felt, 3 of 5.</comment>
+  </data>
+  <data name="Effort_JustRightAdvice" xml:space="preserve">
+    <value>Challenging but clean, stay here</value>
+  </data>
+  <data name="Effort_Struggling" xml:space="preserve">
+    <value>Struggling</value>
+    <comment>How practice felt, 4 of 5.</comment>
+  </data>
+  <data name="Effort_StrugglingAdvice" xml:space="preserve">
+    <value>Getting sloppy, consider easing off</value>
+  </data>
+  <data name="Effort_TooHard" xml:space="preserve">
+    <value>Too hard</value>
+    <comment>How practice felt, 5 of 5.</comment>
+  </data>
+  <data name="Effort_TooHardAdvice" xml:space="preserve">
+    <value>Slow down and clean it up</value>
+  </data>
+  <data name="PlanStep_Trainer" xml:space="preserve">
+    <value>trainer {0} → {1}</value>
+    <comment>A plan step's speed trainer: {0} = start tempo, {1} = end tempo with its unit. Lower case: it follows other words.</comment>
+  </data>
+  <data name="PlanStep_TrainerEveryBars" xml:space="preserve">
+    <value>one=, every bar|other=, every {0} bars</value>
+    <comment>A plural, added after PlanStep_Trainer.</comment>
+  </data>
+  <data name="PlanStep_StartAt" xml:space="preserve">
+    <value>start {0}</value>
+    <comment>A plan step's starting tempo, with its unit. Lower case: it follows other words.</comment>
+  </data>
+  <data name="PlanStep_Rest" xml:space="preserve">
+    <value>{0} rest</value>
+    <comment>A rest step. {0} = its length, e.g. "2 min".</comment>
+  </data>
+  <data name="PlanStep_Rounds" xml:space="preserve">
+    <value>{0} × {1}</value>
+    <comment>Rounds of a step: {0} = rounds, {1} = each round's length.</comment>
+  </data>
+  <data name="PlanStep_RoundRests" xml:space="preserve">
+    <value>, {0} rests</value>
+    <comment>Added after PlanStep_Rounds: the rest between rounds.</comment>
+  </data>
+  <data name="Plan_DefaultName" xml:space="preserve">
+    <value>My routine</value>
+    <comment>A new plan's name.</comment>
+  </data>
+  <data name="Preset_DefaultName" xml:space="preserve">
+    <value>Custom</value>
+    <comment>A new custom metronome's name.</comment>
+  </data>
+  <data name="Metronome_FreeSectionName" xml:space="preserve">
+    <value>Click</value>
+    <comment>The free metronome's section name.</comment>
+  </data>
+  <data name="Colour_Red" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="Colour_Orange" xml:space="preserve">
+    <value>Orange</value>
+  </data>
+  <data name="Colour_Amber" xml:space="preserve">
+    <value>Amber</value>
+  </data>
+  <data name="Colour_Green" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="Colour_Teal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="Colour_Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Colour_Indigo" xml:space="preserve">
+    <value>Indigo</value>
+  </data>
+  <data name="Colour_Purple" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="Colour_Pink" xml:space="preserve">
+    <value>Pink</value>
+  </data>
+  <data name="Colour_Grey" xml:space="preserve">
+    <value>Grey</value>
+  </data>
+  <data name="Note_WithValue" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A note value's name and notation: "Eighth notes (1/8)".</comment>
+  </data>
+  <data name="Note_Whole" xml:space="preserve">
+    <value>Whole notes</value>
+  </data>
+  <data name="Note_WholeTriplets" xml:space="preserve">
+    <value>Whole-note triplets</value>
+  </data>
+  <data name="Note_Half" xml:space="preserve">
+    <value>Half notes</value>
+  </data>
+  <data name="Note_HalfTriplets" xml:space="preserve">
+    <value>Half-note triplets</value>
+  </data>
+  <data name="Note_Quarter" xml:space="preserve">
+    <value>Quarter notes</value>
+  </data>
+  <data name="Note_QuarterTriplets" xml:space="preserve">
+    <value>Quarter-note triplets</value>
+  </data>
+  <data name="Note_Eighth" xml:space="preserve">
+    <value>Eighth notes</value>
+  </data>
+  <data name="Note_EighthTriplets" xml:space="preserve">
+    <value>Eighth-note triplets</value>
+  </data>
+  <data name="Note_Sixteenth" xml:space="preserve">
+    <value>Sixteenth notes</value>
+  </data>
+  <data name="Note_SixteenthTriplets" xml:space="preserve">
+    <value>Sixteenth-note triplets</value>
+  </data>
+  <data name="Note_ThirtySecond" xml:space="preserve">
+    <value>Thirty-second notes</value>
+  </data>
+  <data name="Note_ThirtySecondTriplets" xml:space="preserve">
+    <value>Thirty-second-note triplets</value>
+  </data>
+  <data name="Sound_Percussion" xml:space="preserve">
+    <value>Percussion</value>
+  </data>
+  <data name="Sound_Synth" xml:space="preserve">
+    <value>Synth</value>
+  </data>
+  <data name="Sound_Can" xml:space="preserve">
+    <value>Can</value>
+  </data>
+  <data name="Sound_Castanet" xml:space="preserve">
+    <value>Castanet</value>
+  </data>
+  <data name="Sound_Chair" xml:space="preserve">
+    <value>Chair</value>
+  </data>
+  <data name="Sound_Clackhead" xml:space="preserve">
+    <value>Clackhead</value>
+  </data>
+  <data name="Sound_Clap" xml:space="preserve">
+    <value>Clap</value>
+  </data>
+  <data name="Sound_ClickToy" xml:space="preserve">
+    <value>Click toy</value>
+  </data>
+  <data name="Sound_Glass" xml:space="preserve">
+    <value>Glass</value>
+  </data>
+  <data name="Sound_HeadKnock" xml:space="preserve">
+    <value>Head knock</value>
+  </data>
+  <data name="Sound_Keyboard" xml:space="preserve">
+    <value>Keyboard</value>
+  </data>
+  <data name="Sound_Metal" xml:space="preserve">
+    <value>Metal</value>
+  </data>
+  <data name="Sound_MetronomeQuartz" xml:space="preserve">
+    <value>Quartz metronome</value>
+  </data>
+  <data name="Sound_MouthPop" xml:space="preserve">
+    <value>Mouth pop</value>
+  </data>
+  <data name="Sound_MusicStand" xml:space="preserve">
+    <value>Music stand</value>
+  </data>
+  <data name="Sound_PracticePad" xml:space="preserve">
+    <value>Practice pad</value>
+  </data>
+  <data name="Sound_Snap" xml:space="preserve">
+    <value>Snap</value>
+  </data>
+  <data name="Sound_Squeak" xml:space="preserve">
+    <value>Squeak</value>
+  </data>
+  <data name="Sound_Stick" xml:space="preserve">
+    <value>Stick</value>
+  </data>
+  <data name="Sound_Tamb" xml:space="preserve">
+    <value>Tambourine</value>
+  </data>
+  <data name="Sound_Teeth" xml:space="preserve">
+    <value>Teeth</value>
+  </data>
+  <data name="Sound_Tongue" xml:space="preserve">
+    <value>Tongue</value>
+  </data>
+  <data name="Sound_TrashCan" xml:space="preserve">
+    <value>Trash can</value>
+  </data>
+  <data name="Sound_WhistleParty" xml:space="preserve">
+    <value>Party whistle</value>
+  </data>
+  <data name="Sound_WhistleRef" xml:space="preserve">
+    <value>Referee whistle</value>
+  </data>
+  <data name="Sound_Bell" xml:space="preserve">
+    <value>Bell</value>
+  </data>
+  <data name="Sound_Block" xml:space="preserve">
+    <value>Block</value>
+  </data>
+  <data name="Sound_Sine" xml:space="preserve">
+    <value>Sine</value>
+  </data>
+  <data name="Sound_Square" xml:space="preserve">
+    <value>Square</value>
+  </data>
+  <data name="Sound_Tick" xml:space="preserve">
+    <value>Tick</value>
+  </data>
+  <data name="Sound_Weird" xml:space="preserve">
+    <value>Weird</value>
+  </data>
+  <data name="Colours_Accent" xml:space="preserve">
+    <value>Accent</value>
+  </data>
+  <data name="Colours_Data" xml:space="preserve">
+    <value>Charts and rests</value>
+  </data>
+  <data name="Colours_Good" xml:space="preserve">
+    <value>Goals reached</value>
+  </data>
+  <data name="Colours_Warning" xml:space="preserve">
+    <value>Warnings</value>
+  </data>
+  <data name="Colours_Error" xml:space="preserve">
+    <value>Errors and deletes</value>
+  </data>
+  <data name="Colours_Background" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="Colours_Card" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="Colours_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Common_Quoted" xml:space="preserve">
+    <value>“{0}”</value>
+    <comment>A name in quotes.</comment>
+  </data>
+  <data name="Common_SentenceJoin" xml:space="preserve">
+    <value> </value>
+    <comment>Put between sentences. A single space in English.</comment>
+  </data>
+  <data name="App_Tagline" xml:space="preserve">
+    <value>Practice tracker</value>
+    <comment>Under the app's name on the loading screen.</comment>
+  </data>
+  <data name="App_Motto" xml:space="preserve">
+    <value>Grow your tempo</value>
+    <comment>At the foot of the loading screen.</comment>
+  </data>
+  <data name="Boot_Opening" xml:space="preserve">
+    <value>Opening your library…</value>
+  </data>
+  <data name="Delete_WillBeDeleted" xml:space="preserve">
+    <value>{0} will be deleted.</value>
+    <comment>A delete confirmation. {0} = what, often a quoted name.</comment>
+  </data>
+  <data name="Delete_CantBeUndone" xml:space="preserve">
+    <value>This can't be undone.</value>
+  </data>
+  <data name="Sound_Label" xml:space="preserve">
+    <value>Click sound</value>
+  </data>
+  <data name="Sound_Previous" xml:space="preserve">
+    <value>Previous sound</value>
+  </data>
+  <data name="Sound_Next" xml:space="preserve">
+    <value>Next sound</value>
+  </data>
+  <data name="Sound_Play" xml:space="preserve">
+    <value>Play sound</value>
+  </data>
+  <data name="Sound_PlayName" xml:space="preserve">
+    <value>Play {0}</value>
+    <comment>{0} = a sound's name.</comment>
+  </data>
+  <data name="Sound_Default" xml:space="preserve">
+    <value>Default ({0})</value>
+    <comment>The option that follows the default click. {0} = that sound's name.</comment>
+  </data>
+  <data name="Colours_Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Colours_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Colours_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Colours_UseBuiltIn" xml:space="preserve">
+    <value>Use the built-in colour</value>
+  </data>
+  <data name="Colours_UseBuiltInFor" xml:space="preserve">
+    <value>Use the built-in colour for {0}</value>
+    <comment>{0} = a colour's name, e.g. "Accent".</comment>
+  </data>
+  <data name="Colours_BuiltIn" xml:space="preserve">
+    <value>Built-in colours</value>
+  </data>
+  <data name="Colours_ResetMenu" xml:space="preserve">
+    <value>Reset…</value>
+  </data>
+  <data name="Colours_ResetTitle" xml:space="preserve">
+    <value>Reset colours?</value>
+  </data>
+  <data name="Colours_ResetMessage" xml:space="preserve">
+    <value>Light and dark mode go back to the built-in colours.</value>
+  </data>
+  <data name="Colours_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Effort_Question" xml:space="preserve">
+    <value>How did it feel?</value>
+  </data>
+  <data name="Effort_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Effort_ClearRating" xml:space="preserve">
+    <value>Clear rating</value>
+  </data>
+  <data name="Effort_NotRated" xml:space="preserve">
+    <value>Not rated</value>
+  </data>
+  <data name="Effort_LabelAdvice" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>A feel rating and its advice: "Just right: Challenging but clean, stay here".</comment>
+  </data>
+  <data name="Favourite_Add" xml:space="preserve">
+    <value>Add to favourites</value>
+  </data>
+  <data name="Favourite_Remove" xml:space="preserve">
+    <value>Remove from favourites</value>
+  </data>
+  <data name="Favourite_Name" xml:space="preserve">
+    <value>Favourite {0}</value>
+    <comment>A star button's accessible name. {0} = a piece's or plan's name.</comment>
+  </data>
+  <data name="FeelHint_LastRated" xml:space="preserve">
+    <value>Last rated {0}:</value>
+    <comment>{0} = when, e.g. "yesterday". Followed by the rating.</comment>
+  </data>
+  <data name="FeelHint_LastRatedAt" xml:space="preserve">
+    <value>Last rated {0} at {1}:</value>
+    <comment>{0} = when, e.g. "yesterday"; {1} = the tempo. Followed by the rating.</comment>
+  </data>
+  <data name="FeelHint_LabelEnd" xml:space="preserve">
+    <value>.</value>
+    <comment>After the rating ("Just right"), before its advice.</comment>
+  </data>
+  <data name="FeelHint_AdviceEnd" xml:space="preserve">
+    <value>.</value>
+    <comment>After the rating's advice.</comment>
+  </data>
+  <data name="GoalChip_Tip" xml:space="preserve">
+    <value>Latest {0} · goal {1}</value>
+    <comment>{0} = latest tempo, {1} = goal tempo, both with their units.</comment>
+  </data>
+  <data name="GoalChip_Over" xml:space="preserve">
+    <value>+{0} over</value>
+    <comment>How far past the goal: "+15 over".</comment>
+  </data>
+  <data name="GoalChip_Reached" xml:space="preserve">
+    <value>Goal reached</value>
+  </data>
+  <data name="Common_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Common_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common_AddAName" xml:space="preserve">
+    <value>Add a name</value>
+    <comment>Why a dialog's Save button is disabled.</comment>
+  </data>
+  <data name="Common_AlreadyHave" xml:space="preserve">
+    <value>You already have “{0}”</value>
+    <comment>Why a dialog's Save button is disabled: the name is taken. {0} = the name.</comment>
+  </data>
+  <data name="Common_Deleted" xml:space="preserve">
+    <value>Deleted “{0}”</value>
+    <comment>A message after deleting something. {0} = its name.</comment>
+  </data>
+  <data name="Group_Label" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Group_NamePlaceholder" xml:space="preserve">
+    <value>e.g. an artist or a set list</value>
+  </data>
+  <data name="Group_Colour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="Group_DeleteTitle" xml:space="preserve">
+    <value>Delete group?</value>
+  </data>
+  <data name="Group_DeletePiecesStay" xml:space="preserve">
+    <value>one=Its piece stays in your library, in no group.|other=Its {0} pieces stay in your library, in no group.</value>
+    <comment>A plural.</comment>
+  </data>
+  <data name="Group_New" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Group_NewMenu" xml:space="preserve">
+    <value>New group…</value>
+  </data>
+  <data name="Group_Edit" xml:space="preserve">
+    <value>Edit group</value>
+  </data>
+  <data name="Group_EditName" xml:space="preserve">
+    <value>Edit group {0}</value>
+  </data>
+  <data name="Group_None" xml:space="preserve">
+    <value>No group</value>
+  </data>
+  <data name="Group_All" xml:space="preserve">
+    <value>All groups</value>
+  </data>
+  <data name="Group_Count" xml:space="preserve">
+    <value>one={0} group|other={0} groups</value>
+    <comment>A plural: how many groups the filter has picked.</comment>
+  </data>
+  <data name="Group_ForPiece" xml:space="preserve">
+    <value>Group for {0}</value>
+    <comment>{0} = a piece's name.</comment>
+  </data>
+  <data name="Group_ForPieceIs" xml:space="preserve">
+    <value>Group for {0}: {1}</value>
+    <comment>{0} = a piece's name, {1} = its group's.</comment>
+  </data>
+  <data name="Group_AddPiece" xml:space="preserve">
+    <value>Add {0} to a group</value>
+    <comment>{0} = a piece's name.</comment>
+  </data>
+  <data name="Group_Add" xml:space="preserve">
+    <value>Add group</value>
+  </data>
+  <data name="Intervals_Work" xml:space="preserve">
+    <value>Work</value>
+    <comment>Time spent practising in each round.</comment>
+  </data>
+  <data name="Intervals_Rest" xml:space="preserve">
+    <value>Rest</value>
+    <comment>Time resting between rounds.</comment>
+  </data>
+  <data name="Intervals_LoadPreset" xml:space="preserve">
+    <value>Load preset</value>
+  </data>
+  <data name="Intervals_AudioCues" xml:space="preserve">
+    <value>Audio cues</value>
+  </data>
+  <data name="Intervals_Endless" xml:space="preserve">
+    <value>Endless {0}</value>
+    <comment>A preset that repeats until stopped. {0} = each round's length.</comment>
+  </data>
+  <data name="Intervals_WithRest" xml:space="preserve">
+    <value>{0} · {1} rest</value>
+    <comment>{0} = the rounds, {1} = the rest's length.</comment>
+  </data>
+  <data name="Presets_Name" xml:space="preserve">
+    <value>Interval presets</value>
+  </data>
+  <data name="Presets_Work" xml:space="preserve">
+    <value>Preset {0} work</value>
+  </data>
+  <data name="Presets_Rest" xml:space="preserve">
+    <value>Preset {0} rest</value>
+  </data>
+  <data name="Presets_Rounds" xml:space="preserve">
+    <value>Preset {0} rounds</value>
+  </data>
+  <data name="Presets_Remove" xml:space="preserve">
+    <value>Remove preset {0}</value>
+  </data>
+  <data name="Presets_Add" xml:space="preserve">
+    <value>Add preset</value>
+  </data>
+  <data name="Presets_Reset" xml:space="preserve">
+    <value>Reset to defaults</value>
+  </data>
+  <data name="Plan_SetByStep" xml:space="preserve">
+    <value>Set by your plan for this step.</value>
+  </data>
+  <data name="Common_Piece" xml:space="preserve">
+    <value>Piece</value>
+  </data>
+  <data name="Common_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Common_Section" xml:space="preserve">
+    <value>Section</value>
+  </data>
+  <data name="Common_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Common_Tempo" xml:space="preserve">
+    <value>Tempo</value>
+  </data>
+  <data name="Common_Time" xml:space="preserve">
+    <value>Time</value>
+    <comment>A column of practice time.</comment>
+  </data>
+  <data name="Common_Feel" xml:space="preserve">
+    <value>Feel</value>
+    <comment>A column of feel ratings (how practice felt).</comment>
+  </data>
+  <data name="Common_More" xml:space="preserve">
+    <value>More</value>
+    <comment>A menu button's tooltip.</comment>
+  </data>
+  <data name="Unit_Bpm" xml:space="preserve">
+    <value>bpm</value>
+    <comment>The unit on its own, as in a field's label: "Tempo reached (bpm)".</comment>
+  </data>
+  <data name="Unit_Percent" xml:space="preserve">
+    <value>%</value>
+  </data>
+  <data name="Section_FullRun" xml:space="preserve">
+    <value>Full run-through</value>
+    <comment>Practising a whole piece rather than one of its sections.</comment>
+  </data>
+  <data name="Log_Title" xml:space="preserve">
+    <value>Log practice</value>
+  </data>
+  <data name="Log_EditTitle" xml:space="preserve">
+    <value>Edit log entry</value>
+  </data>
+  <data name="Log_FreePractice" xml:space="preserve">
+    <value>Free practice</value>
+  </data>
+  <data name="Log_WhatPractised" xml:space="preserve">
+    <value>What did you practise?</value>
+  </data>
+  <data name="Log_SectionOption" xml:space="preserve">
+    <value>{0} ({1}, {2})</value>
+    <comment>A section to pick: {0} = name, {1} = tempo with unit, {2} = meter.</comment>
+  </data>
+  <data name="Log_TempoReached" xml:space="preserve">
+    <value>Tempo reached</value>
+  </data>
+  <data name="Log_TempoReachedIn" xml:space="preserve">
+    <value>Tempo reached ({0})</value>
+    <comment>{0} = the unit, bpm or %.</comment>
+  </data>
+  <data name="Log_TempoPlaceholder" xml:space="preserve">
+    <value>120, 65–145 or 85%</value>
+    <comment>Examples of what the tempo field takes. Keep the numbers and %.</comment>
+  </data>
+  <data name="Log_ActiveTime" xml:space="preserve">
+    <value>Active time</value>
+  </data>
+  <data name="Log_DefaultName" xml:space="preserve">
+    <value>Practice</value>
+    <comment>The name of a logged practice with no piece and no name given.</comment>
+  </data>
+  <data name="Log_EntryName" xml:space="preserve">
+    <value>{0} on {1}</value>
+    <comment>A log entry: {0} = what was practised, {1} = the day.</comment>
+  </data>
+  <data name="Log_DeleteTitle" xml:space="preserve">
+    <value>Delete entry?</value>
+  </data>
+  <data name="Log_Deleted" xml:space="preserve">
+    <value>Deleted {0}</value>
+    <comment>{0} = a log entry (Log_EntryName).</comment>
+  </data>
+  <data name="Log_NoEntries" xml:space="preserve">
+    <value>No entries yet</value>
+  </data>
+  <data name="Log_Pages" xml:space="preserve">
+    <value>Log pages</value>
+  </data>
+  <data name="Log_EditEntry" xml:space="preserve">
+    <value>Edit entry</value>
+  </data>
+  <data name="Log_EditEntryName" xml:space="preserve">
+    <value>Edit entry {0} {1}</value>
+    <comment>{0} = what was practised, {1} = the date.</comment>
+  </data>
+  <data name="Picker_ChoosePiece" xml:space="preserve">
+    <value>Choose a piece</value>
+  </data>
+  <data name="Meter_Label" xml:space="preserve">
+    <value>Time signature</value>
+  </data>
+  <data name="Meter_Beats" xml:space="preserve">
+    <value>Beats per bar</value>
+  </data>
+  <data name="Meter_Unit" xml:space="preserve">
+    <value>Beat unit (note value)</value>
+  </data>
+  <data name="Rail_Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="Rail_Hide" xml:space="preserve">
+    <value>Hide options</value>
+  </data>
+  <data name="Rail_Show" xml:space="preserve">
+    <value>Show options</value>
+  </data>
+  <data name="Rail_Quick" xml:space="preserve">
+    <value>Quick options</value>
+  </data>
+  <data name="Rail_Close" xml:space="preserve">
+    <value>Close options</value>
+  </data>
+  <data name="Pager_Range" xml:space="preserve">
+    <value>{0}–{1} of {2}</value>
+    <comment>Which entries a page shows: "51–100 of 312".</comment>
+  </data>
+  <data name="Pager_Label" xml:space="preserve">
+    <value>Pages</value>
+  </data>
+  <data name="Pair_Title" xml:space="preserve">
+    <value>Pair a device</value>
+  </data>
+  <data name="Pair_Joining" xml:space="preserve">
+    <value>Pairing</value>
+  </data>
+  <data name="Pair_PairWith" xml:space="preserve">
+    <value>Pair with “{0}”?</value>
+    <comment>{0} = the other device's name.</comment>
+  </data>
+  <data name="Pair_CheckSame" xml:space="preserve">
+    <value>Check that “{0}” shows the same number.</value>
+    <comment>{0} = the other device's name.</comment>
+  </data>
+  <data name="Pair_CheckThenPair" xml:space="preserve">
+    <value>Check that “{0}” shows this number, then choose Pair on it.</value>
+    <comment>{0} = the other device's name.</comment>
+  </data>
+  <data name="Pair_Number" xml:space="preserve">
+    <value>Number {0}</value>
+  </data>
+  <data name="Pair_Replaces" xml:space="preserve">
+    <value>This replaces the pairing you already have with “{0}”.</value>
+  </data>
+  <data name="Pair_WaitingConfirm" xml:space="preserve">
+    <value>Waiting for the other device to confirm…</value>
+  </data>
+  <data name="Pair_Qr" xml:space="preserve">
+    <value>QR code of the pairing link</value>
+  </data>
+  <data name="Pair_Code" xml:space="preserve">
+    <value>Pairing code {0}</value>
+  </data>
+  <data name="Pair_Waiting" xml:space="preserve">
+    <value>Waiting for the other device…</value>
+  </data>
+  <data name="Pair_Expires" xml:space="preserve">
+    <value>The code works for 10 minutes.</value>
+  </data>
+  <data name="Pair_Making" xml:space="preserve">
+    <value>Making a code…</value>
+  </data>
+  <data name="Pair_Connecting" xml:space="preserve">
+    <value>Connecting to the other device…</value>
+  </data>
+  <data name="Pair_CopyLink" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Pair_NewCode" xml:space="preserve">
+    <value>New code</value>
+  </data>
+  <data name="Pair_Pair" xml:space="preserve">
+    <value>Pair</value>
+    <comment>A button: pair the two devices.</comment>
+  </data>
+  <data name="Pair_NotACode" xml:space="preserve">
+    <value>That isn't a pairing code. Check it against the other device.</value>
+  </data>
+  <data name="Pair_FailProof" xml:space="preserve">
+    <value>The other device couldn't be verified, so they weren't paired.</value>
+  </data>
+  <data name="Pair_FailSelf" xml:space="preserve">
+    <value>That's this device's own code. Scan it with your other device.</value>
+  </data>
+  <data name="Pair_FailDeclined" xml:space="preserve">
+    <value>Pairing was cancelled on the other device.</value>
+  </data>
+  <data name="Pair_FailUnreachable" xml:space="preserve">
+    <value>Couldn't reach the relay that devices pair through. This device may be offline.</value>
+  </data>
+  <data name="Pair_FailDirect" xml:space="preserve">
+    <value>These devices couldn't connect directly. This usually happens when one is on a VPN or a work network.</value>
+  </data>
+  <data name="Pair_FailShowing" xml:space="preserve">
+    <value>Pairing didn't finish. The code may have run out, or the other device lost its connection.</value>
+  </data>
+  <data name="Pair_FailJoining" xml:space="preserve">
+    <value>Pairing didn't finish. The code may have run out: make a new one on the other device and scan it again.</value>
+  </data>
+  <data name="Pair_Copied" xml:space="preserve">
+    <value>Pairing link copied</value>
+  </data>
+  <data name="Common_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Common_EnterName" xml:space="preserve">
+    <value>Enter a name</value>
+  </data>
+  <data name="Common_MoreFor" xml:space="preserve">
+    <value>More for {0}</value>
+    <comment>A ⋮ menu's accessible name. {0} = a piece's or plan's name.</comment>
+  </data>
+  <data name="Common_EditMenu" xml:space="preserve">
+    <value>Edit…</value>
+  </data>
+  <data name="Common_RenameMenu" xml:space="preserve">
+    <value>Rename…</value>
+  </data>
+  <data name="Common_DeleteMenu" xml:space="preserve">
+    <value>Delete…</value>
+  </data>
+  <data name="Common_Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Common_Renamed" xml:space="preserve">
+    <value>Renamed to “{0}”</value>
+  </data>
+  <data name="Common_EditName" xml:space="preserve">
+    <value>Edit {0}</value>
+    <comment>{0} = a name.</comment>
+  </data>
+  <data name="Common_Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Common_Question" xml:space="preserve">
+    <value>{0}?</value>
+    <comment>A dialog title made from its button: "Leave this step" → "Leave this step?".</comment>
+  </data>
+  <data name="Piece_StartAt" xml:space="preserve">
+    <value>Start at</value>
+    <comment>The tempo a piece starts at.</comment>
+  </data>
+  <data name="Piece_Goal" xml:space="preserve">
+    <value>Goal</value>
+    <comment>A piece's goal tempo.</comment>
+  </data>
+  <data name="Piece_Link" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="Piece_Archived" xml:space="preserve">
+    <value>Archived</value>
+  </data>
+  <data name="Piece_Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Piece_Unarchive" xml:space="preserve">
+    <value>Unarchive</value>
+  </data>
+  <data name="Piece_RenameTitle" xml:space="preserve">
+    <value>Rename piece</value>
+  </data>
+  <data name="Piece_Archived_Message" xml:space="preserve">
+    <value>Archived: hidden from the library unless "Show archived" is on</value>
+  </data>
+  <data name="Piece_Unarchived_Message" xml:space="preserve">
+    <value>Unarchived</value>
+  </data>
+  <data name="Piece_DeleteTitle" xml:space="preserve">
+    <value>Delete piece?</value>
+  </data>
+  <data name="Piece_DeleteLogsToo" xml:space="preserve">
+    <value>one=Its log entry is deleted too.|other=Its {0} log entries are deleted too.</value>
+    <comment>A plural.</comment>
+  </data>
+  <data name="PieceDialog_AddTitle" xml:space="preserve">
+    <value>Add to library</value>
+  </data>
+  <data name="PieceDialog_EditTitle" xml:space="preserve">
+    <value>Edit {0}</value>
+    <comment>{0} = the piece's name.</comment>
+  </data>
+  <data name="PieceDialog_EditPiece" xml:space="preserve">
+    <value>Edit piece</value>
+  </data>
+  <data name="PieceDialog_Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="PieceDialog_MeasureIn" xml:space="preserve">
+    <value>Measure in</value>
+  </data>
+  <data name="PieceDialog_TemposDiffer" xml:space="preserve">
+    <value>Sections have different tempos</value>
+  </data>
+  <data name="PieceDialog_Bpm" xml:space="preserve">
+    <value>BPM</value>
+  </data>
+  <data name="PieceDialog_Percent" xml:space="preserve">
+    <value>% of full tempo</value>
+  </data>
+  <data name="PieceDialog_LastStart" xml:space="preserve">
+    <value>Last start</value>
+  </data>
+  <data name="PieceDialog_NowPercent" xml:space="preserve">
+    <value>Now in % of full tempo, since the sections have different tempos.</value>
+  </data>
+  <data name="PieceDialog_BpmLogsDontCount" xml:space="preserve">
+    <value>Tempos logged in BPM so far won't count towards progress.</value>
+  </data>
+  <data name="Sections_Bpm" xml:space="preserve">
+    <value>BPM</value>
+  </data>
+  <data name="Sections_FullBpm" xml:space="preserve">
+    <value>Full BPM</value>
+    <comment>The full-speed tempo of a section, for pieces measured in %.</comment>
+  </data>
+  <data name="Score_ImportMenu" xml:space="preserve">
+    <value>Import from Guitar Pro…</value>
+  </data>
+  <data name="Score_ReimportMenu" xml:space="preserve">
+    <value>Re-import from score file…</value>
+  </data>
+  <data name="Library_AddPiece" xml:space="preserve">
+    <value>Add piece</value>
+  </data>
+  <data name="Log_TitleMenu" xml:space="preserve">
+    <value>Log practice…</value>
+  </data>
+  <data name="Plan_Edit" xml:space="preserve">
+    <value>Edit plan</value>
+  </data>
+  <data name="Plan_End" xml:space="preserve">
+    <value>End plan</value>
+  </data>
+  <data name="Plan_EndTitle" xml:space="preserve">
+    <value>End plan?</value>
+  </data>
+  <data name="Plan_EndName" xml:space="preserve">
+    <value>End {0}</value>
+    <comment>{0} = the plan's name.</comment>
+  </data>
+  <data name="Plan_Steps" xml:space="preserve">
+    <value>Steps</value>
+  </data>
+  <data name="PlanStep_ModeTimer" xml:space="preserve">
+    <value>timer</value>
+    <comment>How a step is practised. Lower case: it follows other words.</comment>
+  </data>
+  <data name="PlanStep_ModeMetronome" xml:space="preserve">
+    <value>metronome</value>
+    <comment>How a step is practised. Lower case: it follows other words.</comment>
+  </data>
+  <data name="PlanBar_Label" xml:space="preserve">
+    <value>Practice plan</value>
+  </data>
+  <data name="PlanBar_Where" xml:space="preserve">
+    <value>· step {0} of {1} · about {2} left</value>
+    <comment>{0} = step number, {1} = steps, {2} = time left.</comment>
+  </data>
+  <data name="PlanBar_Next" xml:space="preserve">
+    <value>Next: {0} · {1}</value>
+    <comment>{0} = the next step, {1} = its length.</comment>
+  </data>
+  <data name="PlanBar_LastStep" xml:space="preserve">
+    <value>Last step</value>
+  </data>
+  <data name="PlanBar_StartRest" xml:space="preserve">
+    <value>Start rest</value>
+  </data>
+  <data name="PlanBar_Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="PlanBar_StartStep" xml:space="preserve">
+    <value>Start step</value>
+  </data>
+  <data name="PlanBar_FinishStep" xml:space="preserve">
+    <value>Finish step</value>
+  </data>
+  <data name="PlanBar_Navigation" xml:space="preserve">
+    <value>Step navigation</value>
+  </data>
+  <data name="PlanBar_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="PlanBar_PreviousStep" xml:space="preserve">
+    <value>Previous step</value>
+  </data>
+  <data name="PlanBar_Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="PlanBar_Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="PlanBar_FinishPlan" xml:space="preserve">
+    <value>Finish the plan</value>
+  </data>
+  <data name="PlanBar_SkipToNext" xml:space="preserve">
+    <value>Skip to the next step</value>
+  </data>
+  <data name="PlanBar_SkipStep" xml:space="preserve">
+    <value>Skip this step</value>
+  </data>
+  <data name="PlanBar_LeaveStep" xml:space="preserve">
+    <value>Leave this step</value>
+  </data>
+  <data name="PlanBar_ChangeStep" xml:space="preserve">
+    <value>Change this step</value>
+  </data>
+  <data name="PlanBar_Dot" xml:space="preserve">
+    <value>Step {0}: {1} · {2}</value>
+    <comment>{0} = step number, {1} = what it is, {2} = its length.</comment>
+  </data>
+  <data name="PlanBar_DotDone" xml:space="preserve">
+    <value> (done)</value>
+    <comment>Added after PlanBar_Dot. Starts with a space.</comment>
+  </data>
+  <data name="PlanBar_DotSkipped" xml:space="preserve">
+    <value> (skipped)</value>
+    <comment>Added after PlanBar_Dot. Starts with a space.</comment>
+  </data>
+  <data name="PlanBar_DotCurrent" xml:space="preserve">
+    <value> (current)</value>
+    <comment>Added after PlanBar_Dot. Starts with a space.</comment>
+  </data>
+  <data name="PlanBar_Finished" xml:space="preserve">
+    <value>Plan finished</value>
+  </data>
+  <data name="PlanBar_Complete" xml:space="preserve">
+    <value>Plan complete.</value>
+  </data>
+  <data name="PlanBar_Ended" xml:space="preserve">
+    <value>Plan ended.</value>
+  </data>
+  <data name="PlanBar_DoneSteps" xml:space="preserve">
+    <value>one={1} of {0} step|other={1} of {0} steps</value>
+    <comment>A plural, on the number of steps {0}. {1} = steps done.</comment>
+  </data>
+  <data name="PlanBar_Logs" xml:space="preserve">
+    <value>one={0} log|other={0} logs</value>
+    <comment>A plural.</comment>
+  </data>
+  <data name="PlanBar_Practised" xml:space="preserve">
+    <value>{0} practised</value>
+    <comment>{0} = a duration.</comment>
+  </data>
+  <data name="PlanBar_History" xml:space="preserve">
+    <value>Plan history</value>
+  </data>
+  <data name="PlanBar_HistoryName" xml:space="preserve">
+    <value>{0} history</value>
+    <comment>{0} = the plan's name.</comment>
+  </data>
+  <data name="PlanBar_UnloggedFree" xml:space="preserve">
+    <value>You have {0} of free practice that hasn't been logged.</value>
+    <comment>{0} = a duration.</comment>
+  </data>
+  <data name="PlanBar_Unlogged" xml:space="preserve">
+    <value>You have {0} on {1} that hasn't been logged.</value>
+    <comment>{0} = a duration, {1} = what was practised.</comment>
+  </data>
+  <data name="PlanBar_RestRunning" xml:space="preserve">
+    <value>Your rest is still running.</value>
+  </data>
+  <data name="PlanBar_StepRunning" xml:space="preserve">
+    <value>This step is still running.</value>
+  </data>
+  <data name="PlanBar_EndMessage" xml:space="preserve">
+    <value>You're on step {0} of {1}. Logs already saved are kept.</value>
+  </data>
+  <data name="Practice_LoggedOf" xml:space="preserve">
+    <value>Logged {0} of {1}</value>
+    <comment>{0} = time (m:ss), {1} = what was practised.</comment>
+  </data>
+  <data name="Practice_LogIt" xml:space="preserve">
+    <value>Log it</value>
+  </data>
+  <data name="Practice_KeepGoing" xml:space="preserve">
+    <value>Keep going</value>
+  </data>
+  <data name="Practice_Discard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Common_MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="Common_MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Common_Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Common_CopyName" xml:space="preserve">
+    <value>{0} (copy)</value>
+    <comment>The name of a copy. {0} = the original's name.</comment>
+  </data>
+  <data name="Common_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Between items of a list: "a, b, c". A comma and a space in English.</comment>
+  </data>
+  <data name="Common_ListAnd" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>The end of a list: {0} = everything before the last item, {1} = the last.</comment>
+  </data>
+  <data name="Common_SwitchedOn" xml:space="preserve">
+    <value>{0} on</value>
+    <comment>A message: {0} = a feature, e.g. "Count-in on".</comment>
+  </data>
+  <data name="Common_SwitchedOff" xml:space="preserve">
+    <value>{0} off</value>
+    <comment>A message: {0} = a feature, e.g. "Count-in off".</comment>
+  </data>
+  <data name="Nav_Metronome" xml:space="preserve">
+    <value>Metronome</value>
+  </data>
+  <data name="Nav_Timer" xml:space="preserve">
+    <value>Timer</value>
+  </data>
+  <data name="Plans_New" xml:space="preserve">
+    <value>New plan</value>
+  </data>
+  <data name="Plan_Title" xml:space="preserve">
+    <value>Plan</value>
+    <comment>The title of the plan editor.</comment>
+  </data>
+  <data name="Plan_DeleteTitle" xml:space="preserve">
+    <value>Delete plan?</value>
+  </data>
+  <data name="Plan_DeleteLogsKept" xml:space="preserve">
+    <value>Your practice logs are kept.</value>
+  </data>
+  <data name="Plan_MissingPieces" xml:space="preserve">
+    <value>Some steps refer to deleted pieces; skip them when they come up.</value>
+  </data>
+  <data name="PlanDialog_Running" xml:space="preserve">
+    <value>This plan is running. Changing or removing the step you're on starts it over.</value>
+  </data>
+  <data name="PlanDialog_StepsTotal" xml:space="preserve">
+    <value>Steps ({0}) · {1} total</value>
+    <comment>{0} = number of steps, {1} = their total length.</comment>
+  </data>
+  <data name="PlanDialog_AddStep" xml:space="preserve">
+    <value>Add a step</value>
+  </data>
+  <data name="PlanDialog_MoreSteps" xml:space="preserve">
+    <value>More steps</value>
+  </data>
+  <data name="PlanDialog_AddFree" xml:space="preserve">
+    <value>Add free practice</value>
+  </data>
+  <data name="PlanDialog_AddRest" xml:space="preserve">
+    <value>Add rest</value>
+  </data>
+  <data name="PlanDialog_Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>Marks the step the running plan is on.</comment>
+  </data>
+  <data name="PlanDialog_MoveUp" xml:space="preserve">
+    <value>Move step {0} up</value>
+  </data>
+  <data name="PlanDialog_MoveDown" xml:space="preserve">
+    <value>Move step {0} down</value>
+  </data>
+  <data name="PlanDialog_Duplicate" xml:space="preserve">
+    <value>Duplicate step {0}</value>
+  </data>
+  <data name="PlanDialog_Remove" xml:space="preserve">
+    <value>Remove step {0}</value>
+  </data>
+  <data name="PlanDialog_Length" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="PlanDialog_PractiseWith" xml:space="preserve">
+    <value>Practise with</value>
+  </data>
+  <data name="PlanDialog_StartTempoIn" xml:space="preserve">
+    <value>Start tempo ({0})</value>
+    <comment>{0} = the unit, bpm or %.</comment>
+  </data>
+  <data name="PlanDialog_PieceStart" xml:space="preserve">
+    <value>piece's start</value>
+    <comment>Placeholder: an empty start tempo means the piece's own.</comment>
+  </data>
+  <data name="PlanDialog_SessionOnly" xml:space="preserve">
+    <value>This session only</value>
+  </data>
+  <data name="PlanDialog_SaveToPlan" xml:space="preserve">
+    <value>Save to plan</value>
+  </data>
+  <data name="PlanDialog_AddAStep" xml:space="preserve">
+    <value>Add a step</value>
+    <comment>Why Save is disabled: the plan has no steps.</comment>
+  </data>
+  <data name="PlanDialog_SelectPiece" xml:space="preserve">
+    <value>one=Select a piece for step {1}|other=Select a piece for steps {1}</value>
+    <comment>A plural, on how many steps need a piece. {1} = their numbers, e.g. "2, 3 and 5".</comment>
+  </data>
+  <data name="PlanDialog_AddPieceTitle" xml:space="preserve">
+    <value>Add a piece to the plan</value>
+  </data>
+  <data name="PlanStep_NoPiece" xml:space="preserve">
+    <value>No piece</value>
+  </data>
+  <data name="PlanStep_PieceDeleted" xml:space="preserve">
+    <value>Piece deleted</value>
+  </data>
+  <data name="PlanStep_KindRest" xml:space="preserve">
+    <value>Rest</value>
+    <comment>A plan step that's a rest.</comment>
+  </data>
+  <data name="PlanStrip_Label" xml:space="preserve">
+    <value>Steps: {0}</value>
+    <comment>{0} = the steps, each "what · length".</comment>
+  </data>
+  <data name="PlanTag_Deleted" xml:space="preserve">
+    <value>Deleted plan</value>
+  </data>
+  <data name="PlanTag_Tip" xml:space="preserve">
+    <value>Practised in the plan {0}</value>
+  </data>
+  <data name="PlanTag_TipDeleted" xml:space="preserve">
+    <value>Practised in the plan {0}, since deleted</value>
+  </data>
+  <data name="Intervals_Rounds" xml:space="preserve">
+    <value>Rounds</value>
+  </data>
+  <data name="Intervals_TrainerName" xml:space="preserve">
+    <value>Interval trainer</value>
+  </data>
+  <data name="Trainer_Name" xml:space="preserve">
+    <value>Speed trainer</value>
+  </data>
+  <data name="Trainer_Enable" xml:space="preserve">
+    <value>Enable speed trainer</value>
+  </data>
+  <data name="Trainer_Disable" xml:space="preserve">
+    <value>Disable speed trainer</value>
+  </data>
+  <data name="Trainer_FromIn" xml:space="preserve">
+    <value>From ({0})</value>
+    <comment>The trainer's first tempo. {0} = the unit, bpm or %.</comment>
+  </data>
+  <data name="Trainer_ToIn" xml:space="preserve">
+    <value>To ({0})</value>
+    <comment>The trainer's last tempo. {0} = the unit, bpm or %.</comment>
+  </data>
+  <data name="Trainer_Increments" xml:space="preserve">
+    <value>Increments</value>
+    <comment>How many tempo jumps the speed trainer makes.</comment>
+  </data>
+  <data name="Trainer_OverTime" xml:space="preserve">
+    <value>Over time</value>
+  </data>
+  <data name="Trainer_EveryNBars" xml:space="preserve">
+    <value>Every N bars</value>
+  </data>
+  <data name="Trainer_EveryBars" xml:space="preserve">
+    <value>Every (bars)</value>
+  </data>
+  <data name="Play_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Play_Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Play_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Guard_StopMetronome" xml:space="preserve">
+    <value>Stop the metronome?</value>
+  </data>
+  <data name="Guard_StopsMetronome" xml:space="preserve">
+    <value>Leaving this page stops the metronome.</value>
+  </data>
+  <data name="Guard_StopTimer" xml:space="preserve">
+    <value>Stop the timer?</value>
+  </data>
+  <data name="Guard_StopsTimer" xml:space="preserve">
+    <value>Leaving this page stops the timer.</value>
+  </data>
+  <data name="Guard_StopAndLeave" xml:space="preserve">
+    <value>Stop and leave</value>
+  </data>
+  <data name="Keys_Sound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="CountIn_Name" xml:space="preserve">
+    <value>Count-in</value>
+  </data>
+  <data name="Common_EnableName" xml:space="preserve">
+    <value>Enable {0}</value>
+    <comment>A tooltip: {0} = a feature, e.g. "speed trainer".</comment>
+  </data>
+  <data name="Common_DisableName" xml:space="preserve">
+    <value>Disable {0}</value>
+    <comment>A tooltip: {0} = a feature, e.g. "speed trainer".</comment>
+  </data>
+  <data name="Common_LowerCaseInSentence" xml:space="preserve">
+    <value>true</value>
+    <comment>"true" if a feature's name ("Speed trainer") is written in lower case inside a sentence ("Enable speed trainer"); "false" to keep it as it is (German nouns, for example).</comment>
+  </data>
+  <data name="Common_RemoveName" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Common_Untitled" xml:space="preserve">
+    <value>Untitled</value>
+  </data>
+  <data name="Common_Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Common_Bars" xml:space="preserve">
+    <value>one={0} bar|other={0} bars</value>
+    <comment>A plural: bars of music.</comment>
+  </data>
+  <data name="Restore_Title" xml:space="preserve">
+    <value>Restore backup</value>
+  </data>
+  <data name="Restore_What" xml:space="preserve">
+    <value>What to restore</value>
+  </data>
+  <data name="Restore_DataOnly" xml:space="preserve">
+    <value>Data only</value>
+  </data>
+  <data name="Restore_DataOnlyDesc" xml:space="preserve">
+    <value>Pieces, groups, practice log, plans and custom metronomes. Your settings stay as they are.</value>
+  </data>
+  <data name="Restore_Everything" xml:space="preserve">
+    <value>Everything, including settings</value>
+  </data>
+  <data name="Restore_EverythingDesc" xml:space="preserve">
+    <value>Also replaces your settings.</value>
+  </data>
+  <data name="Restore_Merge" xml:space="preserve">
+    <value>Adds to what's here. Anything in both is replaced by the backup's version. Score files aren't included.</value>
+  </data>
+  <data name="Restore_Restore" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Rounds_SetNumber" xml:space="preserve">
+    <value>Set a number of rounds</value>
+  </data>
+  <data name="Rounds_Repeat" xml:space="preserve">
+    <value>Repeat until stopped</value>
+  </data>
+  <data name="Rounds_RepeatFor" xml:space="preserve">
+    <value>Repeat until stopped ({0})</value>
+    <comment>{0} = which rounds field, e.g. "Preset 2 rounds".</comment>
+  </data>
+  <data name="Score_Title" xml:space="preserve">
+    <value>Import from Guitar Pro</value>
+  </data>
+  <data name="Score_Reading" xml:space="preserve">
+    <value>Reading…</value>
+  </data>
+  <data name="Score_Choose" xml:space="preserve">
+    <value>Choose or drop a score file</value>
+  </data>
+  <data name="Score_Formats" xml:space="preserve">
+    <value>.gp, .gpx, .gp5, .gp4, .gp3 or MusicXML</value>
+  </data>
+  <data name="Score_Replaces" xml:space="preserve">
+    <value>Replaces the current sections. Logs on removed sections count as full run-throughs.</value>
+  </data>
+  <data name="Score_Track" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="Score_BarsWithRepeats" xml:space="preserve">
+    <value>one={0} bar with repeats|other={0} bars with repeats</value>
+    <comment>A plural.</comment>
+  </data>
+  <data name="Score_Sections" xml:space="preserve">
+    <value>Sections ({0})</value>
+  </data>
+  <data name="Score_SectionName" xml:space="preserve">
+    <value>Section name</value>
+  </data>
+  <data name="Score_BarRange" xml:space="preserve">
+    <value>Bars {0}–{1}</value>
+    <comment>Where a section is in the score.</comment>
+  </data>
+  <data name="Score_MergeUp" xml:space="preserve">
+    <value>Merge into the section above</value>
+  </data>
+  <data name="Score_MergeUpName" xml:space="preserve">
+    <value>Merge {0} into the section above</value>
+  </data>
+  <data name="Score_RemoveSection" xml:space="preserve">
+    <value>Remove section</value>
+  </data>
+  <data name="Score_ChooseAnother" xml:space="preserve">
+    <value>Choose another file</value>
+  </data>
+  <data name="Score_ReplaceSections" xml:space="preserve">
+    <value>Replace sections</value>
+  </data>
+  <data name="Score_UseSections" xml:space="preserve">
+    <value>Use sections</value>
+  </data>
+  <data name="Score_TooLarge" xml:space="preserve">
+    <value>That file is too large (max 30 MB).</value>
+  </data>
+  <data name="Score_NoBars" xml:space="preserve">
+    <value>No bars found in this file.</value>
+  </data>
+  <data name="Sections_Title" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="Sections_FromScore" xml:space="preserve">
+    <value>From the score</value>
+  </data>
+  <data name="Sections_LoopLower" xml:space="preserve">
+    <value>loop</value>
+    <comment>A section that loops rather than lasting a number of bars. Lower case: it follows other words.</comment>
+  </data>
+  <data name="SectionsDialog_Title" xml:space="preserve">
+    <value>Sections &amp; tempo changes</value>
+  </data>
+  <data name="Sections_PlayThrough" xml:space="preserve">
+    <value>Play through in order</value>
+  </data>
+  <data name="Sections_LoopAtEnd" xml:space="preserve">
+    <value>Loop at the end</value>
+  </data>
+  <data name="Common_MoveUpName" xml:space="preserve">
+    <value>Move {0} up</value>
+  </data>
+  <data name="Common_MoveDownName" xml:space="preserve">
+    <value>Move {0} down</value>
+  </data>
+  <data name="Common_DuplicateName" xml:space="preserve">
+    <value>Duplicate {0}</value>
+  </data>
+  <data name="Sections_Add" xml:space="preserve">
+    <value>Add section</value>
+  </data>
+  <data name="Sections_AddNamed" xml:space="preserve">
+    <value>Add a named section</value>
+  </data>
+  <data name="Sections_SameTempo" xml:space="preserve">
+    <value>Same tempo for all sections</value>
+  </data>
+  <data name="Sections_Division" xml:space="preserve">
+    <value>Division</value>
+    <comment>What the metronome clicks: quarter notes, eighths, triplets…</comment>
+  </data>
+  <data name="Sections_FromScoreLower" xml:space="preserve">
+    <value>from the score</value>
+    <comment>Lower case: it follows other words.</comment>
+  </data>
+  <data name="Sections_SetLength" xml:space="preserve">
+    <value>Set a length in bars</value>
+  </data>
+  <data name="Sections_Loop" xml:space="preserve">
+    <value>Loop section</value>
+  </data>
+  <data name="Sections_LoopShort" xml:space="preserve">
+    <value>Loop</value>
+  </data>
+  <data name="Sections_Bars" xml:space="preserve">
+    <value>Bars</value>
+  </data>
+  <data name="Sections_NewName" xml:space="preserve">
+    <value>Section {0}</value>
+    <comment>A new section's name. {0} = its number.</comment>
+  </data>
+  <data name="Session_Label" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="Session_Ended" xml:space="preserve">
+    <value>{0} {1} practised.</value>
+    <comment>{0} = why it stopped (Session_Done, Session_Paused…), {1} = the time (bold).</comment>
+  </data>
+  <data name="Session_EndedDetail" xml:space="preserve">
+    <value>{0} {1} practised · {2}.</value>
+    <comment>As Session_Ended, with {2} = a detail such as the tempo range.</comment>
+  </data>
+  <data name="Session_Line" xml:space="preserve">
+    <value>This session: {0} practised</value>
+    <comment>{0} = the time (bold).</comment>
+  </data>
+  <data name="Session_LineDetail" xml:space="preserve">
+    <value>This session: {0} practised · {1}</value>
+    <comment>{0} = the time (bold), {1} = a detail such as the tempo range.</comment>
+  </data>
+  <data name="Session_Log" xml:space="preserve">
+    <value>Log {0}</value>
+    <comment>A button: {0} = the time to log.</comment>
+  </data>
+  <data name="Session_Done" xml:space="preserve">
+    <value>Done!</value>
+  </data>
+  <data name="Session_TargetReached" xml:space="preserve">
+    <value>Target tempo reached.</value>
+  </data>
+  <data name="Session_Paused" xml:space="preserve">
+    <value>Paused.</value>
+  </data>
+  <data name="Session_Logged" xml:space="preserve">
+    <value>Session logged</value>
+  </data>
+  <data name="Keys_Or" xml:space="preserve">
+    <value>or</value>
+    <comment>Between two shortcuts for the same thing.</comment>
+  </data>
+  <data name="Picker_BrowseAll" xml:space="preserve">
+    <value>Browse all…</value>
+  </data>
+  <data name="Picker_Favourites" xml:space="preserve">
+    <value>Favourites</value>
+  </data>
+  <data name="Picker_CustomMetronomes" xml:space="preserve">
+    <value>Custom metronomes</value>
+  </data>
+  <data name="Nav_Library" xml:space="preserve">
+    <value>Library</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Common_Sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="Common_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Common_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Common_ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Common_NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="Size_MB" xml:space="preserve">
+    <value>{0} MB</value>
+  </data>
+  <data name="Size_KB" xml:space="preserve">
+    <value>{0} KB</value>
+  </data>
+  <data name="Sort_Recent" xml:space="preserve">
+    <value>Recently practised</value>
+  </data>
+  <data name="Sort_Progress" xml:space="preserve">
+    <value>Progress</value>
+  </data>
+  <data name="Library_ShowArchived" xml:space="preserve">
+    <value>Show archived</value>
+  </data>
+  <data name="Library_NoMatching" xml:space="preserve">
+    <value>No matching pieces</value>
+  </data>
+  <data name="Library_LastPractised" xml:space="preserve">
+    <value>Last practised</value>
+  </data>
+  <data name="Library_ProgressAria" xml:space="preserve">
+    <value>{0} progress: {1}</value>
+    <comment>{0} = a piece's name, {1} = a percentage.</comment>
+  </data>
+  <data name="Library_NotStarted" xml:space="preserve">
+    <value>Not started yet</value>
+  </data>
+  <data name="Picker_SearchAll" xml:space="preserve">
+    <value>Search pieces and custom metronomes</value>
+  </data>
+  <data name="Picker_SearchPieces" xml:space="preserve">
+    <value>Search pieces</value>
+  </data>
+  <data name="Picker_Pieces" xml:space="preserve">
+    <value>Pieces</value>
+  </data>
+  <data name="Picker_LibraryEmpty" xml:space="preserve">
+    <value>Your library is empty</value>
+  </data>
+  <data name="Picker_CustomMetronome" xml:space="preserve">
+    <value>Custom metronome</value>
+  </data>
+  <data name="Picker_HideSections" xml:space="preserve">
+    <value>Hide sections</value>
+  </data>
+  <data name="Picker_SectionsOf" xml:space="preserve">
+    <value>Sections of {0}</value>
+  </data>
+  <data name="Tab_Title" xml:space="preserve">
+    <value>Tab</value>
+    <comment>Guitar tablature.</comment>
+  </data>
+  <data name="Tab_Notation" xml:space="preserve">
+    <value>Notation</value>
+  </data>
+  <data name="Tab_NotationAndTab" xml:space="preserve">
+    <value>Notation + tab</value>
+  </data>
+  <data name="Tab_Rendered" xml:space="preserve">
+    <value>Rendered tab</value>
+  </data>
+  <data name="Tab_Missing" xml:space="preserve">
+    <value>The score file for this piece wasn't found in this browser. Re-import it from the piece editor.</value>
+  </data>
+  <data name="Tempo_Title" xml:space="preserve">
+    <value>Set tempo</value>
+  </data>
+  <data name="Tempo_Set" xml:space="preserve">
+    <value>Set</value>
+  </data>
+  <data name="Tempo_AddTempo" xml:space="preserve">
+    <value>Add a tempo</value>
+  </data>
+  <data name="Tempo_Pick" xml:space="preserve">
+    <value>Pick {0}–{1}</value>
+    <comment>The allowed range: {0} = lowest, {1} = highest with its unit.</comment>
+  </data>
+  <data name="Volume_Label" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Volume_Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Volume_Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Duration_Aria" xml:space="preserve">
+    <value>{0} (hours:minutes:seconds)</value>
+    <comment>{0} = the field's name.</comment>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="Duration_Seconds" xml:space="preserve">
+    <value>Seconds</value>
+  </data>
+  <data name="Devices_Title" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Devices_ThisDevice" xml:space="preserve">
+    <value>This device</value>
+  </data>
+  <data name="Devices_Send" xml:space="preserve">
+    <value>Send data</value>
+  </data>
+  <data name="Devices_Get" xml:space="preserve">
+    <value>Get data</value>
+  </data>
+  <data name="Devices_ForgetMenu" xml:space="preserve">
+    <value>Forget…</value>
+  </data>
+  <data name="Devices_PairDesc" xml:space="preserve">
+    <value>Paired devices connect directly while Settings is open on both, to send each other their data. Score files aren't included.</value>
+  </data>
+  <data name="Devices_EnterCodeMenu" xml:space="preserve">
+    <value>Enter a code…</value>
+  </data>
+  <data name="Devices_PairMenu" xml:space="preserve">
+    <value>Pair…</value>
+  </data>
+  <data name="Devices_Unavailable" xml:space="preserve">
+    <value>Devices aren't available in this browser.</value>
+  </data>
+  <data name="Devices_Receiving" xml:space="preserve">
+    <value>Receiving… {0}</value>
+    <comment>{0} = how much, a percentage.</comment>
+  </data>
+  <data name="Devices_Sending" xml:space="preserve">
+    <value>Sending… {0}</value>
+    <comment>{0} = how much, a percentage.</comment>
+  </data>
+  <data name="Devices_Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Devices_Unreachable" xml:space="preserve">
+    <value>Couldn't connect directly. A VPN or work network may be blocking it.</value>
+  </data>
+  <data name="Devices_NotConnectedPaired" xml:space="preserve">
+    <value>Not connected · paired {0}</value>
+    <comment>{0} = when, e.g. "3 days ago".</comment>
+  </data>
+  <data name="Devices_NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="Devices_RenameTitle" xml:space="preserve">
+    <value>Rename this device</value>
+  </data>
+  <data name="Devices_NamePlaceholder" xml:space="preserve">
+    <value>My phone</value>
+  </data>
+  <data name="Devices_CodeShort" xml:space="preserve">
+    <value>Type all 10 characters ({0} so far)</value>
+  </data>
+  <data name="Devices_CodeLong" xml:space="preserve">
+    <value>That's more than 10 characters</value>
+  </data>
+  <data name="Devices_EnterCodeTitle" xml:space="preserve">
+    <value>Enter a pairing code</value>
+  </data>
+  <data name="Devices_PairingCode" xml:space="preserve">
+    <value>Pairing code</value>
+  </data>
+  <data name="Devices_TypeCode" xml:space="preserve">
+    <value>Type the code from the other device</value>
+  </data>
+  <data name="Devices_Paired" xml:space="preserve">
+    <value>Paired with “{0}”</value>
+  </data>
+  <data name="Devices_Sent" xml:space="preserve">
+    <value>Sent to “{0}”</value>
+  </data>
+  <data name="Devices_NotAccepted" xml:space="preserve">
+    <value>“{0}” didn't accept your data.</value>
+  </data>
+  <data name="Devices_ClosedBeforeSent" xml:space="preserve">
+    <value>The connection to “{0}” closed before it was sent.</value>
+  </data>
+  <data name="Devices_Asked" xml:space="preserve">
+    <value>Asked “{0}” for its data</value>
+  </data>
+  <data name="Devices_SendTitle" xml:space="preserve">
+    <value>Send your data to “{0}”?</value>
+  </data>
+  <data name="Devices_SendMessage" xml:space="preserve">
+    <value>“{0}” is asking for a copy of your pieces, practice log, plans, custom metronomes and settings. It chooses what to restore.</value>
+  </data>
+  <data name="Devices_SendButton" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Devices_ReceiveTitle" xml:space="preserve">
+    <value>Receive data from “{0}”?</value>
+  </data>
+  <data name="Devices_ReceiveMessage" xml:space="preserve">
+    <value>“{0}” wants to send you its data ({1}). You choose what to restore once it's here.</value>
+    <comment>{1} = its size, e.g. "2.4 MB".</comment>
+  </data>
+  <data name="Devices_ReceiveButton" xml:space="preserve">
+    <value>Receive</value>
+  </data>
+  <data name="Devices_Declined" xml:space="preserve">
+    <value>“{0}” declined to send its data.</value>
+  </data>
+  <data name="Devices_Unpaired" xml:space="preserve">
+    <value>“{0}” unpaired from this device.</value>
+  </data>
+  <data name="Devices_From" xml:space="preserve">
+    <value>From “{0}”</value>
+    <comment>Where a backup came from: another device's name.</comment>
+  </data>
+  <data name="Devices_ForgetTitle" xml:space="preserve">
+    <value>Forget “{0}”?</value>
+  </data>
+  <data name="Devices_ForgetMessage" xml:space="preserve">
+    <value>This device and “{0}” won't connect any more. Your data stays as it is on both. Pair them again to reconnect.</value>
+  </data>
+  <data name="Devices_Forget" xml:space="preserve">
+    <value>Forget</value>
+  </data>
+  <data name="Devices_Forgot" xml:space="preserve">
+    <value>Forgot “{0}”</value>
+  </data>
+  <data name="Score_PartStart" xml:space="preserve">
+    <value>Start</value>
+    <comment>A score's first section, before its first marker.</comment>
+  </data>
+  <data name="Score_Part" xml:space="preserve">
+    <value>Part</value>
+    <comment>A score section with no marker.</comment>
+  </data>
+  <data name="Score_FullSong" xml:space="preserve">
+    <value>Full song</value>
+    <comment>The one section of a score with no markers.</comment>
+  </data>
+  <data name="Score_PartN" xml:space="preserve">
+    <value>Part {0}</value>
+    <comment>Numbered score sections with no markers.</comment>
+  </data>
+  <data name="Score_RepeatName" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>A section name used again: "Chorus (2)".</comment>
+  </data>
+  <data name="Score_TrackN" xml:space="preserve">
+    <value>Track {0}</value>
+    <comment>A score track with no name.</comment>
+  </data>
+  <data name="Score_LoadFailed" xml:space="preserve">
+    <value>Could not load the score library.</value>
+  </data>
+  <data name="Score_CantRead" xml:space="preserve">
+    <value>This file could not be read as a Guitar Pro or MusicXML score.</value>
+  </data>
+  <data name="Chart_Failed" xml:space="preserve">
+    <value>This chart couldn’t load. Reload the page to try again.</value>
+  </data>
+  <data name="Chart_Calendar" xml:space="preserve">
+    <value>Practice calendar</value>
+  </data>
+  <data name="Chart_PractisedNoTime" xml:space="preserve">
+    <value>Practised, no time logged</value>
+  </data>
+  <data name="Chart_NoPractice" xml:space="preserve">
+    <value>No practice</value>
+  </data>
+  <data name="Chart_Bar" xml:space="preserve">
+    <value>Bar chart</value>
+  </data>
+  <data name="Chart_Ranking" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="Chart_Tempo" xml:space="preserve">
+    <value>Tempo progress chart</value>
+  </data>
+  <data name="Devices_Unnamed" xml:space="preserve">
+    <value>Unnamed device</value>
+  </data>
+  <data name="Devices_Browser" xml:space="preserve">
+    <value>Browser</value>
+    <comment>A device's name when its browser isn't known.</comment>
+  </data>
+  <data name="Devices_BrowserOn" xml:space="preserve">
+    <value>{0} on {1}</value>
+    <comment>A device's starting name: {0} = browser, {1} = system, e.g. "Chrome on Windows".</comment>
+  </data>
+  <data name="Nav_Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="Nav_Toggle" xml:space="preserve">
+    <value>Toggle navigation</value>
+  </data>
+  <data name="Nav_Home" xml:space="preserve">
+    <value>Templing home</value>
+  </data>
+  <data name="Nav_Log" xml:space="preserve">
+    <value>Log</value>
+    <comment>The app bar's Log practice button, short.</comment>
+  </data>
+  <data name="Nav_LightMode" xml:space="preserve">
+    <value>Light mode</value>
+  </data>
+  <data name="Nav_DarkMode" xml:space="preserve">
+    <value>Dark mode</value>
+  </data>
+  <data name="Nav_ToggleDark" xml:space="preserve">
+    <value>Toggle dark mode</value>
+  </data>
+  <data name="Nav_Main" xml:space="preserve">
+    <value>Main</value>
+    <comment>The main navigation's accessible name.</comment>
+  </data>
+  <data name="Nav_Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Nav_Practice" xml:space="preserve">
+    <value>Practice</value>
+    <comment>A heading in the navigation.</comment>
+  </data>
+  <data name="Nav_Plans" xml:space="preserve">
+    <value>Plans</value>
+  </data>
+  <data name="Nav_Progress" xml:space="preserve">
+    <value>Progress</value>
+    <comment>A heading in the navigation.</comment>
+  </data>
+  <data name="Nav_History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Nav_Stats" xml:space="preserve">
+    <value>Stats</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Settings &amp; data</value>
+  </data>
+  <data name="Keys_Title" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+  </data>
+  <data name="Demo_Tip" xml:space="preserve">
+    <value>Sample data, kept in memory: changes go when you reload</value>
+  </data>
+  <data name="Demo_Chip" xml:space="preserve">
+    <value>Demo</value>
+  </data>
+  <data name="Update_Available" xml:space="preserve">
+    <value>A new version of Templing is available</value>
+  </data>
+  <data name="Update_Reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Log_Logged" xml:space="preserve">
+    <value>Practice logged</value>
+  </data>
+  <data name="Key_LogPractice" xml:space="preserve">
+    <value>Log practice</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_SearchLibrary" xml:space="preserve">
+    <value>Search library</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_Help" xml:space="preserve">
+    <value>Keyboard shortcuts</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoDashboard" xml:space="preserve">
+    <value>Go to dashboard</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoLibrary" xml:space="preserve">
+    <value>Go to library</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoMetronome" xml:space="preserve">
+    <value>Go to metronome</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoTimer" xml:space="preserve">
+    <value>Go to timer</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoPlans" xml:space="preserve">
+    <value>Go to plans</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoHistory" xml:space="preserve">
+    <value>Go to history</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoStats" xml:space="preserve">
+    <value>Go to stats</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_GoSettings" xml:space="preserve">
+    <value>Go to settings</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_PlayPause" xml:space="preserve">
+    <value>Play / pause the metronome or timer</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_Stop" xml:space="preserve">
+    <value>Stop</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_SkipRest" xml:space="preserve">
+    <value>Skip rest</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_RestartSection" xml:space="preserve">
+    <value>Restart section (with count-in)</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_TempoUp" xml:space="preserve">
+    <value>Tempo +1</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_TempoDown" xml:space="preserve">
+    <value>Tempo −1</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_TempoUp5" xml:space="preserve">
+    <value>Tempo +5</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_TempoDown5" xml:space="preserve">
+    <value>Tempo −5</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_PrevSection" xml:space="preserve">
+    <value>Previous section</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_NextSection" xml:space="preserve">
+    <value>Next section</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_Tap" xml:space="preserve">
+    <value>Tap tempo</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_Mute" xml:space="preserve">
+    <value>Sound on / off</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_CountIn" xml:space="preserve">
+    <value>Count-in on / off</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_SpeedTrainer" xml:space="preserve">
+    <value>Speed trainer on / off</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_IntervalTrainer" xml:space="preserve">
+    <value>Interval trainer on / off</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_LogSession" xml:space="preserve">
+    <value>Stop and log</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_PrevPlanStep" xml:space="preserve">
+    <value>Previous step</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Key_NextPlanStep" xml:space="preserve">
+    <value>Next step (finish on the last)</value>
+    <comment>Keyboard shortcuts dialog: what the key does.</comment>
+  </data>
+  <data name="Keys_GroupGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Keys_GroupNavigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="Keys_GroupMetronome" xml:space="preserve">
+    <value>Metronome</value>
+  </data>
+  <data name="Keys_GroupPlan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="Keys_NoteMetronome" xml:space="preserve">
+    <value>on the Metronome page (Space, Esc, S, M and L on the Timer too)</value>
+    <comment>The letters are the keys themselves.</comment>
+  </data>
+  <data name="Keys_NotePlan" xml:space="preserve">
+    <value>while a plan runs</value>
+  </data>
+  <data name="Keys_Then" xml:space="preserve">
+    <value>then</value>
+    <comment>Between the keys of a sequence: G then D.</comment>
+  </data>
+  <data name="Keys_Esc" xml:space="preserve">
+    <value>Esc</value>
+    <comment>The Escape key's cap.</comment>
+  </data>
+  <data name="Plan_MissingPiece" xml:space="preserve">
+    <value>Missing piece</value>
+    <comment>A plan step whose piece was deleted.</comment>
+  </data>
+  <data name="Common_PieceSection" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>A piece and one of its sections: "Hotel California · Solo".</comment>
+  </data>
+  <data name="Metronome_Preset" xml:space="preserve">
+    <value>Custom metronome</value>
+    <comment>A saved metronome setup, when it has no name.</comment>
+  </data>
+  <data name="Backup_TooLarge" xml:space="preserve">
+    <value>That backup is too large to restore.</value>
+  </data>
+  <data name="Backup_TooNewVersion" xml:space="preserve">
+    <value>This backup was made by Templing {0}, newer than this one. Reload Templing to update it, then try again.</value>
+    <comment>{0} is a version number.</comment>
+  </data>
+  <data name="Backup_TooNew" xml:space="preserve">
+    <value>This backup was made by a newer version of Templing. Reload Templing to update it, then try again.</value>
+  </data>
+  <data name="Backup_TooOld" xml:space="preserve">
+    <value>This backup is from an early test version of Templing and can't be restored.</value>
+  </data>
+  <data name="Backup_NotABackup" xml:space="preserve">
+    <value>That file isn't a Templing backup.</value>
+  </data>
+  <data name="Backup_Damaged" xml:space="preserve">
+    <value>That backup couldn't be read. The file may be damaged.</value>
+  </data>
+  <data name="Backup_Pieces" xml:space="preserve">
+    <value>one={0} piece|other={0} pieces</value>
+    <comment>What's in a backup, joined into a list: "28 pieces, 384 log entries and settings".</comment>
+  </data>
+  <data name="Backup_Groups" xml:space="preserve">
+    <value>one={0} group|other={0} groups</value>
+  </data>
+  <data name="Backup_Logs" xml:space="preserve">
+    <value>one={0} log entry|other={0} log entries</value>
+  </data>
+  <data name="Backup_Plans" xml:space="preserve">
+    <value>one={0} plan|other={0} plans</value>
+  </data>
+  <data name="Backup_Presets" xml:space="preserve">
+    <value>one={0} custom metronome|other={0} custom metronomes</value>
+  </data>
+  <data name="Backup_Settings" xml:space="preserve">
+    <value>settings</value>
+    <comment>The last item in the list of what's in a backup.</comment>
+  </data>
+  <data name="Backup_MadeByOn" xml:space="preserve">
+    <value>Made by Templing {0} on {1}</value>
+    <comment>{0} is the version, {1} a date (Date_Day).</comment>
+  </data>
+  <data name="Backup_MadeBy" xml:space="preserve">
+    <value>Made by Templing {0}</value>
+  </data>
+  <data name="Backup_MadeOn" xml:space="preserve">
+    <value>Made by Templing on {0}</value>
+  </data>
+  <data name="Backup_Restored" xml:space="preserve">
+    <value>Restored {0}</value>
+    <comment>{0} is the list of what was in the backup.</comment>
+  </data>
+  <data name="Csv_Header" xml:space="preserve">
+    <value>Date,Exercise,Section,BPM/Speed,Time (min),Feel,Notes</value>
+    <comment>The CSV log export's column names, comma separated: keep seven, with no commas inside one.</comment>
+  </data>
+  <data name="NotFound_Title" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+  <data name="NotFound_GoDashboard" xml:space="preserve">
+    <value>Go to dashboard</value>
+  </data>
+  <data name="Pair_PageTitle" xml:space="preserve">
+    <value>Pairing</value>
+    <comment>The page title while a pairing link opens.</comment>
+  </data>
+  <data name="History_Summary" xml:space="preserve">
+    <value>one={0} entry · {1} logged|other={0} entries · {1} logged</value>
+    <comment>Under the History heading: {0} = entries shown, {1} = their total time.</comment>
+  </data>
+  <data name="History_SearchLabel" xml:space="preserve">
+    <value>Search notes and pieces</value>
+  </data>
+  <data name="History_AllPieces" xml:space="preserve">
+    <value>All pieces</value>
+    <comment>The piece filter's choice that shows every piece.</comment>
+  </data>
+  <data name="History_NoMatches" xml:space="preserve">
+    <value>No matching entries</value>
+  </data>
+  <data name="Period_Label" xml:space="preserve">
+    <value>Period</value>
+    <comment>A filter: how far back to look.</comment>
+  </data>
+  <data name="Period_LastDays" xml:space="preserve">
+    <value>one=Last day|other=Last {0} days</value>
+  </data>
+  <data name="Period_LastMonths" xml:space="preserve">
+    <value>one=Last month|other=Last {0} months</value>
+  </data>
+  <data name="Period_AllTime" xml:space="preserve">
+    <value>All time</value>
+  </data>
+  <data name="Stats_None" xml:space="preserve">
+    <value>No stats yet</value>
+  </data>
+  <data name="Stats_PracticeTime" xml:space="preserve">
+    <value>Practice time</value>
+  </data>
+  <data name="Stats_AvgAWeek" xml:space="preserve">
+    <value>avg {0} a week</value>
+    <comment>Under the practice time tile: {0} = a duration.</comment>
+  </data>
+  <data name="Stats_DaysPractised" xml:space="preserve">
+    <value>Days practised</value>
+  </data>
+  <data name="Stats_OfDays" xml:space="preserve">
+    <value>{0:P0} of days</value>
+    <comment>{0:P0} = a percentage, formatted for the language.</comment>
+  </data>
+  <data name="Stats_AvgPerDay" xml:space="preserve">
+    <value>Avg per day</value>
+    <comment>Average practice time on a day practised.</comment>
+  </data>
+  <data name="Stats_PiecesADay" xml:space="preserve">
+    <value>one={0} piece a day|other={0} pieces a day</value>
+  </data>
+  <data name="Stats_PiecesADayFraction" xml:space="preserve">
+    <value>{0:0.#} pieces a day</value>
+    <comment>An average that may have a decimal: "1.5 pieces a day".</comment>
+  </data>
+  <data name="Stats_PiecesPractised" xml:space="preserve">
+    <value>Pieces practised</value>
+  </data>
+  <data name="Stats_Entries" xml:space="preserve">
+    <value>one={0} entry|other={0} entries</value>
+    <comment>Log entries.</comment>
+  </data>
+  <data name="Stats_LongestStreak" xml:space="preserve">
+    <value>Longest streak</value>
+    <comment>The most days practised in a row.</comment>
+  </data>
+  <data name="Stats_DaysUnit" xml:space="preserve">
+    <value> days</value>
+    <comment>After the longest streak's number, in a smaller font. Starts with a space.</comment>
+  </data>
+  <data name="Stats_CurrentStreak" xml:space="preserve">
+    <value>one=Current {0} day|other=Current {0} days</value>
+  </data>
+  <data name="Stats_Calendar" xml:space="preserve">
+    <value>Practice calendar</value>
+  </data>
+  <data name="Stats_Weekly" xml:space="preserve">
+    <value>Weekly practice time</value>
+  </data>
+  <data name="Stats_WeeklyGoal" xml:space="preserve">
+    <value>Weekly goal {0}</value>
+    <comment>The goal line's label on the chart. {0} = a duration.</comment>
+  </data>
+  <data name="Stats_WeeklyLabel" xml:space="preserve">
+    <value>Practice time per week</value>
+    <comment>The chart's accessible name.</comment>
+  </data>
+  <data name="Stats_ByWeekday" xml:space="preserve">
+    <value>Days practised by weekday</value>
+  </data>
+  <data name="Stats_Days" xml:space="preserve">
+    <value>one={0} day|other={0} days</value>
+  </data>
+  <data name="Stats_ByPiece" xml:space="preserve">
+    <value>Time by piece</value>
+  </data>
+  <data name="Stats_ByPieceLabel" xml:space="preserve">
+    <value>Practice time by piece</value>
+  </data>
+  <data name="Stats_Gains" xml:space="preserve">
+    <value>Biggest gains</value>
+  </data>
+  <data name="Stats_GainsLabel" xml:space="preserve">
+    <value>Tempo improvement by piece</value>
+  </data>
+  <data name="Stats_Gain" xml:space="preserve">
+    <value>{0} → {1} (+{2:P0})</value>
+    <comment>A piece's gain: {0} = first tempo, {1} = best tempo with unit, {2:P0} = the gain as a percentage.</comment>
+  </data>
+  <data name="Stats_GoalProgress" xml:space="preserve">
+    <value>Goal progress</value>
+  </data>
+  <data name="Stats_GoalsReached" xml:space="preserve">
+    <value>one={0} goal reached|other={0} goals reached</value>
+  </data>
+  <data name="Stats_GoalProgressLabel" xml:space="preserve">
+    <value>Progress toward goal by piece</value>
+  </data>
+  <data name="Stats_ByType" xml:space="preserve">
+    <value>By type</value>
+  </data>
+  <data name="Stats_ByTypeLabel" xml:space="preserve">
+    <value>Practice time by type</value>
+  </data>
+  <data name="View_Label" xml:space="preserve">
+    <value>View</value>
+    <comment>Cards or a list.</comment>
+  </data>
+  <data name="View_Cards" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="View_List" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="Plans_None" xml:space="preserve">
+    <value>No plans yet</value>
+  </data>
+  <data name="Plans_Create" xml:space="preserve">
+    <value>Create a plan</value>
+  </data>
+  <data name="Plans_ColPlan" xml:space="preserve">
+    <value>Plan</value>
+    <comment>A column heading.</comment>
+  </data>
+  <data name="Plans_LastRun" xml:space="preserve">
+    <value>Last run</value>
+    <comment>A column heading: when the plan was last run.</comment>
+  </data>
+  <data name="Plans_Details" xml:space="preserve">
+    <value>{0} details</value>
+    <comment>A link's accessible name: {0} = the plan's name.</comment>
+  </data>
+  <data name="Plans_StartFrom" xml:space="preserve">
+    <value>Start from this step</value>
+  </data>
+  <data name="Plans_RunFrom" xml:space="preserve">
+    <value>Run {0} from step {1}</value>
+    <comment>{0} = the plan's name, {1} = a step number.</comment>
+  </data>
+  <data name="Plans_Run" xml:space="preserve">
+    <value>Run plan</value>
+  </data>
+  <data name="Plans_RunName" xml:space="preserve">
+    <value>Run {0}</value>
+    <comment>{0} = the plan's name.</comment>
+  </data>
+  <data name="Plans_StepCount" xml:space="preserve">
+    <value>one={0} step|other={0} steps</value>
+  </data>
+  <data name="Plans_NotRun" xml:space="preserve">
+    <value>Not run yet</value>
+  </data>
+  <data name="Plans_LastRunAgo" xml:space="preserve">
+    <value>Last run {0}</value>
+    <comment>{0} = how long ago (Ago_*), e.g. "yesterday".</comment>
+  </data>
+  <data name="Plans_StepOf" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="Plans_ChangedForSession" xml:space="preserve">
+    <value>changed for this session</value>
+    <comment>After "Step 2 of 5 ·": the running plan's steps were changed for this run only.</comment>
+  </data>
+  <data name="Common_Breadcrumb" xml:space="preserve">
+    <value>Breadcrumb</value>
+    <comment>The accessible name of the "Library › piece" trail at the top of a page.</comment>
+  </data>
+  <data name="PlanDetail_NotFound" xml:space="preserve">
+    <value>Plan not found.</value>
+  </data>
+  <data name="PlanDetail_Back" xml:space="preserve">
+    <value>Back to plans</value>
+  </data>
+  <data name="PlanDetail_DaysRun" xml:space="preserve">
+    <value>Days run</value>
+    <comment>How many days the plan was practised.</comment>
+  </data>
+  <data name="PlanDetail_TimeLogged" xml:space="preserve">
+    <value>Time logged</value>
+  </data>
+  <data name="PlanDetail_AverageDay" xml:space="preserve">
+    <value>Average day</value>
+  </data>
+  <data name="PlanDetail_NotYet" xml:space="preserve">
+    <value>Not yet</value>
+    <comment>The Last run tile when the plan has never run.</comment>
+  </data>
+  <data name="PlanDetail_WeeklyLabel" xml:space="preserve">
+    <value>Practice time in this plan per week</value>
+  </data>
+  <data name="PlanDetail_Practised" xml:space="preserve">
+    <value>Practised in this plan</value>
+  </data>
+  <data name="PlanDetail_NothingYet" xml:space="preserve">
+    <value>Nothing logged in this plan yet.</value>
+  </data>
+  <data name="PlanDetail_Logs" xml:space="preserve">
+    <value>Logs</value>
+    <comment>A column: how many log entries.</comment>
+  </data>
+  <data name="PlanDetail_FirstToLatest" xml:space="preserve">
+    <value>First logged in this plan → latest</value>
+    <comment>A tooltip on a tempo shown as "100 → 120".</comment>
+  </data>
+  <data name="PlanDetail_Log" xml:space="preserve">
+    <value>Log</value>
+    <comment>A heading: the plan's log entries.</comment>
+  </data>
+  <data name="PlanDetail_LogEmpty" xml:space="preserve">
+    <value>Nothing logged yet. Practice you log while this plan runs is listed here.</value>
+  </data>
+  <data name="PlanDetail_NothingLogged" xml:space="preserve">
+    <value>Nothing logged yet</value>
+  </data>
+  <data name="PlanDetail_ThisMonth" xml:space="preserve">
+    <value>{0} this month</value>
+    <comment>Under Days run: {0} = days this month.</comment>
+  </data>
+  <data name="PlanDetail_InLogs" xml:space="preserve">
+    <value>one=in {0} log|other=in {0} logs</value>
+    <comment>Under Time logged.</comment>
+  </data>
+  <data name="PlanDetail_PiecesInAll" xml:space="preserve">
+    <value>one={0} piece|other={0} pieces in all</value>
+    <comment>Under Average day.</comment>
+  </data>
+  <data name="PlanDetail_Created" xml:space="preserve">
+    <value>created {0}</value>
+    <comment>{0} = a date. Lower case: it follows other words.</comment>
+  </data>
+  <data name="Metronome_Free" xml:space="preserve">
+    <value>Free metronome</value>
+    <comment>The metronome with nothing loaded.</comment>
+  </data>
+  <data name="Metronome_LastBest" xml:space="preserve">
+    <value>Last {0} · Best {1}</value>
+    <comment>A piece's last and best tempo, each with its unit.</comment>
+  </data>
+  <data name="Metronome_GoalIs" xml:space="preserve">
+    <value>Goal {0}</value>
+    <comment>A piece's goal tempo, with its unit.</comment>
+  </data>
+  <data name="Metronome_ViewProgress" xml:space="preserve">
+    <value>View progress</value>
+  </data>
+  <data name="Metronome_Controls" xml:space="preserve">
+    <value>Metronome controls</value>
+  </data>
+  <data name="Metronome_PlaybackNow" xml:space="preserve">
+    <value>{0} (now {1})</value>
+    <comment>The repeat button's accessible name: {0} = what a press does (Playback_Enable…), {1} = what's on now.</comment>
+  </data>
+  <data name="Metronome_Slower" xml:space="preserve">
+    <value>Slower</value>
+  </data>
+  <data name="Metronome_Slower5" xml:space="preserve">
+    <value>5 slower</value>
+  </data>
+  <data name="Metronome_Faster" xml:space="preserve">
+    <value>Faster</value>
+  </data>
+  <data name="Metronome_Faster5" xml:space="preserve">
+    <value>5 faster</value>
+  </data>
+  <data name="Metronome_SetTempoNow" xml:space="preserve">
+    <value>Set tempo, now {0}</value>
+    <comment>{0} = the tempo with its unit.</comment>
+  </data>
+  <data name="Metronome_RestartSection" xml:space="preserve">
+    <value>Restart section</value>
+  </data>
+  <data name="Metronome_Tap" xml:space="preserve">
+    <value>Tap</value>
+    <comment>The tap tempo button, short.</comment>
+  </data>
+  <data name="Metronome_LoadInto" xml:space="preserve">
+    <value>Load into metronome</value>
+  </data>
+  <data name="Metronome_SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Metronome_EditSections" xml:space="preserve">
+    <value>Edit sections…</value>
+  </data>
+  <data name="Metronome_SaveAs" xml:space="preserve">
+    <value>Save as custom metronome</value>
+  </data>
+  <data name="Metronome_RenameTitle" xml:space="preserve">
+    <value>Rename custom metronome</value>
+  </data>
+  <data name="Metronome_DeleteTitle" xml:space="preserve">
+    <value>Delete custom metronome?</value>
+  </data>
+  <data name="Metronome_AccentFirst" xml:space="preserve">
+    <value>Accent the first beat</value>
+  </data>
+  <data name="Metronome_SpeedWhy" xml:space="preserve">
+    <value>Playing at {0:P0} of section tempo</value>
+    <comment>{0:P0} = a percentage.</comment>
+  </data>
+  <data name="Metronome_SourceCustom" xml:space="preserve">
+    <value>Custom</value>
+    <comment>Above the title: what's loaded is a custom metronome.</comment>
+  </data>
+  <data name="Metronome_SourceFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Metronome_MyMetronome" xml:space="preserve">
+    <value>My metronome</value>
+    <comment>A suggested name for a custom metronome.</comment>
+  </data>
+  <data name="Metronome_Sections" xml:space="preserve">
+    <value>one={0} section|other={0} sections</value>
+  </data>
+  <data name="Status_Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Status_CountIn" xml:space="preserve">
+    <value>Count-in {0}</value>
+    <comment>{0} = the beat being counted.</comment>
+  </data>
+  <data name="Status_Rest" xml:space="preserve">
+    <value>Rest · {0}</value>
+    <comment>{0} = time left, as 0:45.</comment>
+  </data>
+  <data name="Status_Playing" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="Status_Bar" xml:space="preserve">
+    <value>Bar {0}</value>
+    <comment>{0} = the bar, e.g. "3/8".</comment>
+  </data>
+  <data name="Status_Left" xml:space="preserve">
+    <value>{0} left</value>
+    <comment>{0} = time left, as 0:45.</comment>
+  </data>
+  <data name="Status_Round" xml:space="preserve">
+    <value>Round {0}</value>
+    <comment>{0} = the round, e.g. "2/4".</comment>
+  </data>
+  <data name="Trainer_Progress" xml:space="preserve">
+    <value>Speed trainer progress</value>
+  </data>
+  <data name="Trainer_StopAtEnd" xml:space="preserve">
+    <value>Stop at end</value>
+  </data>
+  <data name="Trainer_Beats" xml:space="preserve">
+    <value>one={0} beat|other={0} beats</value>
+  </data>
+  <data name="Trainer_Next" xml:space="preserve">
+    <value>Next {0} in {1}</value>
+    <comment>The speed trainer's next jump: {0} = e.g. "+5", {1} = when, e.g. "4 bars" or "0:30".</comment>
+  </data>
+  <data name="Intervals_Name" xml:space="preserve">
+    <value>Intervals</value>
+  </data>
+  <data name="Playback_RepeatSection" xml:space="preserve">
+    <value>repeat section</value>
+    <comment>Lower case: it follows other words (Metronome_PlaybackNow).</comment>
+  </data>
+  <data name="Playback_Repeat" xml:space="preserve">
+    <value>repeat</value>
+  </data>
+  <data name="Playback_PlayThrough" xml:space="preserve">
+    <value>play through</value>
+  </data>
+  <data name="Playback_DisableRepeat" xml:space="preserve">
+    <value>Disable repeat</value>
+  </data>
+  <data name="Playback_EnableRepeatSection" xml:space="preserve">
+    <value>Enable repeat section</value>
+  </data>
+  <data name="Playback_EnableRepeat" xml:space="preserve">
+    <value>Enable repeat</value>
+  </data>
+  <data name="Common_Saved" xml:space="preserve">
+    <value>Saved “{0}”</value>
+    <comment>A message after saving something. {0} = its name.</comment>
+  </data>
+  <data name="Timer_RestUpNext" xml:space="preserve">
+    <value>Rest · up next</value>
+    <comment>Above the next step's name during a plan's rest.</comment>
+  </data>
+  <data name="Timer_LastStepOf" xml:space="preserve">
+    <value>Last step of {0}</value>
+    <comment>{0} = the plan's name.</comment>
+  </data>
+  <data name="Timer_Extend" xml:space="preserve">
+    <value>+{0}</value>
+    <comment>A button that adds time: {0} = a duration, e.g. "5 min".</comment>
+  </data>
+  <data name="Timer_RestFor" xml:space="preserve">
+    <value>Rest {0}</value>
+    <comment>A button: {0} = a duration, e.g. "2 min".</comment>
+  </data>
+  <data name="Timer_RestOver" xml:space="preserve">
+    <value>Rest's over.</value>
+  </data>
+  <data name="Timer_StartNext" xml:space="preserve">
+    <value>Start next block</value>
+  </data>
+  <data name="Timer_Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Timer_Practise" xml:space="preserve">
+    <value>Practise</value>
+    <comment>The timer's phase: time that counts as practice.</comment>
+  </data>
+  <data name="Timer_PractisedSession" xml:space="preserve">
+    <value>practised this session</value>
+    <comment>Under the clock. Lower case.</comment>
+  </data>
+  <data name="Timer_Endless" xml:space="preserve">
+    <value>endless</value>
+    <comment>Under the clock: rounds repeat until stopped. Lower case.</comment>
+  </data>
+  <data name="Timer_Rounds" xml:space="preserve">
+    <value>one={0} round|other={0} rounds</value>
+  </data>
+  <data name="Timer_Rests" xml:space="preserve">
+    <value>{0} rests</value>
+    <comment>{0} = each rest's length, as 0:45.</comment>
+  </data>
+  <data name="Timer_Remaining" xml:space="preserve">
+    <value>remaining</value>
+    <comment>Under the clock. Lower case.</comment>
+  </data>
+  <data name="Timer_Elapsed" xml:space="preserve">
+    <value>elapsed</value>
+    <comment>Under the clock. Lower case.</comment>
+  </data>
+  <data name="Timer_RoundOf" xml:space="preserve">
+    <value>round {0} of {1}</value>
+    <comment>Under the clock. Lower case.</comment>
+  </data>
+  <data name="Timer_UntilWork" xml:space="preserve">
+    <value>until work</value>
+    <comment>Under the clock during a rest. Lower case.</comment>
+  </data>
+  <data name="Date_Today" xml:space="preserve">
+    <value>dddd d MMMM</value>
+    <comment>Today's date above the dashboard's greeting: "Saturday 14 November". A .NET date format.</comment>
+  </data>
+  <data name="Home_WeekOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>This week's time against the weekly goal: {0} = time practised (bold), {1} = the goal.</comment>
+  </data>
+  <data name="Home_WeeklyGoal" xml:space="preserve">
+    <value>Weekly goal</value>
+  </data>
+  <data name="Home_LongestStreak" xml:space="preserve">
+    <value>one=Longest streak: {0} day|other=Longest streak: {0} days</value>
+  </data>
+  <data name="Home_Streak" xml:space="preserve">
+    <value>Streak</value>
+    <comment>Days practised in a row.</comment>
+  </data>
+  <data name="Home_Empty" xml:space="preserve">
+    <value>Nothing here yet</value>
+  </data>
+  <data name="Home_EmptyHint" xml:space="preserve">
+    <value>Add a piece to practise, or restore a backup in {0}.</value>
+    <comment>{0} = a link to Settings (Nav_Settings).</comment>
+  </data>
+  <data name="Home_JumpBackIn" xml:space="preserve">
+    <value>Jump back in</value>
+    <comment>A heading: what was practised most recently.</comment>
+  </data>
+  <data name="Home_HistoryLink" xml:space="preserve">
+    <value>History →</value>
+    <comment>A link to the History page.</comment>
+  </data>
+  <data name="Home_StarHint" xml:space="preserve">
+    <value>Star a piece or plan to pin it here</value>
+  </data>
+  <data name="Home_Closest" xml:space="preserve">
+    <value>Closest to goal</value>
+  </data>
+  <data name="Home_NewGoal" xml:space="preserve">
+    <value>Ready for a new goal</value>
+  </data>
+  <data name="Home_NotLately" xml:space="preserve">
+    <value>Not practised lately</value>
+  </data>
+  <data name="Home_Morning" xml:space="preserve">
+    <value>Good morning</value>
+  </data>
+  <data name="Home_Afternoon" xml:space="preserve">
+    <value>Good afternoon</value>
+  </data>
+  <data name="Home_Evening" xml:space="preserve">
+    <value>Good evening</value>
+  </data>
+  <data name="Home_NotPractised" xml:space="preserve">
+    <value>Not practised yet</value>
+  </data>
+  <data name="Home_OfGoal" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>A piece's last tempo against its goal: {0} = last, {1} = goal with its unit.</comment>
+  </data>
+  <data name="Home_Running" xml:space="preserve">
+    <value>Running · step {0} of {1}</value>
+  </data>
+  <data name="Practise_Progress" xml:space="preserve">
+    <value>{0} progress</value>
+    <comment>A goal bar's accessible name. {0} = a piece's name.</comment>
+  </data>
+  <data name="Practise_WithMetronome" xml:space="preserve">
+    <value>Practise with metronome</value>
+  </data>
+  <data name="Practise_NameWithMetronome" xml:space="preserve">
+    <value>Practise {0} with the metronome</value>
+    <comment>{0} = a piece's name.</comment>
+  </data>
+  <data name="Practise_WithTimer" xml:space="preserve">
+    <value>Practise with timer (no click)</value>
+  </data>
+  <data name="Practise_NameWithTimer" xml:space="preserve">
+    <value>Practise {0} with the timer</value>
+    <comment>{0} = a piece's name.</comment>
+  </data>
+  <data name="Library_AddTo" xml:space="preserve">
+    <value>Add to library</value>
+  </data>
+  <data name="Library_MoreWays" xml:space="preserve">
+    <value>More ways to add</value>
+  </data>
+  <data name="Library_FilterType" xml:space="preserve">
+    <value>Filter by type</value>
+  </data>
+  <data name="Sort_TotalTime" xml:space="preserve">
+    <value>Total time</value>
+  </data>
+  <data name="Library_EmptyHint" xml:space="preserve">
+    <value>Add songs, exercises and riffs, import a Guitar Pro file, or restore a backup in {0}.</value>
+    <comment>{0} = a link to Settings (Nav_Settings).</comment>
+  </data>
+  <data name="Library_AddFirst" xml:space="preserve">
+    <value>Add your first piece</value>
+  </data>
+  <data name="Library_Pages" xml:space="preserve">
+    <value>Library pages</value>
+  </data>
+  <data name="Library_Sessions" xml:space="preserve">
+    <value>one={0} session|other={0} sessions</value>
+    <comment>Days a piece was practised.</comment>
+  </data>
+  <data name="Library_GoalLower" xml:space="preserve">
+    <value>goal {0}</value>
+    <comment>{0} = the goal tempo with its unit. Lower case: it follows other words.</comment>
+  </data>
+  <data name="Library_ProgressToGoal" xml:space="preserve">
+    <value>Progress to goal</value>
+  </data>
+  <data name="Library_BySection" xml:space="preserve">
+    <value>Progress by section</value>
+  </data>
+  <data name="Library_SectionTip" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>A section's bar: {0} = its name, {1} = its progress as a percentage, or Library_NotPractisedLower.</comment>
+  </data>
+  <data name="Library_NotPractisedLower" xml:space="preserve">
+    <value>not practised</value>
+  </data>
+  <data name="PieceDetail_NotFound" xml:space="preserve">
+    <value>Piece not found.</value>
+  </data>
+  <data name="PieceDetail_Back" xml:space="preserve">
+    <value>Back to library</value>
+  </data>
+  <data name="Practise_WithTheMetronome" xml:space="preserve">
+    <value>Practise with the metronome</value>
+  </data>
+  <data name="Practise_WithTheTimer" xml:space="preserve">
+    <value>Practise with the timer</value>
+  </data>
+  <data name="PieceDetail_RaiseGoalMenu" xml:space="preserve">
+    <value>Raise goal…</value>
+  </data>
+  <data name="PieceDetail_RaiseGoal" xml:space="preserve">
+    <value>Raise goal</value>
+  </data>
+  <data name="PieceDetail_NewGoalIn" xml:space="preserve">
+    <value>New goal ({0})</value>
+    <comment>{0} = the unit, bpm or %.</comment>
+  </data>
+  <data name="PieceDetail_SetGoal" xml:space="preserve">
+    <value>Set goal</value>
+  </data>
+  <data name="PieceDetail_GoalSet" xml:space="preserve">
+    <value>Goal set to {0}</value>
+    <comment>{0} = the tempo with its unit.</comment>
+  </data>
+  <data name="PieceDetail_Latest" xml:space="preserve">
+    <value>Latest</value>
+    <comment>The most recent tempo logged.</comment>
+  </data>
+  <data name="PieceDetail_Best" xml:space="preserve">
+    <value>Best</value>
+  </data>
+  <data name="PieceDetail_BestIs" xml:space="preserve">
+    <value>Best {0}</value>
+    <comment>{0} = the tempo with its unit.</comment>
+  </data>
+  <data name="PieceDetail_Improvement" xml:space="preserve">
+    <value>Improvement</value>
+  </data>
+  <data name="PieceDetail_Since" xml:space="preserve">
+    <value>since {0}</value>
+    <comment>{0} = a date (Date_DayMonth). Lower case.</comment>
+  </data>
+  <data name="PieceDetail_Sessions" xml:space="preserve">
+    <value>Sessions</value>
+    <comment>Days the piece was practised.</comment>
+  </data>
+  <data name="PieceDetail_LastAgo" xml:space="preserve">
+    <value>Last {0}</value>
+    <comment>{0} = how long ago (Ago_*), e.g. "yesterday".</comment>
+  </data>
+  <data name="PieceDetail_TempoOverTime" xml:space="preserve">
+    <value>Tempo over time</value>
+  </data>
+  <data name="PieceDetail_AllSections" xml:space="preserve">
+    <value>All sections</value>
+  </data>
+  <data name="PieceDetail_TempoAria" xml:space="preserve">
+    <value>Tempo progress for {0}</value>
+    <comment>{0} = a piece's name.</comment>
+  </data>
+  <data name="PieceDetail_TempoMeter" xml:space="preserve">
+    <value>Tempo · meter</value>
+    <comment>A column heading.</comment>
+  </data>
+  <data name="PieceDetail_LastWorked" xml:space="preserve">
+    <value>Last worked on</value>
+    <comment>A column heading.</comment>
+  </data>
+  <data name="PieceDetail_Actions" xml:space="preserve">
+    <value>Actions</value>
+    <comment>A column heading, read by screen readers only.</comment>
+  </data>
+  <data name="PieceDetail_NeedsWork" xml:space="preserve">
+    <value>needs work</value>
+    <comment>A tag on the weakest section. Lower case.</comment>
+  </data>
+  <data name="PieceDetail_NotYetLower" xml:space="preserve">
+    <value>not yet</value>
+    <comment>When a section was last practised, if never. Lower case.</comment>
+  </data>
+  <data name="PieceDetail_PartsNote" xml:space="preserve">
+    <value>A full run-through (logged without a part) updates every part. Overall progress is the average across parts.</value>
+  </data>
+  <data name="PieceDetail_Meter" xml:space="preserve">
+    <value>Meter</value>
+  </data>
+  <data name="PieceDetail_SplitTip" xml:space="preserve">
+    <value>Tip: split this song into parts (intro, verse, solo…) to track each one separately.</value>
+  </data>
+  <data name="PieceDetail_Weakest" xml:space="preserve">
+    <value>weakest {0}</value>
+    <comment>{0} = a section's name. Lower case: it follows other words.</comment>
+  </data>
+  <data name="PieceDetail_AvgPerSession" xml:space="preserve">
+    <value>avg {0} per session</value>
+    <comment>{0} = a duration.</comment>
+  </data>
+  <data name="PieceDetail_NoTime" xml:space="preserve">
+    <value>no time logged</value>
+  </data>
+  <data name="PieceDetail_NoGoal" xml:space="preserve">
+    <value>No goal set</value>
+  </data>
+  <data name="PieceDetail_AvgOf" xml:space="preserve">
+    <value>one=Avg of {0} section|other=Avg of {0} sections</value>
+    <comment>Progress averaged over a piece's sections.</comment>
+  </data>
+  <data name="PieceDetail_LogSection" xml:space="preserve">
+    <value>Log {0}</value>
+    <comment>A button's accessible name: {0} = a section's name.</comment>
+  </data>
+  <data name="Settings_WeeklyGoal" xml:space="preserve">
+    <value>Weekly goal</value>
+  </data>
+  <data name="Settings_AutoLog" xml:space="preserve">
+    <value>Log finished steps automatically</value>
+  </data>
+  <data name="Settings_AutoLogDesc" xml:space="preserve">
+    <value>Free practice always asks, so you can pick the piece.</value>
+  </data>
+  <data name="Settings_AutoLogAria" xml:space="preserve">
+    <value>Log finished plan steps automatically</value>
+  </data>
+  <data name="Settings_AutoStart" xml:space="preserve">
+    <value>Start the next step automatically</value>
+  </data>
+  <data name="Settings_AutoStartDesc" xml:space="preserve">
+    <value>Rests always start on their own.</value>
+  </data>
+  <data name="Settings_AutoStartAria" xml:space="preserve">
+    <value>Start the next plan step automatically</value>
+  </data>
+  <data name="Settings_AutoStartSkip" xml:space="preserve">
+    <value>Start steps automatically on Skip and Back</value>
+    <comment>"Skip" and "Back" are the plan bar's buttons (PlanBar_Skip, PlanBar_Back).</comment>
+  </data>
+  <data name="Settings_AutoStartSkipAria" xml:space="preserve">
+    <value>Start plan steps automatically on Skip and Back</value>
+  </data>
+  <data name="Settings_ClickSoundDesc" xml:space="preserve">
+    <value>Pieces and custom metronomes can have their own.</value>
+  </data>
+  <data name="Settings_TempoSlider" xml:space="preserve">
+    <value>Tempo slider</value>
+  </data>
+  <data name="Settings_BeatDisplay" xml:space="preserve">
+    <value>Beat display</value>
+  </data>
+  <data name="Settings_Strip" xml:space="preserve">
+    <value>Strip</value>
+    <comment>A beat display: a row of beats.</comment>
+  </data>
+  <data name="Settings_Ring" xml:space="preserve">
+    <value>Ring</value>
+    <comment>A beat display: beats around a circle.</comment>
+  </data>
+  <data name="Settings_StripAndRing" xml:space="preserve">
+    <value>Strip and ring</value>
+  </data>
+  <data name="Settings_Fill" xml:space="preserve">
+    <value>Fill</value>
+    <comment>How the beat display fills in.</comment>
+  </data>
+  <data name="Settings_OnTheClick" xml:space="preserve">
+    <value>On the click</value>
+  </data>
+  <data name="Settings_Sweep" xml:space="preserve">
+    <value>Sweep</value>
+  </data>
+  <data name="Settings_NewBar" xml:space="preserve">
+    <value>New bar</value>
+    <comment>What the beat display does when a new bar starts.</comment>
+  </data>
+  <data name="Settings_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Settings_Fade" xml:space="preserve">
+    <value>Fade</value>
+  </data>
+  <data name="Settings_EmptyOut" xml:space="preserve">
+    <value>Empty out every other bar</value>
+  </data>
+  <data name="Settings_Pulse" xml:space="preserve">
+    <value>Pulse on each new bar</value>
+  </data>
+  <data name="Settings_PulseIntensity" xml:space="preserve">
+    <value>Pulse intensity</value>
+  </data>
+  <data name="Settings_Subtle" xml:space="preserve">
+    <value>Subtle</value>
+  </data>
+  <data name="Settings_Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Settings_Strong" xml:space="preserve">
+    <value>Strong</value>
+  </data>
+  <data name="Settings_Flash" xml:space="preserve">
+    <value>Flash on each beat</value>
+  </data>
+  <data name="Settings_MarkFirst" xml:space="preserve">
+    <value>Mark the first beat</value>
+  </data>
+  <data name="Settings_ShowSubdivisions" xml:space="preserve">
+    <value>Show subdivisions</value>
+  </data>
+  <data name="Settings_ThinSubdivisions" xml:space="preserve">
+    <value>Thinner subdivisions</value>
+  </data>
+  <data name="Settings_IntervalPresets" xml:space="preserve">
+    <value>Interval presets</value>
+  </data>
+  <data name="Settings_MetronomeIntervals" xml:space="preserve">
+    <value>Metronome intervals</value>
+  </data>
+  <data name="Settings_MetronomeIntervalPresets" xml:space="preserve">
+    <value>Metronome interval presets</value>
+  </data>
+  <data name="Settings_TimerCountdown" xml:space="preserve">
+    <value>Timer countdown</value>
+  </data>
+  <data name="Settings_TimerCountdownPresets" xml:space="preserve">
+    <value>Timer countdown presets</value>
+  </data>
+  <data name="Settings_Colours" xml:space="preserve">
+    <value>Colours</value>
+    <comment>A heading.</comment>
+  </data>
+  <data name="Settings_Data" xml:space="preserve">
+    <value>Data</value>
+    <comment>A heading.</comment>
+  </data>
+  <data name="Settings_Backup" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="Settings_BackupDesc" xml:space="preserve">
+    <value>Score files aren't included. Restore takes plain or compressed backups.</value>
+  </data>
+  <data name="Settings_Compress" xml:space="preserve">
+    <value>Compress backups</value>
+  </data>
+  <data name="Settings_CompressDesc" xml:space="preserve">
+    <value>Exports a .json.gz file, around a tenth of the size, handy for moving to another device.</value>
+  </data>
+  <data name="Settings_PracticeLog" xml:space="preserve">
+    <value>Practice log</value>
+  </data>
+  <data name="Settings_ExportCsv" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="Settings_Analytics" xml:space="preserve">
+    <value>Share anonymous usage stats</value>
+  </data>
+  <data name="Settings_DeleteAll" xml:space="preserve">
+    <value>Delete all data</value>
+  </data>
+  <data name="Settings_About" xml:space="preserve">
+    <value>About</value>
+    <comment>A heading.</comment>
+  </data>
+  <data name="Settings_Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Settings_NewVersion" xml:space="preserve">
+    <value>New version available</value>
+  </data>
+  <data name="Settings_SourceCode" xml:space="preserve">
+    <value>Source code</value>
+  </data>
+  <data name="Settings_Practice" xml:space="preserve">
+    <value>Practice</value>
+    <comment>A heading: practice settings.</comment>
+  </data>
+  <data name="Settings_Plans" xml:space="preserve">
+    <value>Plans</value>
+    <comment>A heading.</comment>
+  </data>
+  <data name="Settings_Metronome" xml:space="preserve">
+    <value>Metronome</value>
+    <comment>A heading.</comment>
+  </data>
+  <data name="Settings_PageTitle" xml:space="preserve">
+    <value>Settings</value>
+    <comment>The browser tab's title for Settings.</comment>
+  </data>
+  <data name="Settings_Exporting" xml:space="preserve">
+    <value>Exporting…</value>
+  </data>
+  <data name="Settings_Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="Settings_Reading" xml:space="preserve">
+    <value>Reading…</value>
+  </data>
+  <data name="Settings_Restoring" xml:space="preserve">
+    <value>Restoring…</value>
+  </data>
+  <data name="Settings_RestoreMenu" xml:space="preserve">
+    <value>Restore…</value>
+  </data>
+  <data name="Settings_AnalyticsDesc" xml:space="preserve">
+    <value>Counts which screens are opened, and when practice is logged, a piece added or a plan run, with {0}. No cookies, and nothing from your library.</value>
+    <comment>{0} = a link named Umami, the analytics service.</comment>
+  </data>
+  <data name="Settings_DemoNote" xml:space="preserve">
+    <value>This is the demo: sample data, kept in memory. It never touches the data you keep in this browser, and it starts afresh when you reload.</value>
+  </data>
+  <data name="Settings_RestoredAll" xml:space="preserve">
+    <value>Backup restored, including settings. You now have {0} and {1}.</value>
+    <comment>{0} = pieces (Backup_Pieces), {1} = log entries (Backup_Logs).</comment>
+  </data>
+  <data name="Settings_RestoreFailed" xml:space="preserve">
+    <value>Couldn't restore that backup.</value>
+  </data>
+  <data name="Settings_DeleteAllTitle" xml:space="preserve">
+    <value>Delete all data?</value>
+  </data>
+  <data name="Settings_DeleteAllMessage" xml:space="preserve">
+    <value>Every piece, group, log entry, plan, custom metronome and paired device in this browser will be deleted. Export a backup first if you might want it back. This can't be undone.</value>
+  </data>
+  <data name="Settings_DeleteEverything" xml:space="preserve">
+    <value>Delete everything</value>
+  </data>
+  <data name="Settings_AllDeleted" xml:space="preserve">
+    <value>All data deleted</value>
+  </data>
+  <data name="Nav_SkipToContent" xml:space="preserve">
+    <value>Skip to content</value>
+    <comment>A link for keyboard users, shown when it has focus.</comment>
+  </data>
+  <data name="Timer_Countdown" xml:space="preserve">
+    <value>Countdown</value>
+    <comment>The timer's options: how long each block lasts, rounds, rests.</comment>
+  </data>
+  <data name="Trainer_Over" xml:space="preserve">
+    <value>Over</value>
+    <comment>The speed trainer's duration field: reach the end tempo over this long.</comment>
+  </data>
+  <data name="Devices_Busy" xml:space="preserve">
+    <value>A transfer is already under way.</value>
+  </data>
+  <data name="Chart_ShowFewer" xml:space="preserve">
+    <value>Show fewer</value>
+  </data>
+  <data name="Chart_ShowAll" xml:space="preserve">
+    <value>Show all ({0})</value>
+    <comment>{0} = how many rows there are.</comment>
+  </data>
+  <data name="Chart_Less" xml:space="preserve">
+    <value>Less</value>
+    <comment>The practice calendar's key: lighter squares mean less practice.</comment>
+  </data>
+  <data name="Chart_More" xml:space="preserve">
+    <value>More</value>
+    <comment>The practice calendar's key: darker squares mean more practice.</comment>
+  </data>
+  <data name="Chart_NoTempo" xml:space="preserve">
+    <value>No tempo data yet</value>
+  </data>
+  <data name="Chart_NoData" xml:space="preserve">
+    <value>No data yet</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>A heading.</comment>
+  </data>
+  <data name="Settings_AppLanguage" xml:space="preserve">
+    <value>App language</value>
+  </data>
+  <data name="Settings_LanguageDesc" xml:space="preserve">
+    <value>Changing it reloads Templing.</value>
+  </data>
+  <data name="Settings_DeviceLanguage" xml:space="preserve">
+    <value>Same as this device</value>
+    <comment>The choice that follows the device's language (English if Templing doesn't have it).</comment>
+  </data>
+  <data name="ErrorUi_Title" xml:space="preserve">
+    <value>Something went wrong</value>
+    <comment>The panel shown when the app hits an error it can't recover from.</comment>
+  </data>
+  <data name="ErrorUi_Text" xml:space="preserve">
+    <value>Templing hit an error it couldn't recover from. Everything you've saved is still on this device.</value>
+  </data>
+</root>

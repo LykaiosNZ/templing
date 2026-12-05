@@ -29,13 +29,13 @@
 </ul>
 @if (Limit is { } lim && Rows.Count > lim)
 {
-    <MudButton Variant="Variant.Text" Size="Size.Small" Class="mt-1" OnClick="() => _all = !_all">@(_all ? "Show fewer" : $"Show all ({Rows.Count})")</MudButton>
+    <MudButton Variant="Variant.Text" Size="Size.Small" Class="mt-1" OnClick="() => _all = !_all">@(_all ? Strings.Chart_ShowFewer : string.Format(Strings.Chart_ShowAll, Rows.Count))</MudButton>
 }
 
 @code {
     public record Row(string Label, double Value, string Display, string? Href = null);
     [Parameter] public List<Row> Rows { get; set; } = new();
-    [Parameter] public string AriaLabel { get; set; } = "Ranking";
+    [Parameter] public string AriaLabel { get; set; } = Strings.Chart_Ranking;
     [Parameter] public double? Max { get; set; }
     /// <summary>Show only the first N rows, with a "Show all" button.</summary>
     [Parameter] public int? Limit { get; set; }

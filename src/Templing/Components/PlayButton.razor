@@ -12,7 +12,7 @@
     [Parameter] public Func<Task>? Start { get; set; }
 
     bool Playing => Metro.IsRunning && !Metro.IsPaused;
-    string Label => !Metro.IsRunning ? "Start" : Metro.IsPaused ? "Resume" : "Pause";
+    string Label => !Metro.IsRunning ? Strings.Play_Start : Metro.IsPaused ? Strings.Play_Resume : Strings.Play_Pause;
 
     protected override void OnInitialized() => Metro.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);

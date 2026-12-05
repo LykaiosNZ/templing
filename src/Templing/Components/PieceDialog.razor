@@ -3,15 +3,15 @@
 
 <MudDialog Class="phone-full">
     <TitleContent>
-        <MudText Typo="Typo.h6">@(IsNew ? "Add to library" : $"Edit {Piece.Name}")</MudText>
+        <MudText Typo="Typo.h6">@(IsNew ? Strings.PieceDialog_AddTitle : string.Format(Strings.PieceDialog_EditTitle, Piece.Name))</MudText>
     </TitleContent>
     <DialogContent>
         <div class="d-flex flex-column gap-4">
             @* the error shows once the name has been typed and cleared, or Save was pressed; not on open or when focus moves *@
-            <MudTextField T="string" Value="_m.Name" ValueChanged="v => { _m.Name = v; _nameTouched = true; }" Label="Name" AutoFocus="true" Immediate="true"
-                          Error="@(_nameTouched && string.IsNullOrWhiteSpace(_m.Name))" ErrorText="Enter a name" />
+            <MudTextField T="string" Value="_m.Name" ValueChanged="v => { _m.Name = v; _nameTouched = true; }" Label="@Strings.Common_Name" AutoFocus="true" Immediate="true"
+                          Error="@(_nameTouched && string.IsNullOrWhiteSpace(_m.Name))" ErrorText="@Strings.Common_EnterName" />
             <div class="pd-row pd-type-group">
-                <MudSelect T="PieceType" Value="_m.Type" ValueChanged="TypeChanged" Label="Type">
+                <MudSelect T="PieceType" Value="_m.Type" ValueChanged="TypeChanged" Label="@Strings.Common_Type">
                     @foreach (var t in PieceTypeExt.Ordered)
                     {
                         var type = t;
@@ -22,46 +22,46 @@
                 </MudSelect>
                 <GroupSelect @bind-Value="_m.GroupId" />
             </div>
-            <div class="pd-heading">Progress</div>
+            <div class="pd-heading">@Strings.PieceDialog_Progress</div>
             <div class="pd-row pd-tempo">
-                <MudSelect T="TempoUnit" Value="_m.Unit" ValueChanged="SetUnit" Label="Measure in" HelperText="@(TemposDiffer ? "Sections have different tempos" : null)">
-                    <MudSelectItem T="TempoUnit" Value="TempoUnit.Bpm" Disabled="TemposDiffer">BPM</MudSelectItem>
-                    <MudSelectItem T="TempoUnit" Value="TempoUnit.Percent">% of full tempo</MudSelectItem>
+                <MudSelect T="TempoUnit" Value="_m.Unit" ValueChanged="SetUnit" Label="@Strings.PieceDialog_MeasureIn" HelperText="@(TemposDiffer ? Strings.PieceDialog_TemposDiffer : null)">
+                    <MudSelectItem T="TempoUnit" Value="TempoUnit.Bpm" Disabled="TemposDiffer">@Strings.PieceDialog_Bpm</MudSelectItem>
+                    <MudSelectItem T="TempoUnit" Value="TempoUnit.Percent">@Strings.PieceDialog_Percent</MudSelectItem>
                 </MudSelect>
-                <MudNumericField T="double?" @bind-Value="_m.StartTempo" Label="Start at" Placeholder="Last start" HideSpinButtons="true"
+                <MudNumericField T="double?" @bind-Value="_m.StartTempo" Label="@Strings.Piece_StartAt" Placeholder="@Strings.PieceDialog_LastStart" HideSpinButtons="true"
                                  Adornment="Adornment.End" AdornmentText="@UnitText" Min="TempoLimits.Min(_m.Unit)" Max="TempoLimits.Max(_m.Unit)" />
-                <MudNumericField T="double?" @bind-Value="_m.Goal" Label="Goal" HideSpinButtons="true"
+                <MudNumericField T="double?" @bind-Value="_m.Goal" Label="@Strings.Piece_Goal" HideSpinButtons="true"
                                  Adornment="Adornment.End" AdornmentText="@UnitText" Min="TempoLimits.Min(_m.Unit)" Max="TempoLimits.Max(_m.Unit)" />
             </div>
             @if (_switchedToPercent && TemposDiffer)
             {
-                <MudAlert Severity="Severity.Info" Dense="true">Now in % of full tempo, since the sections have different tempos.@(HasBpmLogs ? " Tempos logged in BPM so far won't count towards progress." : "")</MudAlert>
+                <MudAlert Severity="Severity.Info" Dense="true">@Strings.PieceDialog_NowPercent@(HasBpmLogs ? Strings.Common_SentenceJoin + Strings.PieceDialog_BpmLogsDontCount : "")</MudAlert>
             }
             <div class="pd-divider"></div>
-            <SectionsEditor Sections="_m.Sections" BpmLabel="@(_m.Unit == TempoUnit.Percent ? "Full BPM" : "BPM")" ReplaceDefault="IsNew" SameTempo="_sameTempo" SameTempoChanged="v => _sameTempo = v" OnChanged="SectionsChanged">
+            <SectionsEditor Sections="_m.Sections" BpmLabel="@(_m.Unit == TempoUnit.Percent ? Strings.Sections_FullBpm : Strings.Sections_Bpm)" ReplaceDefault="IsNew" SameTempo="_sameTempo" SameTempoChanged="v => _sameTempo = v" OnChanged="SectionsChanged">
                 <HeaderContent>
                     @if (_m.ScoreFileName != null)
                     {
                         <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Rounded.MusicNote" OnClose="DetachScore">@_m.ScoreFileName</MudChip>
                     }
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.QueueMusic" OnClick="ImportScore">
-                        @(_m.ScoreFileId == null ? ScoreImportDialog.Title + "…" : "Re-import from score file…")
+                        @(_m.ScoreFileId == null ? Strings.Score_ImportMenu : Strings.Score_ReimportMenu)
                     </MudButton>
                 </HeaderContent>
             </SectionsEditor>
             <div class="pd-divider"></div>
-            <MudTextField @bind-Value="_m.Link" Label="Link" />
-            <MudTextField @bind-Value="_m.Notes" Label="Notes" Lines="2" Sizing="InputSizing.Auto" MaxLines="8" />
+            <MudTextField @bind-Value="_m.Link" Label="@Strings.Piece_Link" />
+            <MudTextField @bind-Value="_m.Notes" Label="@Strings.Common_Notes" Lines="2" Sizing="InputSizing.Auto" MaxLines="8" />
         </div>
     </DialogContent>
     <DialogActions>
         @if (!IsNew)
         {
-            <MudSwitch T="bool" @bind-Value="_m.Archived" Color="Color.Primary" Label="Archived" Class="pd-archived" />
+            <MudSwitch T="bool" @bind-Value="_m.Archived" Color="Color.Primary" Label="@Strings.Piece_Archived" Class="pd-archived" />
         }
         <MudSpacer />
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="string.IsNullOrWhiteSpace(_m.Name)" OnClick="Save">Save</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="string.IsNullOrWhiteSpace(_m.Name)" OnClick="Save">@Strings.Common_Save</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -71,7 +71,7 @@
     [Parameter] public bool IsNew { get; set; }
     Piece _m = new();
     bool _nameTouched;
-    string UnitText => _m.Unit == TempoUnit.Percent ? "%" : "bpm";
+    string UnitText => _m.Unit == TempoUnit.Percent ? Strings.Unit_Percent : Strings.Unit_Bpm;
 
     bool HasBpmLogs => !IsNew && Store.LogsFor(_m.Id).Any(l => l.Value.HasValue && l.Unit == TempoUnit.Bpm);
     bool TemposDiffer => _m.Sections.Select(s => s.Bpm).Distinct().Count() > 1;
@@ -103,7 +103,7 @@
     public static async Task<Piece?> ShowAsync(IDialogService dialogs, Piece? piece = null)
     {
         var p = new DialogParameters<PieceDialog> { { x => x.Piece, piece ?? new Piece() }, { x => x.IsNew, piece == null } };
-        var r = await dialogs.ShowAsync<PieceDialog>(piece == null ? "Add piece" : "Edit piece", p,
+        var r = await dialogs.ShowAsync<PieceDialog>(piece == null ? Strings.Library_AddPiece : Strings.PieceDialog_EditPiece, p,
             new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
         var res = await r.Result;
         return res is { Canceled: false } ? res.Data as Piece : null;
@@ -133,7 +133,7 @@
     async Task ImportScore()
     {
         // only warn about replacing sections when there's something real to replace
-        var replacing = !IsNew || _m.ScoreFileId != null || _m.Sections.Count > 1 || _m.Sections.FirstOrDefault()?.Name != "Main";
+        var replacing = !IsNew || _m.ScoreFileId != null || _m.Sections.Count > 1 || _m.Sections.FirstOrDefault()?.Name != Strings.Section_DefaultName;
         var r = await ScoreImportDialog.ShowAsync(Dialogs, forExisting: true, replacing: replacing);
         if (r == null) return;
         _m.Sections = r.Sections;

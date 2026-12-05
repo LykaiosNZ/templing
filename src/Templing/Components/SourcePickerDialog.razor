@@ -7,32 +7,32 @@
 <MudDialog Class="source-picker phone-full" ContentClass="source-dialog">
     <DialogContent>
         <div class="toolbar">
-            <MudTextField @ref="_field" T="string" @bind-Value="_search" @bind-Value:after="Filter" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search"
+            <MudTextField @ref="_field" T="string" @bind-Value="_search" @bind-Value:after="Filter" Placeholder="@Strings.Common_Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search"
                           Immediate="true" DebounceInterval="150" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="search-box"
-                          aria-label="@(Presets ? "Search pieces and custom metronomes" : "Search pieces")" OnKeyDown="SearchKey" />
+                          aria-label="@(Presets ? Strings.Picker_SearchAll : Strings.Picker_SearchPieces)" OnKeyDown="SearchKey" />
             <MudSpacer />
             <div class="toolbar-end">
                 @if (_kind != "preset")
                 {
                     <GroupFilter Selected="_groups" SelectedChanged="GroupsChanged" />
                 }
-                <MudSelect T="string" @bind-Value="_sort" @bind-Value:after="Filter" Label="Sort" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
-                    <MudSelectItem T="string" Value="@("recent")">Recently practised</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("name")">Name</MudSelectItem>
-                    <MudSelectItem T="string" Value="@("progress")">Progress</MudSelectItem>
+                <MudSelect T="string" @bind-Value="_sort" @bind-Value:after="Filter" Label="@Strings.Common_Sort" Variant="Variant.Outlined" Margin="Margin.Dense" Class="toolbar-select" Dense="true">
+                    <MudSelectItem T="string" Value="@("recent")">@Strings.Sort_Recent</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("name")">@Strings.Common_Name</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("progress")">@Strings.Sort_Progress</MudSelectItem>
                 </MudSelect>
-                <MudSwitch T="bool" @bind-Value="_showArchived" @bind-Value:after="Filter" Label="Show archived" Color="Color.Primary" />
+                <MudSwitch T="bool" @bind-Value="_showArchived" @bind-Value:after="Filter" Label="@Strings.Library_ShowArchived" Color="Color.Primary" />
             </div>
         </div>
         <div class="source-filters">
             <MudChipSet T="string" @bind-SelectedValue="_kind" @bind-SelectedValue:after="Filter" SelectionMode="SelectionMode.SingleSelection" CheckMark="false"
-                        Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" aria-label="Show">
-                <MudChip T="string" Value="@("all")" Default="true">All</MudChip>
-                <MudChip T="string" Value="@("fav")" Icon="@Icons.Material.Rounded.StarBorder">Favourites</MudChip>
+                        Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" aria-label="@Strings.Common_Show">
+                <MudChip T="string" Value="@("all")" Default="true">@Strings.Common_All</MudChip>
+                <MudChip T="string" Value="@("fav")" Icon="@Icons.Material.Rounded.StarBorder">@Strings.Picker_Favourites</MudChip>
                 @if (Presets)
                 {
-                    <MudChip T="string" Value="@("piece")" Icon="@Icons.Material.Rounded.LibraryMusic">Pieces</MudChip>
-                    <MudChip T="string" Value="@("preset")" Icon="@Mdi.Metronome">Custom metronomes</MudChip>
+                    <MudChip T="string" Value="@("piece")" Icon="@Icons.Material.Rounded.LibraryMusic">@Strings.Picker_Pieces</MudChip>
+                    <MudChip T="string" Value="@("preset")" Icon="@Mdi.Metronome">@Strings.Picker_CustomMetronomes</MudChip>
                 }
             </MudChipSet>
         </div>
@@ -42,21 +42,21 @@
             <div class="empty-state">
                 @if (Store.Pieces.Count == 0 && (!Presets || Store.Presets.Count == 0))
                 {
-                    <MudText Typo="Typo.h6">Your library is empty</MudText>
+                    <MudText Typo="Typo.h6">@Strings.Picker_LibraryEmpty</MudText>
                 }
                 else
                 {
-                    <MudText Typo="Typo.h6">No matching pieces</MudText>
-                    <MudButton Variant="Variant.Outlined" OnClick="ClearFilters">Clear filters</MudButton>
+                    <MudText Typo="Typo.h6">@Strings.Library_NoMatching</MudText>
+                    <MudButton Variant="Variant.Outlined" OnClick="ClearFilters">@Strings.Common_ClearFilters</MudButton>
                 }
             </div>
         }
         else
         {
-            <Pager Total="_rows.Count" PageSize="PageSize" Page="_page" PageChanged="GoToPage" Label="Pages">
+            <Pager Total="_rows.Count" PageSize="PageSize" Page="_page" PageChanged="GoToPage" Label="@Strings.Pager_Label">
                 <div class="piece-list source-list" role="list">
                     <div class="piece-list-head" aria-hidden="true">
-                        <span class="source-cols"><span></span><span>Name</span><span class="pr-wide">Group</span><span>Tempo</span><span class="pr-wide">Progress</span><span class="pr-wide">Last practised</span></span>
+                        <span class="source-cols"><span></span><span>@Strings.Common_Name</span><span class="pr-wide">@Strings.Group_Label</span><span>@Strings.Common_Tempo</span><span class="pr-wide">@Strings.Sort_Progress</span><span class="pr-wide">@Strings.Library_LastPractised</span></span>
                         <span></span>
                     </div>
                     @foreach (var row in _pageRows)
@@ -81,18 +81,18 @@
                                     <span class="pr-progress pr-wide">
                                         @if (st.Sessions > 0 && st.Progress is { } pr)
                                         {
-                                            <GoalBar Progress="pr" AriaLabel="@($"{piece.Name} progress: {pr:P0}")" />
+                                            <GoalBar Progress="pr" AriaLabel="@string.Format(Strings.Library_ProgressAria, piece.Name, pr.ToString("P0"))" />
                                             <span class="mono small">@pr.ToString("P0")</span>
                                         }
                                     </span>
-                                    <span class="muted small pr-wide">@(st.Sessions > 0 ? Stats.Ago(st.LastDate, DateTime.Today) : "Not started yet")</span>
+                                    <span class="muted small pr-wide">@(st.Sessions > 0 ? Stats.Ago(st.LastDate, DateTime.Today) : Strings.Library_NotStarted)</span>
                                 }
                                 else if (r.Preset is { } preset)
                                 {
-                                    <MudIcon Icon="@Mdi.Metronome" Size="Size.Small" Class="fav-kind" title="Custom metronome" />
+                                    <MudIcon Icon="@Mdi.Metronome" Size="Size.Small" Class="fav-kind" title="@Strings.Picker_CustomMetronome" />
                                     <span class="pr-name">@preset.Name</span>
-                                    <span class="pr-group pr-wide muted">Custom metronome</span>
-                                    <span class="pr-tempo"><span class="mono">@PresetTempo(preset)</span><span class="muted"> bpm</span></span>
+                                    <span class="pr-group pr-wide muted">@Strings.Picker_CustomMetronome</span>
+                                    <span class="pr-tempo"><span class="mono">@PresetTempo(preset)</span><span class="muted">@Strings.Unit_BpmSuffix</span></span>
                                     <span class="pr-wide"></span>
                                     <span class="pr-wide"></span>
                                 }
@@ -101,9 +101,9 @@
                                 <FavouriteToggle On="r.Favourite" Name="@r.Name" OnToggle="() => ToggleFavourite(r)" />
                                 @if (Sections && r.Piece is { } sp && sp.HasParts())
                                 {
-                                    <MudTooltip Text="@(open ? "Hide sections" : "Sections")">
+                                    <MudTooltip Text="@(open ? Strings.Picker_HideSections : Strings.Sections_Title)">
                                         <MudIconButton Size="Size.Small" Icon="@(open ? Icons.Material.Rounded.ExpandLess : Icons.Material.Rounded.ExpandMore)"
-                                                       aria-expanded="@(open ? "true" : "false")" aria-label="@($"Sections of {sp.Name}")"
+                                                       aria-expanded="@(open ? "true" : "false")" aria-label="@string.Format(Strings.Picker_SectionsOf, sp.Name)"
                                                        OnClick="() => _open = open ? null : r.Key" />
                                     </MudTooltip>
                                 }
@@ -114,14 +114,14 @@
                             </span>
                             @if (open && r.Piece is { } op)
                             {
-                                <div class="source-sections" role="group" aria-label="@($"Sections of {op.Name}")">
+                                <div class="source-sections" role="group" aria-label="@string.Format(Strings.Picker_SectionsOf, op.Name)">
                                     @foreach (var s in op.Sections)
                                     {
                                         var sec = s;
                                         var secKey = $"{r.Key}/{sec.Id}";
                                         <button type="button" class="source-section" @onclick="() => Pick(secKey)">
                                             <span class="pr-name">@sec.Name</span>
-                                            <span class="muted small">@sec.Bpm.ToString("0") bpm · @sec.Meter</span>
+                                            <span class="muted small">@(sec.Bpm.ToString("0") + Strings.Unit_BpmSuffix) · @sec.Meter</span>
                                         </button>
                                     }
                                 </div>
@@ -133,7 +133,7 @@
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
     </DialogActions>
 </MudDialog>
 

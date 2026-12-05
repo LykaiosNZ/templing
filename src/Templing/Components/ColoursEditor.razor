@@ -7,11 +7,11 @@
 @implements IDisposable
 
 <div class="setting-row">
-    <div class="setting-text"><div class="setting-title">Mode</div></div>
+    <div class="setting-text"><div class="setting-title">@Strings.Colours_Mode</div></div>
     <div class="setting-control">
-        <MudToggleGroup T="bool" Value="Dark" ValueChanged="SetDark" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="mode-toggle" aria-label="Mode">
-            <MudToggleItem Value="false" Text="Light" />
-            <MudToggleItem Value="true" Text="Dark" />
+        <MudToggleGroup T="bool" Value="Dark" ValueChanged="SetDark" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="mode-toggle" aria-label="@Strings.Colours_Mode">
+            <MudToggleItem Value="false" Text="@Strings.Colours_Light" />
+            <MudToggleItem Value="true" Text="@Strings.Colours_Dark" />
         </MudToggleGroup>
     </div>
 </div>
@@ -28,8 +28,8 @@
         <div class="setting-control colour-control">
             @if (custom)
             {
-                <MudTooltip Text="Use the built-in colour">
-                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Undo" aria-label="@($"Use the built-in {label.ToLowerInvariant()} colour")" OnClick="() => Reset(key)" />
+                <MudTooltip Text="@Strings.Colours_UseBuiltIn">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Undo" aria-label="@string.Format(Strings.Colours_UseBuiltInFor, label)" OnClick="() => Reset(key)" />
                 </MudTooltip>
             }
             <span class="colour-swatch" style="background:@value" aria-hidden="true"></span>
@@ -42,9 +42,9 @@
 @if (ThemeColours.AnyCustom(Store.Settings.Colours))
 {
     <div class="setting-row">
-        <div class="setting-text"><div class="setting-title">Built-in colours</div></div>
+        <div class="setting-text"><div class="setting-title">@Strings.Colours_BuiltIn</div></div>
         <div class="setting-control">
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Restore" OnClick="ResetAll">Reset…</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Restore" OnClick="ResetAll">@Strings.Colours_ResetMenu</MudButton>
         </div>
     </div>
 }
@@ -83,7 +83,7 @@
 
     async Task ResetAll()
     {
-        if (await ConfirmDialog.ShowAsync(Dialogs, "Reset colours?", "Light and dark mode go back to the built-in colours.", "Reset") != true) return;
+        if (await ConfirmDialog.ShowAsync(Dialogs, Strings.Colours_ResetTitle, Strings.Colours_ResetMessage, Strings.Colours_Reset) != true) return;
         Store.Settings.Colours = null;
         await Store.SaveSettingsAsync();
     }

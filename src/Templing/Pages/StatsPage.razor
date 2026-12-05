@@ -3,18 +3,18 @@
 @inject DataStore Store
 @inject IDialogService Dialogs
 
-<PageTitle>Stats · Templing</PageTitle>
+<PageTitle>@Strings.Nav_Stats · Templing</PageTitle>
 
 <div class="page-head">
-    <h1 class="page-title" tabindex="-1">Stats</h1>
+    <h1 class="page-title" tabindex="-1">@Strings.Nav_Stats</h1>
     @if (Store.Logs.Count > 0)
     {
     <div>
-    <MudSelect T="int" @bind-Value="_period" @bind-Value:after="Refresh" Label="Period" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
-        <MudSelectItem T="int" Value="30">Last 30 days</MudSelectItem>
-        <MudSelectItem T="int" Value="90">Last 90 days</MudSelectItem>
-        <MudSelectItem T="int" Value="365">Last 12 months</MudSelectItem>
-        <MudSelectItem T="int" Value="0">All time</MudSelectItem>
+    <MudSelect T="int" @bind-Value="_period" @bind-Value:after="Refresh" Label="@Strings.Period_Label" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="toolbar-select">
+        <MudSelectItem T="int" Value="30">@Strings.Period_LastDays.Plural(30)</MudSelectItem>
+        <MudSelectItem T="int" Value="90">@Strings.Period_LastDays.Plural(90)</MudSelectItem>
+        <MudSelectItem T="int" Value="365">@Strings.Period_LastMonths.Plural(12)</MudSelectItem>
+        <MudSelectItem T="int" Value="0">@Strings.Period_AllTime</MudSelectItem>
     </MudSelect>
     </div>
     }
@@ -23,64 +23,64 @@
 @if (Store.Logs.Count == 0)
 {
     <div class="empty-state">
-        <MudText Typo="Typo.h6">No stats yet</MudText>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Add">Log practice</MudButton>
+        <MudText Typo="Typo.h6">@Strings.Stats_None</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Add">@Strings.Log_Title</MudButton>
     </div>
     return;
 }
 
 <div class="tiles">
-    <StatTile Label="Practice time" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@($"avg {Stats.Duration((int)(_totalSec / Math.Max(1, _spanDays / 7.0)))} a week")" />
-    <StatTile Label="Days practised" Value="@_days.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_spanDays > 0 ? $"{(double)_days / _spanDays:P0} of days" : null)" />
-    <StatTile Label="Avg per day" Seconds="_timedDays > 0 ? _totalSec / _timedDays : 0" Icon="@Icons.Material.Rounded.AvTimer" Sub="@(_days > 0 ? $"{_piecesPerDay:0.#} piece{(Math.Round(_piecesPerDay, 1) == 1 ? "" : "s")} a day" : null)" />
-    <StatTile Label="Pieces practised" Value="@_pieceCount.ToString()" Icon="@Icons.Material.Rounded.LibraryMusic" Sub="@($"{_logs.Count} entries")" />
-    <StatTile Label="Longest streak" Value="@_streak.longest.ToString()" Unit=" days" Icon="@Icons.Material.Rounded.LocalFireDepartment" Sub="@($"Current {_streak.current} day{(_streak.current == 1 ? "" : "s")}")" />
+    <StatTile Label="@Strings.Stats_PracticeTime" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@string.Format(Strings.Stats_AvgAWeek, Stats.Duration((int)(_totalSec / Math.Max(1, _spanDays / 7.0))))" />
+    <StatTile Label="@Strings.Stats_DaysPractised" Value="@_days.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_spanDays > 0 ? string.Format(Strings.Stats_OfDays, (double)_days / _spanDays) : null)" />
+    <StatTile Label="@Strings.Stats_AvgPerDay" Seconds="_timedDays > 0 ? _totalSec / _timedDays : 0" Icon="@Icons.Material.Rounded.AvTimer" Sub="@(_days > 0 ? PiecesADay : null)" />
+    <StatTile Label="@Strings.Stats_PiecesPractised" Value="@_pieceCount.ToString()" Icon="@Icons.Material.Rounded.LibraryMusic" Sub="@Strings.Stats_Entries.Plural(_logs.Count)" />
+    <StatTile Label="@Strings.Stats_LongestStreak" Value="@_streak.longest.ToString()" Unit="@Strings.Stats_DaysUnit" Icon="@Icons.Material.Rounded.LocalFireDepartment" Sub="@Strings.Stats_CurrentStreak.Plural(_streak.current)" />
 </div>
 
 <MudGrid Spacing="4" Class="mt-1 equal-cards">
     <MudItem xs="12">
         <section class="card">
-            <h2 class="card-title">Practice calendar</h2>
+            <h2 class="card-title">@Strings.Stats_Calendar</h2>
             <Heatmap SecondsByDay="_byDayAll" Practiced="_practicedAll" Weeks="53" From="_from" />
         </section>
     </MudItem>
     <MudItem xs="12" lg="8">
         <section class="card">
-            <h2 class="card-title">Weekly practice time</h2>
+            <h2 class="card-title">@Strings.Stats_Weekly</h2>
             <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true"
-                      Goal="Store.Settings.WeeklyGoalMin" GoalLabel="@($"Weekly goal {Stats.DurationMin(Store.Settings.WeeklyGoalMin)}")" AriaLabel="Practice time per week" />
+                      Goal="Store.Settings.WeeklyGoalMin" GoalLabel="@string.Format(Strings.Stats_WeeklyGoal, Stats.DurationMin(Store.Settings.WeeklyGoalMin))" AriaLabel="@Strings.Stats_WeeklyLabel" />
         </section>
     </MudItem>
     <MudItem xs="12" lg="4">
         <section class="card">
-            <h2 class="card-title">Days practised by weekday</h2>
-            <BarChart Labels="_dowLabels" Values="_dowValues" Format="@(v => v == 1 ? "1 day" : $"{v:0} days")" AriaLabel="Days practised by weekday" />
+            <h2 class="card-title">@Strings.Stats_ByWeekday</h2>
+            <BarChart Labels="_dowLabels" Values="_dowValues" Format="@(v => Strings.Stats_Days.Plural((long)v))" AriaLabel="@Strings.Stats_ByWeekday" />
         </section>
     </MudItem>
     <MudItem xs="12" md="6" lg="4">
         <section class="card">
-            <h2 class="card-title">Time by piece</h2>
-            <HBars Rows="_byPiece" Limit="8" AriaLabel="Practice time by piece" />
+            <h2 class="card-title">@Strings.Stats_ByPiece</h2>
+            <HBars Rows="_byPiece" Limit="8" AriaLabel="@Strings.Stats_ByPieceLabel" />
         </section>
     </MudItem>
     <MudItem xs="12" md="6" lg="4">
         <section class="card">
-            <h2 class="card-title">Biggest gains</h2>
-            <HBars Rows="_gains" Limit="8" AriaLabel="Tempo improvement by piece" />
+            <h2 class="card-title">@Strings.Stats_Gains</h2>
+            <HBars Rows="_gains" Limit="8" AriaLabel="@Strings.Stats_GainsLabel" />
         </section>
     </MudItem>
     <MudItem xs="12" md="6" lg="4">
         <section class="card">
-            <h2 class="card-title">Goal progress</h2>
+            <h2 class="card-title">@Strings.Stats_GoalProgress</h2>
             @if (_goalsReached > 0)
             {
-                <MudText Typo="Typo.body2" Class="muted mb-2">@(_goalsReached == 1 ? "1 goal reached" : $"{_goalsReached} goals reached")</MudText>
+                <MudText Typo="Typo.body2" Class="muted mb-2">@Strings.Stats_GoalsReached.Plural(_goalsReached)</MudText>
             }
-            <HBars Rows="_progress" Max="1" Goal="true" Limit="8" AriaLabel="Progress toward goal by piece" />
+            <HBars Rows="_progress" Max="1" Goal="true" Limit="8" AriaLabel="@Strings.Stats_GoalProgressLabel" />
         </section>
         <section class="card mt-4">
-            <h2 class="card-title">By type</h2>
-            <HBars Rows="_byType" AriaLabel="Practice time by type" />
+            <h2 class="card-title">@Strings.Stats_ByType</h2>
+            <HBars Rows="_byType" AriaLabel="@Strings.Stats_ByTypeLabel" />
         </section>
     </MudItem>
 </MudGrid>
@@ -97,6 +97,10 @@
     List<string> _weekLabels = new(), _weekTips = new(), _dowLabels = new();
     List<double> _weekValues = new(), _dowValues = new();
     List<HBars.Row> _byPiece = new(), _gains = new(), _progress = new(), _byType = new();
+
+    // "1.5 pieces a day": the form for a fraction, rounded as shown, is "other" in most languages, so a whole 1 is the only "one"
+    string PiecesADay => Math.Round(_piecesPerDay, 1) == 1 ? Strings.Stats_PiecesADay.Plural(1)
+        : string.Format(Strings.Stats_PiecesADayFraction, _piecesPerDay);
 
     protected override void OnInitialized() { Store.Changed += OnChanged; Refresh(); }
     void OnChanged() { Refresh(); InvokeAsync(StateHasChanged); }
@@ -124,7 +128,7 @@
         _weekValues = weeks.Select(w => w.sec / 60.0).ToList();
 
         var order = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
-        _dowLabels = order.Select(d => d.ToString()[..3]).ToList();
+        _dowLabels = order.Select(d => System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames[(int)d]).ToList();
         _dowValues = order.Select(d => (double)days.Count(x => x.DayOfWeek == d)).ToList();
 
         _byPiece = _logs.GroupBy(l => (l.PieceId, l.PieceName))
@@ -132,7 +136,7 @@
             .Where(x => x.sec > 0).OrderByDescending(x => x.sec).Take(12)
             .Select(x => new HBars.Row(x.Key.PieceName, x.sec, Stats.Duration(x.sec), x.Key.PieceId != null ? $"library/{x.Key.PieceId}" : null)).ToList();
 
-        _byType = _logs.GroupBy(l => Store.GetPiece(l.PieceId)?.Type.Label() ?? "Free practice")
+        _byType = _logs.GroupBy(l => Store.GetPiece(l.PieceId)?.Type.Label() ?? Strings.Log_FreePractice)
             .Select(g => (g.Key, sec: g.Sum(l => l.DurationSec ?? 0))).Where(x => x.sec > 0).OrderByDescending(x => x.sec)
             .Select(x => new HBars.Row(x.Key, x.sec, Stats.Duration(x.sec))).ToList();
 
@@ -146,7 +150,7 @@
             {
                 var first = pts[0].Value!.Value; var best = pts.Max(p => p.Value!.Value);
                 var gain = best - first;
-                if (gain > 0) _gains.Add(new HBars.Row(piece.Name, first > 0 ? gain / first : 0, $"{first:0} → {best:0}{piece.Unit.Suffix()} (+{(first > 0 ? gain / first : 0):P0})", $"library/{piece.Id}"));
+                if (gain > 0) _gains.Add(new HBars.Row(piece.Name, first > 0 ? gain / first : 0, string.Format(Strings.Stats_Gain, $"{first:0}", $"{best:0}{piece.Unit.Suffix()}", first > 0 ? gain / first : 0), $"library/{piece.Id}"));
             }
             var st = Store.StatsFor(piece);
             if (!piece.Archived && st.Progress is { } p && st.LastDate >= from)

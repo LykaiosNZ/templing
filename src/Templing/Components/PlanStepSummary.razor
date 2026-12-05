@@ -27,10 +27,11 @@
         : Step.Kind == PlanStepKind.Free ? FreeIcon
         : Step.Mode == StepMode.Timer ? Icons.Material.Rounded.HourglassBottom : Mdi.Metronome;
 
-    string IconLabel => Missing ? (Step.PieceId == null ? "No piece" : "Piece deleted")
-        : Step.Kind == PlanStepKind.Rest ? "Rest" : Step.Kind == PlanStepKind.Free ? "Free practice" : Step.Mode == StepMode.Timer ? "Timer" : "Metronome";
+    string IconLabel => Missing ? (Step.PieceId == null ? Strings.PlanStep_NoPiece : Strings.PlanStep_PieceDeleted)
+        : Step.Kind == PlanStepKind.Rest ? Strings.PlanStep_KindRest : Step.Kind == PlanStepKind.Free ? Strings.Log_FreePractice
+        : Step.Mode == StepMode.Timer ? Strings.Nav_Timer : Strings.Nav_Metronome;
 
-    string Name => Step.Kind == PlanStepKind.Piece && Step.PieceId == null ? "No piece" : Runner.Describe(Step);
+    string Name => Step.Kind == PlanStepKind.Piece && Step.PieceId == null ? Strings.PlanStep_NoPiece : Runner.Describe(Step);
 
     string Meta
     {

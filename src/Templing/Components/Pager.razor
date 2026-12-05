@@ -5,7 +5,7 @@
 @if (Total > PageSize)
 {
     <nav class="pager" aria-label="@Label">
-        <span class="pager-range muted small">@First–@Last of @Total</span>
+        <span class="pager-range muted small">@string.Format(Strings.Pager_Range, First, Last, Total)</span>
         <MudPagination Count="Pages" Selected="Page" SelectedChanged="Go" Color="Color.Primary" Size="Size.Small" BoundaryCount="1" MiddleCount="3" />
     </nav>
 }
@@ -19,7 +19,7 @@
     [Parameter] public EventCallback<int> PageChanged { get; set; }
     /// <summary>The page's rows. Its top is brought back into view when the page changes.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public string Label { get; set; } = "Pages";
+    [Parameter] public string Label { get; set; } = Strings.Pager_Label;
 
     int Pages => PageCount(Total, PageSize);
     int First => (Page - 1) * PageSize + 1;
