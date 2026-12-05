@@ -22,10 +22,16 @@ public static partial class LogCsv
         return (nums.Min(), nums.Max(), unit);
     }
 
+    /// <summary>
+    /// A time for an exported file's name, ISO style and the same in every language: 2026-12-05_15-16 (no colons,
+    /// which Windows doesn't allow in file names).
+    /// </summary>
+    public static string FileStamp(DateTime t) => t.ToString("yyyy-MM-dd_HH-mm", CultureInfo.InvariantCulture);
+
     public static string ExportLogCsv(DataStore store)
     {
         static string Q(string? s) => s is null ? "" : s.Contains(',') || s.Contains('"') || s.Contains('\n') ? $"\"{s.Replace("\"", "\"\"")}\"" : s;
-        // column names and Feel words in the app's language; dates and numbers stay in a fixed form (dd/MM/yyyy, "." decimals) for spreadsheets
+        // column names and Feel words in the app's language; dates and numbers stay in a fixed form (ISO dates, "." decimals) for spreadsheets
         var sb = new StringBuilder(Strings.Csv_Header).Append('\n');
         foreach (var l in store.Logs.OrderBy(l => l.Date))
         {
@@ -34,7 +40,7 @@ public static partial class LogCsv
             var suf = l.Unit == TempoUnit.Percent ? "%" : "";
             var speed = l.Value is null ? "" : l.ValueMin is { } mn && mn != l.Value ? $"{mn:0} - {l.Value:0}{suf}" : $"{l.Value:0}{suf}";
             var mins = l.DurationSec is { } d ? (d / 60.0).ToString("0.#", CultureInfo.InvariantCulture) : "";
-            sb.Append(l.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)).Append($",{Q(l.PieceName)},{Q(section)},{Q(speed)},{mins},{Q(Effort.Get(l.Effort)?.Label)},{Q(l.Notes)}\n");
+            sb.Append(l.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append($",{Q(l.PieceName)},{Q(section)},{Q(speed)},{mins},{Q(Effort.Get(l.Effort)?.Label)},{Q(l.Notes)}\n");
         }
         return sb.ToString();
     }

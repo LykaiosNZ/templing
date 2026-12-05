@@ -25,6 +25,7 @@ The house rules for how screens look and read. Follow them when building or chan
 | Dates | `Sat 14 Nov`; add the year (`14 Nov 2025`) only outside the current year | |
 | Relative dates | `today`, `yesterday`, `3 days ago`, `2w ago`, then a date | `Stats.Ago` |
 | Tempo | `120 bpm`, `90%`, ranges `65–145` | |
+| Exports (file names, CSV values) | ISO, the same in every language: dates `2026-12-05`, file names `templing-log-2026-12-05_15-16.csv` | `LogCsv.FileStamp` |
 
 Never hand-roll a duration format in a page. If `Stats.Duration` doesn't fit, change it there. The words and patterns behind these formats (`Time_*`, `Date_*`, `Ago_*`, `Unit_*`) are in `Strings.resx`, so a translation changes them in one place.
 
