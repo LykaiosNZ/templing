@@ -11,6 +11,7 @@ public class LogCsvTests
     [InlineData("95", null, 95.0, TempoUnit.Bpm)]
     [InlineData("70%", null, 70.0, TempoUnit.Percent)]
     [InlineData("60 - 72.5 %", 60.0, 72.5, TempoUnit.Percent)]
+    [InlineData("85,5", null, 85.5, TempoUnit.Bpm)]   // a decimal comma
     [InlineData("fast", null, null, TempoUnit.Bpm)]
     [InlineData("  ", null, null, TempoUnit.Bpm)]
     [InlineData(null, null, null, TempoUnit.Bpm)]
@@ -20,7 +21,14 @@ public class LogCsvTests
     [Fact]
     public async Task Export_quotes_fields_and_writes_ranges()
     {
-        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        // dates and numbers keep one format whatever the language (de writes 02.03.2026 and 5,5)
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+        try { await Export(); } finally { CultureInfo.CurrentCulture = culture; }
+    }
+
+    static async Task Export()
+    {
         var piece = new Piece { Name = "Scales, major", Sections = [new Section { Id = "s1", Name = "Up" }] };
         var (store, _) = await FakeJs.StoreAsync(db =>
         {

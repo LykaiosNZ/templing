@@ -22,7 +22,7 @@
         <div class="dash-strip" role="group" aria-label="@Strings.Stats_ThisWeek">
             <div class="dash-week">
                 <div class="stat-label">@Strings.Stats_ThisWeek</div>
-                <div class="dash-week-value">@Strings.Home_WeekOf.Html(TextExtensions.Strong(Stats.Duration(_weekSec)), new MarkupString($"<span class=\"muted\">{System.Net.WebUtility.HtmlEncode(Stats.DurationMin(Store.Settings.WeeklyGoalMin))}</span>"))</div>
+                <div class="dash-week-value">@Strings.Home_WeekOf.Html(TextExtensions.Strong(Stats.Duration(_weekSec)), Stats.DurationMin(Store.Settings.WeeklyGoalMin))</div>
                 <GoalBar Progress="_weekPct" AriaLabel="@Strings.Home_WeeklyGoal" />
             </div>
             <div class="dash-streak" title="@Strings.Home_LongestStreak.Plural(_streak.longest)">

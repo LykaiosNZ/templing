@@ -113,7 +113,7 @@
                         {
                             <MudTooltip Text="@SpeedWhy">
                                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" OnClose="_ => Metro.ResetFactorAsync()"
-                                         CloseIcon="@Icons.Material.Rounded.Close">@SpeedPercent%</MudChip>
+                                         CloseIcon="@Icons.Material.Rounded.Close">@((SpeedPercent / 100.0).ToString("P0"))</MudChip>
                             </MudTooltip>
                         }
                     </div>
@@ -287,8 +287,8 @@
                 <MudAlert Severity="Severity.Info" Dense="true">@Strings.Plan_SetByStep</MudAlert>
             }
             <div class="form-grid">
-                <MudNumericField Disabled="Metro.TrainingPinned" T="double" @bind-Value="tr.Start" @bind-Value:after="Apply" Label="@string.Format(Strings.Trainer_FromIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudNumericField Disabled="Metro.TrainingPinned" T="double" @bind-Value="tr.End" @bind-Value:after="Apply" Label="@string.Format(Strings.Trainer_ToIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudNumericField Disabled="Metro.TrainingPinned" T="double" @bind-Value="tr.Start" @bind-Value:after="Apply" Label="@string.Format(Strings.Metronome_TrainerStartIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudNumericField Disabled="Metro.TrainingPinned" T="double" @bind-Value="tr.End" @bind-Value:after="Apply" Label="@string.Format(Strings.Metronome_TrainerEndIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
             <MudToggleGroup Disabled="Metro.TrainingPinned" T="RampMode" @bind-Value="tr.Mode" @bind-Value:after="Apply" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="rail-seg">
                 <MudToggleItem Value="RampMode.OverTime" Text="@Strings.Trainer_OverTime" />

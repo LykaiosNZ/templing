@@ -34,7 +34,7 @@ public class ScoreImport(IJSRuntime js)
     {
         var mod = await ModuleAsync();
         var json = await mod.InvokeAsync<string>("parse", bytes, fileName);
-        var info = JsonSerializer.Deserialize<ScoreInfo>(json, Opts) ?? throw new FormatException("Empty score");
+        var info = JsonSerializer.Deserialize<ScoreInfo>(json, Opts) ?? throw new FormatException(Strings.Score_CantRead);
         return info with { Tracks = NameTracks(info.Tracks) };
     }
 
