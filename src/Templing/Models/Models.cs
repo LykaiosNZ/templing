@@ -475,6 +475,8 @@ public class AppSettings
 {
     public string Id { get; set; } = "app";
     public bool DarkMode { get; set; } = true;
+    /// <summary>The sidebar folded to its rail of icons (screens md and up; phones always start with it closed).</summary>
+    public bool NavFolded { get; set; }
     public MetronomeSettings Metronome { get; set; } = new();
     public List<Section> FreeSections { get; set; } = new() { new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 } };
     public bool FreePlayThrough { get; set; }
