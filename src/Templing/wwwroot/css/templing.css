@@ -97,6 +97,11 @@ kbd {
 /* the rail (md and up): text doesn't wrap while it folds; folded, a group's heading keeps its height but is a short rule, so the icons don't move */
 .app-rail .mud-drawer-content { overflow-x: hidden; }
 .app-rail .mud-nav-link-text, .app-rail .nav-heading { white-space: nowrap; }
+/* folded, the labels fade out in place (still read by screen readers) rather than MudBlazor's clip, which drops them in one frame */
+.app-rail .mud-nav-link-text, .app-rail .nav-heading { transition: opacity 150ms, color 150ms; }
+.app-rail.mud-drawer--closed.mud-drawer-mini > .mud-drawer-content > .mud-navmenu .mud-nav-link .mud-icon-root:first-child + .mud-nav-link-text {
+    position: static; clip: auto; clip-path: none; width: 100%; height: auto; overflow: visible; opacity: 0;
+}
 .app-rail.mud-drawer--closed .nav-heading { position: relative; color: transparent; }
 .app-rail.mud-drawer--closed .nav-heading::after { content: ""; position: absolute; left: 12px; right: 12px; top: 60%; border-top: 1px solid var(--mud-palette-lines-default); }
 
