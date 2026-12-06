@@ -124,6 +124,7 @@ else
         Analytics.Apply();   // the boot script usually decided already; this covers an IndexedDB that didn't answer it
         await Localise();
         _dark = Store.Settings.DarkMode;
+        _expanded = !Store.Settings.NavFolded;
         ApplyColours();
         Store.Changed += OnStoreChanged;
         await Keys.InitAsync();
@@ -160,7 +161,12 @@ else
     private async Task ToggleNav()
     {
         if (await Narrow()) _drawer = !_drawer;
-        else _expanded = !_expanded;
+        else
+        {
+            _expanded = !_expanded;
+            Store.Settings.NavFolded = !_expanded;
+            await Store.SaveSettingsAsync();
+        }
     }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
