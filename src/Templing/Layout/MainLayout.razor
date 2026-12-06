@@ -33,7 +33,7 @@ else
         <MudAppBar Elevation="0" Dense="false" Class="app-bar">
             <MudTooltip Text="@Strings.Nav_Menu">
                 <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" Edge="Edge.Start" Class="app-menu"
-                               aria-label="@Strings.Nav_Toggle" OnClick="@(() => _drawer = !_drawer)" />
+                               aria-label="@Strings.Nav_Toggle" OnClick="ToggleNav" />
             </MudTooltip>
             <a href="" class="brand" aria-label="@Strings.Nav_Home">
                 <span class="brand-mark" aria-hidden="true"><LogoMark Rooted /></span>
@@ -55,21 +55,17 @@ else
                                aria-label="@Strings.Nav_ToggleDark" OnClick="ToggleDark" />
             </MudTooltip>
         </MudAppBar>
-        <MudDrawer @bind-Open="_drawer" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive" Class="app-drawer">
-            <MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2" aria-label="@Strings.Nav_Main">
-                <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Rounded.SpaceDashboard">@Strings.Nav_Dashboard</MudNavLink>
-                <MudNavLink Href="library" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.LibraryMusic">@Strings.Nav_Library</MudNavLink>
-                <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Practice</div>
-                <MudNavLink Href="metronome" Match="NavLinkMatch.Prefix" Icon="@Mdi.Metronome">@Strings.Nav_Metronome</MudNavLink>
-                <MudNavLink Href="timer" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.HourglassBottom">@Strings.Nav_Timer</MudNavLink>
-                <MudNavLink Href="plans" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.ChecklistRtl">@Strings.Nav_Plans</MudNavLink>
-                <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Progress</div>
-                <MudNavLink Href="history" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.History">@Strings.Nav_History</MudNavLink>
-                <MudNavLink Href="stats" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Insights">@Strings.Nav_Stats</MudNavLink>
-                <MudDivider Class="my-2" />
-                <MudNavLink Href="settings" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Rounded.Settings">@Strings.Nav_Settings</MudNavLink>
-            </MudNavMenu>
-        </MudDrawer>
+        @* below md the menu lies over the page and closes once a page is picked; from md it's beside the page, and the menu button folds it to a rail of icons *@
+        <MudHidden Breakpoint="Breakpoint.MdAndUp">
+            <MudDrawer @bind-Open="_drawer" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive" Class="app-drawer">
+                @NavMenu(rail: false)
+            </MudDrawer>
+        </MudHidden>
+        <MudHidden Breakpoint="Breakpoint.SmAndDown">
+            <MudDrawer @bind-Open="_expanded" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Mini" MiniWidth="72px" Class="app-drawer app-rail">
+                @NavMenu(rail: true)
+            </MudDrawer>
+        </MudHidden>
         <MudMainContent>
             <main id="main" tabindex="-1">
                 <PlanBar />
@@ -92,7 +88,29 @@ else
     private static readonly RenderFragment? DemoChip = null;
 #endif
 
-    private bool _drawer = true;
+    // the main menu, in the overlay (phones) or the rail (wider screens), where a folded link is only its icon and gets a tooltip
+    RenderFragment NavMenu(bool rail) =>
+        @<MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2" aria-label="@Strings.Nav_Main">
+            @NavItem(rail, "", NavLinkMatch.All, Icons.Material.Rounded.SpaceDashboard, Strings.Nav_Dashboard)
+            @NavItem(rail, "library", NavLinkMatch.Prefix, Icons.Material.Rounded.LibraryMusic, Strings.Nav_Library)
+            <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Practice</div>
+            @NavItem(rail, "metronome", NavLinkMatch.Prefix, Mdi.Metronome, Strings.Nav_Metronome)
+            @NavItem(rail, "timer", NavLinkMatch.Prefix, Icons.Material.Rounded.HourglassBottom, Strings.Nav_Timer)
+            @NavItem(rail, "plans", NavLinkMatch.Prefix, Icons.Material.Rounded.ChecklistRtl, Strings.Nav_Plans)
+            <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Progress</div>
+            @NavItem(rail, "history", NavLinkMatch.Prefix, Icons.Material.Rounded.History, Strings.Nav_History)
+            @NavItem(rail, "stats", NavLinkMatch.Prefix, Icons.Material.Rounded.Insights, Strings.Nav_Stats)
+            <MudDivider Class="my-2" />
+            @NavItem(rail, "settings", NavLinkMatch.Prefix, Icons.Material.Rounded.Settings, Strings.Nav_Settings)
+        </MudNavMenu>;
+
+    RenderFragment NavItem(bool rail, string href, NavLinkMatch match, string icon, string text) =>
+        @<MudTooltip Text="@text" Placement="Placement.Right" Inline="false" Disabled="@(!rail || _expanded)">
+            <MudNavLink Href="@href" Match="@match" Icon="@icon">@text</MudNavLink>
+        </MudTooltip>;
+
+    private bool _drawer = true;   // the overlay menu (below md)
+    private bool _expanded = true; // the rail (md and up): open, or folded to icons
     private bool _dark = true;
     private bool _ready;
     private MudTheme _theme = AppTheme.Create();
@@ -137,6 +155,12 @@ else
     {
         try { return await JS.InvokeAsync<bool>("templingMatches", NarrowQuery); }
         catch (JSException) { return false; }
+    }
+
+    private async Task ToggleNav()
+    {
+        if (await Narrow()) _drawer = !_drawer;
+        else _expanded = !_expanded;
     }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
