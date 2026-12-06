@@ -94,6 +94,11 @@ kbd {
 .logo-note { fill: var(--logo-note, var(--accent)); }
 .brand-name { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; }
 .app-drawer { border-right: 1px solid var(--mud-palette-lines-default) !important; }
+/* the rail (md and up): text doesn't wrap while it folds; folded, a group's heading keeps its height but is a short rule, so the icons don't move */
+.app-rail .mud-drawer-content { overflow-x: hidden; }
+.app-rail .mud-nav-link-text, .app-rail .nav-heading { white-space: nowrap; }
+.app-rail.mud-drawer--closed .nav-heading { position: relative; color: transparent; }
+.app-rail.mud-drawer--closed .nav-heading::after { content: ""; position: absolute; left: 12px; right: 12px; top: 60%; border-top: 1px solid var(--mud-palette-lines-default); }
 
 .show-phone { display: none !important; }
 @media (max-width: 700px) { .hide-phone { display: none !important; } .show-phone { display: inline-flex !important; } }
