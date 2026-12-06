@@ -80,7 +80,12 @@ async function chartFor(el) {
         el.querySelector(':scope > .viz-empty')?.remove();   // an earlier "couldn't load", now it has
         const chart = echarts.init(el, null, { renderer: 'svg' });
         entry = { chart, relayout: null };
-        entry.observer = new ResizeObserver(() => { entry.relayout?.(); chart.resize(); });
+        // redrawn once the size settles, not on every frame of a resize (the sidebar folding animates the page's width,
+        // and an SVG chart redrawn each frame made the animation stutter)
+        entry.observer = new ResizeObserver(() => {
+            clearTimeout(entry.resizing);
+            entry.resizing = setTimeout(() => { entry.relayout?.(); chart.resize(); }, 120);
+        });
         entry.observer.observe(el);
         charts.set(el, entry);
     }
@@ -307,6 +312,7 @@ export function dispose(el) {
     const entry = charts.get(el);
     if (!entry) return;
     entry.observer.disconnect();
+    clearTimeout(entry.resizing);
     entry.chart.dispose();
     charts.delete(el);
 }
