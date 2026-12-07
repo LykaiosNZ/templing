@@ -878,6 +878,10 @@ html.boot-light .boot { --boot-accent: var(--boot-accent-light, #0361c3); --boot
 .timer-phase { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; color: var(--phase); min-height: 1.5em; }
 .timer-clock { font-family: var(--mono); font-size: min(clamp(3.2rem, 11vw, 5.4rem), 26cqw); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
 .timer-sub { color: var(--ink-2); font-size: .9rem; }
+/* ready: the clock sets the time, as the Metronome's tempo sets the tempo */
+button.timer-clock { background: none; border: 0; padding: 0 8px; border-radius: 4px; cursor: pointer; }
+button.timer-clock:hover { background: var(--hover-neutral); }
+button.timer-clock:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 /* Paused looks the same on every practice display (data-paused on the host: the beat display, the Timer's ring),
    working or resting, ring or strip: every fill turns grey and the time or beat in the centre dims */

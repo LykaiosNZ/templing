@@ -150,14 +150,6 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         await StartAsync();
     }
 
-    /// <summary>Another work block, optionally after a rest (e.g. +5 min after 1 min rest).</summary>
-    public async Task ExtendAsync(double workMin, double restFirstMin)
-    {
-        Silent = true;
-        _override = new(true, workMin * 60, 0, 1, restFirstMin * 60, false);
-        await StartAsync();
-    }
-
     /// <summary>A rest countdown between pieces. Not counted as practice.</summary>
     public async Task StartRestAsync(double minutes)
     {

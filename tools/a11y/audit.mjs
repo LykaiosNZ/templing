@@ -54,6 +54,7 @@ const states = [
     { page: 'library/demo-spain', clicks: ['[aria-label^="More"]', '.mud-popover-open .mud-menu-item::-p-text(Edit)'], dialog: true, name: 'piece editor (a piece)' },
     { page: '', clicks: ['[aria-label="Keyboard shortcuts"]'], dialog: true, name: 'shortcuts' },
     { page: 'metronome/free', clicks: ['.tempo-value'], dialog: true, name: 'set tempo' },
+    { page: 'timer', clicks: ['button.timer-clock'], dialog: true, name: 'set time' },
     { page: 'metronome/free', clicks: ['[aria-label="Show options"]', '.source-field input', '.mud-popover-open .source-browse'], dialog: true,
       undo: ['[aria-label="Hide options"]'], name: 'browse pieces' },
 ];

@@ -58,7 +58,16 @@
                 <div id="timer-ring" class="countdown" data-full="@(RingFull ? "1" : "0")" data-paused="@(Metro.IsPaused ? "1" : "0")"></div>
                 <div class="timer-center" role="timer" aria-live="off">
                     <div class="timer-phase" aria-live="polite">@PhaseLabel</div>
-                    <div class="timer-clock">@Clock</div>
+                    @if (CanSetTime)
+                    {
+                        <MudTooltip Text="@Strings.Timer_SetTime">
+                            <button type="button" class="timer-clock" aria-label="@string.Format(Strings.Timer_SetTimeNow, Clock)" @onclick="SetTimeAsync">@Clock</button>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <div class="timer-clock">@Clock</div>
+                    }
                     <div class="timer-sub">@SubLabel</div>
                 </div>
             </div>
@@ -88,13 +97,7 @@
             </div>
         </div>
 
-        <SessionPanel Ended="ShowEndPanel" Title="AfterRest ? RestTitle : null" Lead="AfterRest ? RestLead : null" OnClosed="() => _dismissed = true">
-            <Extras>
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.MoreTime" OnClick="() => Metro.ExtendAsync(5, 0)">@string.Format(Strings.Timer_Extend, Stats.DurationMin(5))</MudButton>
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.MoreTime" OnClick="() => Metro.ExtendAsync(10, 0)">@string.Format(Strings.Timer_Extend, Stats.DurationMin(10))</MudButton>
-                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Rounded.SelfImprovement" OnClick="() => Metro.StartRestAsync(2)">@string.Format(Strings.Timer_RestFor, Stats.DurationMin(2))</MudButton>
-            </Extras>
-        </SessionPanel>
+        <SessionPanel Ended="ShowEndPanel" OnClosed="() => _dismissed = true" />
     </section>
 </div>
 
@@ -117,11 +120,20 @@
     bool Rest => Metro.IsRunning && Metro.State.phase == "rest";
     /// <summary>On a running plan's rest step.</summary>
     bool PlanRest => Runner.Active && Runner.Current is { Kind: PlanStepKind.Rest };
-    bool AfterRest => Metro.LastFinishReason == "rest";
-    RenderFragment RestTitle => @<span>@Strings.Timer_RestOver</span>;
-    RenderFragment RestLead => @<MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Metro.StartTimerAsync()">@Strings.Timer_StartNext</MudButton>;
     bool Work => Metro.IsRunning && Metro.State.phase == "work";
-    bool ShowEndPanel => !Runner.Active && !Metro.IsRunning && !_dismissed && (Metro.SessionActiveSec >= 1 || Metro.LastFinishReason == "rest");
+    bool ShowEndPanel => !Runner.Active && !Metro.IsRunning && !_dismissed && Metro.SessionActiveSec >= 1;
+
+    /// <summary>Ready, outside a plan: clicking the clock sets the time (one block of it).</summary>
+    bool CanSetTime => !Metro.IsRunning && !ShowEndPanel && !Runner.Active && !Metro.StepPinned;
+
+    async Task SetTimeAsync()
+    {
+        if (await TimeDialog.ShowAsync(Dialogs, Metro.EffectiveIntervals.WorkSec) is not { } sec) return;
+        var iv = Metro.Settings.Timer;
+        iv.WorkMin = sec / 60;
+        iv.Rounds = 1;
+        await Metro.ApplyAsync();
+    }
 
     string PhaseClass => (!Metro.IsRunning ? (ShowEndPanel ? "phase-done" : "phase-idle") : Rest ? "phase-rest" : "phase-work")
         + (Metro.IsPaused ? " paused" : "");

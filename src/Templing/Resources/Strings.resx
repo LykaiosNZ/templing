@@ -2579,19 +2579,13 @@
     <value>Last step of {0}</value>
     <comment>{0} = the plan's name.</comment>
   </data>
-  <data name="Timer_Extend" xml:space="preserve">
-    <value>+{0}</value>
-    <comment>A button that adds time: {0} = a duration, e.g. "5 min".</comment>
+  <data name="Timer_SetTime" xml:space="preserve">
+    <value>Set the time</value>
+    <comment>The Timer's clock: its tooltip, and the title of the dialog it opens.</comment>
   </data>
-  <data name="Timer_RestFor" xml:space="preserve">
-    <value>Rest {0}</value>
-    <comment>A button: {0} = a duration, e.g. "2 min".</comment>
-  </data>
-  <data name="Timer_RestOver" xml:space="preserve">
-    <value>Rest's over.</value>
-  </data>
-  <data name="Timer_StartNext" xml:space="preserve">
-    <value>Start next block</value>
+  <data name="Timer_SetTimeNow" xml:space="preserve">
+    <value>Set the time, now {0}</value>
+    <comment>The Timer's clock, for screen readers: {0} = the time, e.g. "10:00".</comment>
   </data>
   <data name="Timer_Ready" xml:space="preserve">
     <value>Ready</value>
