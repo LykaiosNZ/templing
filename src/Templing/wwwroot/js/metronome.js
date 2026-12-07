@@ -21,6 +21,8 @@ import * as countdown from './countdown.js';
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD = 0.12;
+// How soon after a section jump its first click can play (seconds): see setStep.
+const JUMP_LEAD = 0.03;
 
 let ctx = null;
 let master = null;
@@ -346,7 +348,18 @@ export function resume() {
 export function setStep(i) {
     if (!cfg) return;
     cfg.step = i;
-    if (st && st.running && st.phase !== 'rest') { st.pauseAt = null; jumpToStep(i); if (!st.paused) st.nextTime = Math.max(st.nextTime, ctx.currentTime + 0.03); st.lastPulse = null; queue.length = 0; display.restart(); }
+    if (st && st.running && st.phase !== 'rest') {
+        st.pauseAt = null; // a jump just as a plan step reaches the end plays on instead of pausing
+        jumpToStep(i);
+        // The new section starts on the next click, when it was due anyway, so the beat doesn't stumble. That time can
+        // already have passed (the scheduler only runs every LOOKAHEAD_MS, later in a hidden tab), and a sound started in
+        // the past plays whenever the audio thread gets to it: give it JUMP_LEAD to play on time.
+        // While paused there's nothing to move: resume() sets the next click's time.
+        if (!st.paused) st.nextTime = Math.max(st.nextTime, ctx.currentTime + JUMP_LEAD);
+        st.lastPulse = null;
+        queue.length = 0; // beats waiting to be drawn are the old section's
+        display.restart();
+    }
     emit('state');
 }
 
