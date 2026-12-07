@@ -332,6 +332,30 @@ describe('sections', () => {
         expect(last('finished').reason).toBe('end');
     });
 
+    it('pauses at the end in a plan step, holding its countdown, and carries on from the top', async () => {
+        await configure({ steps: two, playThrough: true, pauseAtEnd: true, interval: { enabled: true, workSec: 60, restSec: 0, rounds: 1 } });
+        m.start();
+        advance(4);
+        expectClose(times(), [0.08, 0.58, 1.08, 2.08]);
+        expect(last('finished')).toBeUndefined();
+        const state = last('state');
+        expect(state.paused).toBe(true);
+        expect(state.step).toBe(0);
+        expect(state.heardStep).toBe(0);
+        expect(state.bar).toBe(0);
+        expect(state.remaining).toBeCloseTo(60 - (3.08 - 0.08), 1);
+        advance(10);
+        expect(audio.sounds).toHaveLength(4);
+        m.resume();
+        advance(0.7);
+        // the first section again, at its tempo
+        expectClose(times(audio.sounds.slice(4)), [14.05, 14.55]);
+        expect(kinds(audio.sounds.slice(4))).toEqual(['accent', 'beat']);
+        m.stop();
+        // 0.08 to 3.08 before the pause, 14.05 (the first click after resuming) to 14.7 after
+        expect(last('stopped').active).toBeCloseTo(3 + 0.65);
+    });
+
     it('loops back to the first section', async () => {
         await configure({ steps: two, playThrough: true, loop: true });
         m.start();

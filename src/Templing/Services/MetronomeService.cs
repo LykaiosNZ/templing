@@ -521,6 +521,8 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
             steps = Sections.Select(x => new { bpm = x.Bpm, beatsPerBar = x.BeatsPerBar, beatUnit = x.BeatUnit, subdivision = x.Subdivision, bars = x.Length, scoreBars = x.ScoreBars }),
             playThrough = PlayThrough && Sections.Count > 1,
             loop = Loop,
+            // a plan step ends only when its time is up: playing through to the end pauses (back at the top) instead
+            pauseAtEnd = _step != null,
             step = CurrentStep,
             factor = Factor,
             countIn = new { enabled = s.CountIn, bars = s.CountInBars },

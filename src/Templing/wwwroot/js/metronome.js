@@ -273,6 +273,7 @@ export function stop() { stopInternal(true); }
 export function restartSection() {
     if (!st || !st.running) { start(); return; }
     resume();
+    st.pauseAt = null;
     const t = ctx.currentTime + 0.05;
     queue.length = 0;
     display.restart();
@@ -303,9 +304,10 @@ export function skipRest() {
 // Pausing freezes the run where it is: the clock stops, so the work or rest countdown, the speed trainer and the
 // practice time all wait, and resume() carries on from there (unlike stop, which ends the run). Clicks the scheduler
 // has already handed to the audio clock (up to SCHEDULE_AHEAD) still sound, as they do on a stop.
-export function pause() {
+export function pause(at) {
     if (!st || !st.running || st.paused) return;
-    const p = ctx.currentTime;
+    st.pauseAt = null;
+    const p = Math.min(at ?? ctx.currentTime, ctx.currentTime);
     if (st.lastActiveStamp != null) {
         st.active = Math.round((st.active + Math.max(0, p - st.lastActiveStamp)) * 1e6) / 1e6;
         st.activeUntil = p;
@@ -344,7 +346,7 @@ export function resume() {
 export function setStep(i) {
     if (!cfg) return;
     cfg.step = i;
-    if (st && st.running && st.phase !== 'rest') { jumpToStep(i); if (!st.paused) st.nextTime = Math.max(st.nextTime, ctx.currentTime + 0.03); st.lastPulse = null; queue.length = 0; display.restart(); }
+    if (st && st.running && st.phase !== 'rest') { st.pauseAt = null; jumpToStep(i); if (!st.paused) st.nextTime = Math.max(st.nextTime, ctx.currentTime + 0.03); st.lastPulse = null; queue.length = 0; display.restart(); }
     emit('state');
 }
 
@@ -452,6 +454,18 @@ function activeNow() {
 // ------------------------------------------------------------------ scheduler
 function scheduler() {
     if (!st || !st.running || st.paused) return;
+    // played through to the end in a plan step (cfg.pauseAtEnd): nothing more is scheduled, and it pauses once the last bar has sounded
+    if (st.pauseAt != null) {
+        if (st.pauseAt <= ctx.currentTime) {
+            const at = st.pauseAt;
+            pause(at);
+            // show where resuming carries on (the top), not the last beat heard
+            st.heardBeat = null;
+            display.restart();
+            emit('state');
+        }
+        return;
+    }
     const horizon = ctx.currentTime + SCHEDULE_AHEAD;
 
     // rest phase: wait, play cues, then start next round
@@ -538,6 +552,7 @@ function scheduler() {
                     st.bar = 0;
                     if (st.step + 1 < cfg.steps.length) st.step++;
                     else if (cfg.loop) st.step = 0;
+                    else if (cfg.pauseAtEnd) { st.step = 0; cfg.step = 0; st.pauseAt = st.nextTime; emit('state'); return; }
                     else { finish(st.nextTime, 'end'); return; }
                     cfg.step = st.step;
                 }
