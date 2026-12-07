@@ -1,0 +1,47 @@
+@* Types a time in (opened by clicking the Timer's clock while it's ready), as TempoDialog does for the Metronome's tempo.
+   The minutes are focused and selected, and Enter sets it. *@
+@inject Shortcuts Keys
+
+<MudDialog Class="time-dialog">
+    <DialogContent>
+        <div @onkeydown="KeyDown" @onkeyup="KeyUp">
+            <DurationInput Seconds="_seconds" SecondsChanged="v => _seconds = v ?? _seconds" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" />
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">@Strings.Common_Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Ok">@Strings.Tempo_Set</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] public IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public double Seconds { get; set; }
+
+    double _seconds;
+
+    protected override void OnInitialized() => _seconds = Seconds;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await Task.Yield(); // after the dialog has taken focus for itself
+        await Keys.FocusAsync(".time-dialog input:nth-of-type(2)"); // the minutes
+    }
+
+    void Ok() => Dialog.Close(DialogResult.Ok(_seconds));
+
+    // Enter acts on its keyup, as in TempoDialog: its keydown commits the number being typed (the input's change)
+    bool _enterDown;
+    void KeyDown(KeyboardEventArgs e) { if (e.Key == "Enter") _enterDown = true; }
+    void KeyUp(KeyboardEventArgs e) { if (e.Key == "Enter" && _enterDown) Ok(); }
+
+    /// <summary>Asks for a time in seconds; null if cancelled.</summary>
+    public static async Task<double?> ShowAsync(IDialogService d, double seconds)
+    {
+        var p = new DialogParameters<TimeDialog> { { x => x.Seconds, seconds } };
+        var r = await d.ShowAsync<TimeDialog>(Strings.Timer_SetTime, p, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseButton = true });
+        var res = await r.Result;
+        return res is { Canceled: false, Data: double v } ? v : null;
+    }
+}
