@@ -314,13 +314,20 @@ public class PlanRunner
     {
         var s = Current;
         if (s == null || State != StepState.Running) return;
-        if (s.Kind == PlanStepKind.Free && reason != "interval") return; // the user's own trainer or play-through ended their run, not the step
         if (s.Kind == PlanStepKind.Rest)
         {
             if (reason == "rest") await AdvanceAsync();
             return;
         }
-        if (reason is "interval" or "end" or "training")
+        if (reason != "interval")
+        {
+            // only the step's own time ends it (playing through to the end pauses instead: pauseAtEnd in metronome.js);
+            // anything else, like the user's own trainer reaching its target on a free step, ended the run, not the
+            // step, so it waits as after a stop (Resume or Finish step)
+            State = StepState.Ready;
+            Changed?.Invoke();
+        }
+        else
         {
             State = StepState.Finished;
             Changed?.Invoke();
