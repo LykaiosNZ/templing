@@ -464,12 +464,6 @@ public class MetronomeService : IAsyncDisposable
         await _mod.InvokeVoidAsync("previewSound", ClickSounds.Resolve(id ?? Sound));
     }
 
-    /// <summary>Starts loading a click's samples, so the first preview or click isn't silent.</summary>
-    public async Task PreloadSoundAsync(string id)
-    {
-        if (_mod != null) await _mod.InvokeVoidAsync("loadSound", ClickSounds.Resolve(id));
-    }
-
     // ------------------------------------------------------------ the clock's reports
     /// <summary>A state from the clock: when the metronome started the run, the click track's part of it.</summary>
     private void OnClockUpdated(ClockState s)

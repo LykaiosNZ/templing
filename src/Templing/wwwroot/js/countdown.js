@@ -15,6 +15,7 @@ let view = null;  // { host, observer, ring, sonar }
 let state = { phase: 'stopped' };
 let pulseAt = null; // performance.now() when the last pulse started, while it runs
 
+// (exported for the tests, which draw it by hand)
 export function frame(s) {
     const was = state.phase;
     state = s;

@@ -31,8 +31,15 @@ let ts = null;
 // True while the clock's run is playing this track.
 const playing = () => !!ts && clock.isPlaying(track);
 
-// the beat display follows the clock while the run is this track's (and shows it stopping)
-clock.watch(s => { if (s.phase === 'stopped' || playing()) display.frame(s); });
+// The beat display follows the clock while the run is this track's, and shows it stopping. When the click stops, the
+// score view (score.js) stops following it ('templing-stop').
+let following = false; // a run has played the click since the score view was last told it stopped
+clock.watch(s => {
+    if (playing()) { display.frame(s); return; }
+    if (s.phase !== 'stopped') return;
+    display.frame(s);
+    if (following) { following = false; window.dispatchEvent(new CustomEvent('templing-stop')); }
+});
 
 export function configure(json) {
     const next = JSON.parse(json);
@@ -97,6 +104,7 @@ function click(time, kind) { audio.playSample(cfg.sound, time, kind); }
 const track = {
     // a run starts at t
     start(t) {
+        following = true;
         ts = {
             step: Math.min(cfg.step, cfg.steps.length - 1),
             bar: 0, beat: 0, sub: 0,

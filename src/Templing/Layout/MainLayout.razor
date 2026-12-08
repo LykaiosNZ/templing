@@ -63,7 +63,7 @@ else
                 @NavMenu(rail: false)
             </MudDrawer>
         </MudHidden>
-        <MudHidden Breakpoint="Breakpoint.SmAndDown" @bind-IsHidden="_narrow">
+        <MudHidden Breakpoint="Breakpoint.SmAndDown" @bind-Hidden="_narrow">
             <MudDrawer @bind-Open="_expanded" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Mini" MiniWidth="72px" Class="app-drawer app-rail">
                 @NavMenu(rail: true)
             </MudDrawer>

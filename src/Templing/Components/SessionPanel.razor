@@ -37,16 +37,13 @@ else if (HasTime && !Runner.Active)
     [Parameter] public string? Detail { get; set; }
     /// <summary>After the session was logged or discarded.</summary>
     [Parameter] public EventCallback OnClosed { get; set; }
+    /// <summary>The end panel's heading, when the page knows better why it stopped (the speed trainer reached its target).</summary>
+    [Parameter] public string? EndHeading { get; set; }
 
     bool HasTime => Session.ActiveSec >= 1;
 
-    /// <summary>Why it stopped: the intervals finished, the speed trainer hit its target, or you stopped it.</summary>
-    string Heading => Clock.LastFinishReason switch
-    {
-        "interval" => Strings.Session_Done,
-        "training" => Strings.Session_TargetReached,
-        _ => Strings.Session_Paused,
-    };
+    /// <summary>Why it stopped: the page's reason, else the intervals finished, or you stopped it.</summary>
+    string Heading => EndHeading ?? (Clock.LastFinishReason == "interval" ? Strings.Session_Done : Strings.Session_Paused);
 
     // the practised time ticks while playing, without any parameter changing
     protected override void OnInitialized() { Clock.Changed += OnChanged; Session.Changed += OnChanged; }
@@ -65,6 +62,23 @@ else if (HasTime && !Runner.Active)
         if (!await LogDialog.ShowAsync(dialogs, session.BuildLog(), isNew: true)) return false;
         session.Clear();
         snackbar.Add(Strings.Session_Logged, Severity.Success);
+        return true;
+    }
+
+    /// <summary>
+    /// Before <paramref name="starter"/> starts the clock: if the session has practice time from someone else's runs (the
+    /// Metronome's, starting the Timer), asks to log or discard it first, so a log is all one or the other. False to
+    /// stay as it is (cancelled, or the log dialog was). <paramref name="text"/> says where the time is from ({0}: the time).
+    /// </summary>
+    public static async Task<bool> SettleBeforeAsync(object starter, string text, PracticeClock clock, PracticeSession session, IDialogService dialogs, ISnackbar snackbar)
+    {
+        if (session.ActiveSec < 1 || session.TimeFrom is not { } from || from == starter) return true;
+        var time = Stats.Clock(session.ActiveSec);
+        var answer = await ConfirmDialog.ShowAsync(dialogs, Strings.Settle_Title, string.Format(text, time),
+            string.Format(Strings.Session_Log, time), alt: Strings.Practice_Discard, altDestructive: true);
+        if (answer == null) return false;
+        if (answer == true) return await LogAsync(clock, session, dialogs, snackbar);
+        session.Clear();
         return true;
     }
 
