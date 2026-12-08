@@ -1,0 +1,112 @@
+using Templing.Models;
+
+namespace Templing.Services;
+
+/// <summary>What's being practised: a piece, a custom metronome, or the free metronome.</summary>
+public enum PracticeSource { Free, Piece, Preset }
+
+/// <summary>
+/// The practice session: what's loaded (on the Metronome and the Timer alike) and the practice time on it since it was
+/// loaded, logged or discarded, across runs of the clock. It builds the log for it; others add what they know as it's
+/// built (<see cref="Building"/>: the metronome its tempo, a running plan itself). It knows nothing about either.
+/// </summary>
+public class PracticeSession
+{
+    private readonly PracticeClock _clock;
+    private readonly DataStore _store;
+
+    public PracticeSession(PracticeClock clock, DataStore store)
+    {
+        _clock = clock; _store = store;
+        _clock.Banked += sec => BankedSec += sec;
+        _store.Changed += OnStoreChanged;
+    }
+
+    public PracticeSource Source { get; private set; } = PracticeSource.Free;
+    public Piece? Piece { get; private set; }
+    public MetronomePreset? Preset { get; private set; }
+
+    public string Title => Source switch
+    {
+        PracticeSource.Piece => Piece?.Name ?? Strings.Common_Piece,
+        PracticeSource.Preset => Preset?.Name ?? Strings.Metronome_Preset,
+        _ => Strings.Nav_Metronome
+    };
+
+    /// <summary>Practice time banked from runs that have ended (seconds).</summary>
+    public double BankedSec { get; private set; }
+    /// <summary>Practice time so far (seconds), counting the run that's playing (a rest countdown isn't practice).</summary>
+    public double ActiveSec => BankedSec + (_clock.IsRunning && !_clock.RestOnly ? _clock.State.active : 0);
+
+    public event Action? Changed;
+    /// <summary>Something new was loaded (the session has started again). Handlers set themselves up for it.</summary>
+    public event Func<Task>? Loaded;
+    /// <summary>The loaded piece was edited (a new copy, as the piece dialog saves it): <see cref="Piece"/> is the new one.</summary>
+    public event Func<Task>? PieceEdited;
+    /// <summary>The session was logged or discarded: practice time starts again from nothing.</summary>
+    public event Action? Cleared;
+    /// <summary>A log of the session is being built: add what you know to it.</summary>
+    public event Action<PracticeLog>? Building;
+
+    /// <summary>The loaded preset or piece was renamed: tell listeners (page title) to redraw.</summary>
+    public void NotifyTitleChanged() => Changed?.Invoke();
+
+    // ------------------------------------------------------------ loading
+    public Task<bool> LoadFreeAsync() =>
+        Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null);
+
+    /// <summary>Loads a piece (stopping whatever plays). False if it was loaded already.</summary>
+    public Task<bool> LoadPieceAsync(Piece piece) =>
+        Source == PracticeSource.Piece && Piece?.Id == piece.Id ? Task.FromResult(false) : LoadAsync(PracticeSource.Piece, piece, null);
+
+    /// <summary>Loads a custom metronome (stopping whatever plays), even the one loaded already: it starts again as saved.</summary>
+    public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(PracticeSource.Preset, null, preset);
+
+    private async Task<bool> LoadAsync(PracticeSource source, Piece? piece, MetronomePreset? preset)
+    {
+        await _clock.StopAsync();
+        Source = source; Piece = piece; Preset = preset;
+        Clear();
+        if (Loaded != null) foreach (var h in Loaded.GetInvocationList().Cast<Func<Task>>()) await h();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// Editing a piece saves a new copy (the piece dialog works on one), so the loaded piece would be the old one, and
+    /// saving the playback or click from here would write the old copy back over the edit.
+    /// </summary>
+    private async void OnStoreChanged()
+    {
+        if (Source != PracticeSource.Piece || Piece == null || _store.GetPiece(Piece.Id) is not { } fresh || ReferenceEquals(fresh, Piece)) return;
+        Piece = fresh;
+        if (PieceEdited != null) foreach (var h in PieceEdited.GetInvocationList().Cast<Func<Task>>()) await h();
+        Changed?.Invoke();
+    }
+
+    // ------------------------------------------------------------ the session
+    /// <summary>Logged or discarded: the practice time starts again from nothing.</summary>
+    public void Clear()
+    {
+        BankedSec = 0;
+        Cleared?.Invoke();
+        Changed?.Invoke();
+    }
+
+    /// <summary>A log of the session so far, for the log dialog (or saved as it is).</summary>
+    public PracticeLog BuildLog()
+    {
+        var piece = Source == PracticeSource.Piece ? Piece : null;
+        var log = new PracticeLog
+        {
+            Date = DateTime.Today,
+            PieceId = piece?.Id,
+            PieceName = piece?.Name ?? Preset?.Name ?? Strings.Nav_Metronome,
+            Unit = piece?.Unit ?? TempoUnit.Bpm,
+            DurationSec = (int)Math.Round(ActiveSec),
+            Source = "metronome",
+        };
+        Building?.Invoke(log);
+        return log;
+    }
+}

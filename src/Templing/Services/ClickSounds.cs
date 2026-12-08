@@ -20,7 +20,7 @@ public record ClickSound(string Id)
 /// <summary>
 /// The metronome's click sounds. Samples by Ludwig Peter Müller (CC0, see <c>wwwroot/sounds/Credits.txt</c>).
 /// The hi sample plays the accented first beat, the lo one the other beats and subdivisions.
-/// Audio cues (intervals, countdowns) don't use these: they're synthesised in metronome.js.
+/// Audio cues (intervals, countdowns) don't use these: they're synthesised in audio.js.
 /// </summary>
 public static class ClickSounds
 {

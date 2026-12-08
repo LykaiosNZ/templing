@@ -10,8 +10,9 @@ public enum StepState { Ready, Running, Finished }
 public record PlanSummary(string PlanId, string Name, int Steps, int Done, int Logs, int LoggedSec);
 
 /// <summary>
-/// Walks through a practice plan one step at a time. Each step loads its piece into the metronome
-/// (or the click-free timer) with the step's intervals pinned; rest steps run a rest countdown.
+/// Walks through a practice plan one step at a time: it controls the practice clock, the metronome and the timer from
+/// outside. Each step loads its piece, pins the step's intervals on the clock (and its tempo / trainer on the metronome),
+/// and starts the Metronome or the Timer; rest steps run a rest countdown. Logs of the session made meanwhile are the plan's.
 /// When a step finishes, <see cref="StepFinished"/> fires so the UI can log it (ask or auto) and move on.
 /// A free practice step pins only its intervals: the user plays anything on the Metronome or Timer, and the step ends
 /// when its intervals do, like a piece step. The runner counts its practice time itself (across pieces, since loading
@@ -21,7 +22,10 @@ public record PlanSummary(string PlanId, string Name, int Steps, int Done, int L
 /// </summary>
 public class PlanRunner
 {
+    private readonly PracticeClock _clock;
+    private readonly PracticeSession _session;
     private readonly MetronomeService _metro;
+    private readonly TimerService _timer;
     private readonly DataStore _store;
     private readonly NavigationManager _nav;
     private const string RunKey = "planrun";
@@ -31,18 +35,18 @@ public class PlanRunner
     private record RunState(string Id, string PlanId, int Index, List<string> Completed, int Logs, int LoggedSec, PracticePlan? Edited = null,
         double FreeSec = 0, double FreeLoggedSec = 0);
 
-    public PlanRunner(MetronomeService metro, DataStore store, NavigationManager nav)
+    public PlanRunner(PracticeClock clock, PracticeSession session, MetronomeService metro, TimerService timer, DataStore store, NavigationManager nav)
     {
-        _metro = metro; _store = store; _nav = nav;
-        _metro.Finished += OnMetroFinished;
-        _metro.Changed += OnMetroChanged;
-        _metro.Banked += OnMetroBanked;
+        _clock = clock; _session = session; _metro = metro; _timer = timer; _store = store; _nav = nav;
+        _clock.Finished += OnClockFinished;
+        _clock.Changed += OnClockChanged;
+        _clock.Banked += OnClockBanked;
+        _session.Building += TagLog;
         _store.LogAdded += OnLogAdded;
     }
 
     /// <summary>The plan being run: the saved plan, or this run's own copy once it was changed for this session only.</summary>
-    public PracticePlan? Plan { get => _plan; private set { _plan = value; _metro.RunningPlan = value; } }
-    private PracticePlan? _plan;
+    public PracticePlan? Plan { get; private set; }
     /// <summary>The run's steps were changed for this session only (the saved plan is as it was).</summary>
     public bool EditedForSession { get; private set; }
     public int Index { get; private set; }
@@ -59,7 +63,7 @@ public class PlanRunner
     public PlanSummary? Summary { get; private set; }
 
     /// <summary>A free practice step's practice time so far (seconds), counting the run that's playing.</summary>
-    public double FreeElapsedSec => FreeBankedSec + (_metro.IsRunning ? _metro.State.active : 0);
+    public double FreeElapsedSec => FreeBankedSec + (_clock.IsRunning ? _clock.State.active : 0);
     /// <summary>A free practice step's practice time not logged yet (seconds).</summary>
     public double FreeUnloggedSec => Math.Max(0, FreeElapsedSec - FreeLoggedSec);
     private double FreeBankedSec, FreeLoggedSec;
@@ -94,7 +98,7 @@ public class PlanRunner
     public async Task StartAsync(PracticePlan plan, int startIndex = 0)
     {
         if (plan.Steps.Count == 0) return;
-        await _metro.StopAsync();
+        await _clock.StopAsync();
         Plan = plan; EditedForSession = false; Index = Math.Clamp(startIndex, 0, plan.Steps.Count - 1); Completed.Clear(); Logs = 0; LoggedSec = 0; Summary = null;
         plan.LastRun = DateTime.Now;
         await _store.SavePlanAsync(plan);
@@ -125,7 +129,7 @@ public class PlanRunner
     public async Task GoToAsync(int index, bool autoStartPiece = false)
     {
         if (Plan == null) return;
-        await _metro.StopAsync();
+        await _clock.StopAsync();
         Index = Math.Clamp(index, 0, Plan.Steps.Count - 1);
         await LoadStepAsync(navigate: true, autoStartRest: true, autoStartPiece);
     }
@@ -187,7 +191,7 @@ public class PlanRunner
         Completed.RemoveWhere(id => !edited.Steps.Any(s => s.Id == id));
         if (restart)
         {
-            await _metro.StopAsync();
+            await _clock.StopAsync();
             await LoadStepAsync(navigate: onStepPage, autoStartRest: false);
         }
         else
@@ -201,8 +205,8 @@ public class PlanRunner
 
     public async Task EndAsync(bool finished = false)
     {
-        await _metro.StopAsync();
-        await _metro.ClearStepIntervalsAsync();
+        await _clock.StopAsync();
+        await UnpinAsync();
         Summary = finished && Plan != null ? new PlanSummary(Plan.Id, Plan.Name, Plan.Steps.Count, Completed.Count, Logs, LoggedSec) : null;
         Plan = null;
         EditedForSession = false;
@@ -222,8 +226,7 @@ public class PlanRunner
 
     /// <summary>
     /// Start (or restart) the current step's clock. Practice stays on its page, so this goes to the step's page first
-    /// (Start step / Resume can be pressed from anywhere), and a metronome step always clicks: the engine may still be
-    /// in the timer's silent mode from a rest or timer step.
+    /// (Start step / Resume can be pressed from anywhere).
     /// </summary>
     public async Task StartStepAsync()
     {
@@ -232,11 +235,10 @@ public class PlanRunner
         if (s.Kind == PlanStepKind.Free)
         {
             // free practice: on whichever practice page you're on, as it is; from elsewhere, the Metronome
-            if (OnPracticePage("timer")) await _metro.StartTimerAsync();
+            if (OnPracticePage("timer")) await _timer.StartAsync();
             else
             {
                 if (!OnPracticePage("metronome")) _nav.NavigateTo(StepUrl(s));
-                await _metro.SetSilentAsync(false);
                 await _metro.StartAsync();
             }
             State = StepState.Running;
@@ -245,13 +247,9 @@ public class PlanRunner
         }
         var url = StepUrl(s);
         if (!OnPage(url)) _nav.NavigateTo(url);
-        if (s.Kind == PlanStepKind.Rest) await _metro.StartRestAsync(s.Minutes);
-        else if (s.Mode == StepMode.Timer) await _metro.StartTimerAsync();
-        else
-        {
-            await _metro.SetSilentAsync(false);
-            await _metro.StartAsync();
-        }
+        if (s.Kind == PlanStepKind.Rest) await _timer.StartRestAsync(s.Minutes);
+        else if (s.Mode == StepMode.Timer) await _timer.StartAsync();
+        else await _metro.StartAsync();
         State = StepState.Running;
         Changed?.Invoke();
     }
@@ -260,6 +258,23 @@ public class PlanRunner
     private bool OnPage(string url) => string.Equals(Path, url, StringComparison.OrdinalIgnoreCase);
     /// <summary>On the Metronome or the Timer ("metronome" / "timer"), with whatever it has loaded.</summary>
     private bool OnPracticePage(string route) => OnPage(route) || Path.StartsWith(route + "/", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The step's intervals, pinned on the clock: the step lasts exactly that long, on the Metronome or the Timer.</summary>
+    private Task PinIntervalsAsync(PlanStep s) => _clock.PinAsync(new Intervals(true, s.Minutes * 60, s.RestMin * 60, s.Rounds));
+
+    private async Task UnpinAsync()
+    {
+        await _clock.UnpinAsync();
+        await _metro.UnpinTrainingAsync();
+    }
+
+    /// <summary>A log of the session made while a plan runs is the plan's.</summary>
+    private void TagLog(PracticeLog log)
+    {
+        if (Plan is not { } plan) return;
+        log.PlanId = plan.Id;
+        log.PlanName = plan.Name;
+    }
 
     private Task SaveRunAsync() => Plan == null ? Task.CompletedTask
         : _store.PutSessionAsync(new RunState(RunKey, Plan.Id, Index, Completed.ToList(), Logs, LoggedSec, EditedForSession ? Plan : null, FreeBankedSec, FreeLoggedSec));
@@ -273,7 +288,7 @@ public class PlanRunner
         var s = Current;
         if (s == null) { await EndAsync(true); return; }
         // a new step: whatever was playing belongs to the last one (and practice pages ask before you leave them while running)
-        if (navigate && _metro.IsRunning) await _metro.StopAsync();
+        if (navigate && _clock.IsRunning) await _clock.StopAsync();
         State = StepState.Ready;
         Summary = null;
         if (!keepFree) FreeBankedSec = FreeLoggedSec = 0;
@@ -281,8 +296,8 @@ public class PlanRunner
         if (s.Kind == PlanStepKind.Free)
         {
             // only the intervals are pinned: the rest is the user's own settings, with whatever's loaded
-            await _metro.ClearStepIntervalsAsync();
-            await _metro.SetStepIntervalsAsync(s.Minutes, s.RestMin, s.Rounds);
+            await UnpinAsync();
+            await PinIntervalsAsync(s);
             if (navigate && !OnPracticePage("metronome") && !OnPracticePage("timer")) _nav.NavigateTo(StepUrl(s));
             Changed?.Invoke();
             if (autoStartPiece) await StartStepAsync();
@@ -290,7 +305,7 @@ public class PlanRunner
         }
         if (s.Kind == PlanStepKind.Rest)
         {
-            await _metro.ClearStepIntervalsAsync();
+            await UnpinAsync();
             if (navigate) _nav.NavigateTo(StepUrl(s));
             Changed?.Invoke();
             if (autoStartRest) await StartStepAsync(); // rests start straight away
@@ -301,16 +316,17 @@ public class PlanRunner
         await _metro.LoadPieceAsync(piece, s.SectionId);
         // a step on one section stays on it, whatever the piece usually does
         if (s.SectionId != null && _metro.PlayThrough) await _metro.SetPlaybackAsync(false, _metro.Loop, remember: false);
-        _metro.ResetSession();
-        await _metro.SetStepIntervalsAsync(s.Minutes, s.RestMin, s.Rounds);
+        _session.Clear();
+        await UnpinAsync(); // the last step's tempo isn't this one's
+        await PinIntervalsAsync(s);
         if (s.Mode == StepMode.Metronome)
-            await _metro.SetStepTempoAsync(s.StartTempo, s.TrainerSettings());
+            await _metro.PinTrainingAsync(s.StartTempo, s.TrainerSettings());
         if (navigate) _nav.NavigateTo(StepUrl(s));
         Changed?.Invoke();
         if (autoStartPiece) await StartStepAsync();
     }
 
-    private async void OnMetroFinished(string reason)
+    private async void OnClockFinished(string reason)
     {
         var s = Current;
         if (s == null || State != StepState.Running) return;
@@ -321,7 +337,7 @@ public class PlanRunner
         }
         if (reason != "interval")
         {
-            // only the step's own time ends it (playing through to the end pauses instead: pauseAtEnd in metronome.js);
+            // only the step's own time ends it (playing through to the end holds instead: pinned intervals hold at the end, holdAtEnd in clock.js);
             // anything else, like the user's own trainer reaching its target on a free step, ended the run, not the
             // step, so it waits as after a stop (Resume or Finish step)
             State = StepState.Ready;
@@ -336,7 +352,7 @@ public class PlanRunner
     }
 
     /// <summary>A run on a free step stopped: its practice time counts towards the step (a late event from the last step doesn't).</summary>
-    private async void OnMetroBanked(double sec)
+    private async void OnClockBanked(double sec)
     {
         if (Current is not { Kind: PlanStepKind.Free } || State != StepState.Running) return;
         FreeBankedSec += sec;
@@ -363,17 +379,17 @@ public class PlanRunner
         Changed?.Invoke();
     }
 
-    private void OnMetroChanged()
+    private void OnClockChanged()
     {
         // started with Space / the play button instead of the plan bar
-        if (Active && State != StepState.Running && _metro.IsRunning)
+        if (Active && State != StepState.Running && _clock.IsRunning)
         {
             State = StepState.Running;
             Changed?.Invoke();
         }
         // a manual stop mid-step puts the step back to "ready" (time so far is kept in the session)
         // (only an explicit "stopped" event counts: the engine also reports running=false just before "finished")
-        else if (Active && State == StepState.Running && !_metro.IsRunning && _metro.State.@event == "stopped")
+        else if (Active && State == StepState.Running && !_clock.IsRunning && _clock.State.@event == "stopped")
         {
             State = StepState.Ready;
             Changed?.Invoke();

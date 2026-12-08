@@ -38,9 +38,7 @@ public class AnalyticsTests
     {
         var plan = new PracticePlan { Id = "p", Steps = [new PlanStep { Id = "s", Kind = PlanStepKind.Rest, Minutes = 1 }] };
         var (store, js) = await FakeJs.StoreAsync(db => db.Seed("plans", plan));
-        var metro = new MetronomeService(js, store);
-        await metro.InitAsync();
-        var runner = new PlanRunner(metro, store, new FakeNav());
+        var runner = (await Practice.StartAsync(js, store)).Runner(store, new FakeNav());
         var events = new List<string>();
         runner.RunStarted += () => events.Add("started");
         runner.RunFinished += () => events.Add("finished");

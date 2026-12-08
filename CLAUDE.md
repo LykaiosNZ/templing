@@ -36,8 +36,8 @@ dotnet run --project src/Templing/Templing.csproj --launch-profile http   # http
   cd tests/js && npm install && npm test
   ```
 
-  - `FakeJs` stands in for the browser on the C# side: `import("./js/db.js")` is an in-memory IndexedDB, so `DataStore`, `Backup` and `MetronomeService` run as they are. Seed it with `FakeJs.StoreAsync(db => db.Seed(...))`.
-  - `tests/js/fakeaudio.js` runs `metronome.js` on a hand-moved audio clock with Vitest's fake timers, recording each click's time and kind; `db.test.js` uses `fake-indexeddb`. jsdom has no layout or `isContentEditable`, so leave drawing details to the browser.
+  - `FakeJs` stands in for the browser on the C# side: `import("./js/db.js")` is an in-memory IndexedDB, so `DataStore`, `Backup` and the practice services run as they are (`tests/Templing.Tests/Practice.cs` wires them up, and stands in for `clock.js`'s reports). Seed it with `FakeJs.StoreAsync(db => db.Seed(...))`.
+  - `tests/js/fakeaudio.js` runs `clock.js` and `metronome.js` on a hand-moved audio clock with Vitest's fake timers, recording each click's time and kind; `db.test.js` uses `fake-indexeddb`. jsdom has no layout or `isContentEditable`, so leave drawing details to the browser.
   - `BackupTests.Every_list_in_the_store_is_backed_up` fails when a `DataStore` list has no `BackupFile` field of the same name (the checklist below).
   - **Accessibility** (also in CI, its own job): `tools/a11y/audit.mjs` runs axe-core (WCAG 2.2 AA) over the demo build's pages, list views, rails and main dialogs, in dark and light mode and at phone width. Start the demo on :5075, then `cd tools/a11y && npm install && node audit.mjs` (`--only library,stats` for some pages, `--json` for the details). New screens and dialogs go in its lists. Rules: DESIGN.md, Accessibility.
   - Unit tests don't replace a look in the browser for UI changes. The preview pane (`.claude/launch.json`) is its own browser with its own IndexedDB, not the developer's, so its data is scratch: change settings, add pieces, run and log sessions, delete things as the check needs, and don't bother restoring them afterwards.
@@ -50,12 +50,15 @@ dotnet run --project src/Templing/Templing.csproj --launch-profile http   # http
 | `Models/Models.cs` | All persisted types: `Piece`/`Section`, `PieceGroup` (+ `GroupColours`), `PracticeLog`, `MetronomePreset`, `PracticePlan`/`PlanStep`, `AppSettings` |
 | `Services/DataStore.cs` | In-memory cache over IndexedDB: load once, write-through, `Changed` event |
 | `Services/Backup.cs` | JSON backup export/restore (**single source of truth for what's backed up**) |
-| `Services/MetronomeService.cs` | App-wide metronome/timer state, session tracking, interval/trainer overrides |
+| `Services/PracticeClock.cs` + `wwwroot/js/clock.js` | The practice clock: one run at a time of work / rest phases, rounds, cues, pause, practice time. Run by an `IClockOwner` (the Metronome or the Timer); a plan pins its intervals from outside. Knows nothing of tempo, pieces or plans |
+| `Services/MetronomeService.cs` + `wwwroot/js/metronome.js` | The metronome: tempo map, tempo, speed trainer, count-in, click sound; the click track the clock plays in its work phases |
+| `Services/TimerService.cs` | The Timer: the clock with no click, on its own countdown settings, and rest countdowns |
+| `Services/PracticeSession.cs` | What's being practised (piece, custom metronome or free) and the practice time on it; builds its log, which others annotate (`Building`) |
 | `Services/PlanRunner.cs` | Runs practice plans step by step |
 | `Services/ScoreImport.cs` + `wwwroot/js/score.js` | Guitar Pro/MusicXML via alphaTab (vendored in `wwwroot/lib/alphatab`, MPL-2.0) |
 | `Services/Stats.cs`, `Services/LogCsv.cs` | Stats maths, tempo parsing + CSV log export |
 | `Services/Hotkeys.cs`, `Services/Shortcuts.cs`, `wwwroot/js/keys.js` | Keyboard shortcuts: the one catalog of keys, the handler registry, the key listener |
-| `wwwroot/js/metronome.js` | Audio engine (look-ahead scheduler, intervals, trainer, per-bar meters) |
+| `wwwroot/js/audio.js` | Sound output shared by the clock and the metronome: the AudioContext and volume, the scheduler's tick (a worker), click samples, cue tones, previews |
 | `wwwroot/js/beatdisplay.js` | The Metronome page's beat display (strip / ring), fed each heard click by `metronome.js`; settings come from `#metro-beats` data attributes |
 | `wwwroot/js/shapes.js`, `wwwroot/js/countdown.js` | Shared SVG shapes (segments, countdown ring / bar) for the beat display and the Timer's ring, which `countdown.js` draws on each engine frame. Reuse these rather than drawing a near copy (DESIGN.md, Shared components) |
 | `Services/DemoData.cs`, `tools/demo` | The demo build's sample data (`-p:Demo=true`), and the Puppeteer walkthrough that records demo videos |
@@ -117,11 +120,12 @@ Serialisation uses `DataStore.Json` (PascalCase property names, string enums via
 - **Durations in the UI use `<DurationInput>`** (one field of three numbers with fixed colons, h:mm:ss, value in seconds; ↑/↓ step the number you're in, ←/→ move between them). Don't use number fields for minutes, and not `MudTimePicker` either: it's time-of-day, has no seconds and caps at 23:59. Models keep minutes or seconds as they are, so convert at the call site.
 - **Tempo is quarter-note based** (as in Guitar Pro): an x/8 bar clicks eighths. `Section.Subdivision` is clicks per beat; the UI shows it as a note value relative to the beat unit (`Section.Division`: 2 in 4/4 is "1/8", in 6/8 "1/16"). Score-linked sections carry `ScoreBars` ([masterBar, num, den] per bar); don't edit their meter/bars by hand.
 - **Practice time = active time only:** only work-phase time while running counts. Count-ins, rests, pauses and rest-only countdowns don't.
-- **Metronome overrides** (`MetronomeService`):
-  - `_override` is one-off (timer extend / rest countdown) and is cleared when a run ends.
-  - `_step` / `_stepTraining` are pinned by a plan step and cleared by `PlanRunner.EndAsync`.
+- **Who controls what in practice:** the clock (`PracticeClock`) runs work and rest; the Metronome and the Timer each run it with their own settings (`IClockOwner`), and the page that's open picks which (`UseAsync`, never mid-run); the session (`PracticeSession`) holds what's loaded and its practice time. None of them knows about plans: `PlanRunner` controls them from outside (pins intervals on the clock with `PinAsync`, the tempo / trainer on the metronome with `PinTrainingAsync`, and tags session logs through `PracticeSession.Building`). Keep it that way: a new outside rule is a generic pin or event, not a plan check inside them.
+- **Practice overrides:**
+  - A rest countdown (`TimerService.StartRestAsync`) is a one-off rest-only run of the clock, never practice time.
+  - Pinned intervals (`PracticeClock.Pinned`) and a pinned trainer (`MetronomeService.TrainingPinned`) last until unpinned (`PlanRunner` unpins at each step and at the end). While intervals are pinned the run lasts exactly that long: a click track that plays to its end holds there, paused (`holdAtEnd`).
   - `_pieceTraining` lays a loaded piece's Start at / goal over the user's trainer (Start/End only) until another source loads. It's never saved, so opening a piece doesn't rewrite the user's trainer; switching the trainer on/off goes through `SetTrainingEnabledAsync`, which also sets the user's own switch.
   - A piece opens at `OpeningTempo`: its Start at, else the low end of the last logged range, else the last tempo, else the section tempo. Never the last tempo by default.
-  - UI should read `Metro.Training` / `Metro.EffectiveIntervals`, not `Settings.*`, while a plan runs.
-- **Engine events:** the engine reports `running=false` just before `finished`. Only `event == "stopped"` means a manual stop.
+  - UI should read `Metro.Training` / `Metro.EffectiveIntervals` / `TimerService.EffectiveIntervals`, not `Settings.*`, while a plan runs.
+- **Clock events:** `clock.js` reports `running=false` just before `finished`. Only `event == "stopped"` means a manual stop. Each report carries the click track's own state as `track` (the metronome reads it as `ClickState`); the clock's `Updated` event hands it on before `Banked`, `Finished` and `Changed`.
 - **Files are CRLF on Windows checkouts.** Multi-line string replacements in scripts should normalise line endings.

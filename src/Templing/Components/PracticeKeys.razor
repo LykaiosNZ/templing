@@ -3,6 +3,9 @@
 @implements IDisposable
 @inject Shortcuts Keys
 @inject MetronomeService Metro
+@inject TimerService TimerService
+@inject PracticeClock Clock
+@inject PracticeSession Session
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
@@ -24,15 +27,16 @@
             Snackbar.Add(string.Format(on ? Strings.Common_SwitchedOn : Strings.Common_SwitchedOff, name), Severity.Normal);
         }
 
-        Key(Hotkeys.PlayPause, () => Metro.PlayPauseAsync(Start));
-        Key(Hotkeys.Stop, () => Metro.StopAsync());
-        Key(Hotkeys.SkipRest, () => Metro.SkipRestAsync());
+        IClockOwner owner = Timer ? TimerService : Metro;
+        Key(Hotkeys.PlayPause, () => Clock.PlayPauseAsync(owner, Start));
+        Key(Hotkeys.Stop, () => Clock.StopAsync());
+        Key(Hotkeys.SkipRest, () => Clock.SkipRestAsync());
         Key(Hotkeys.Mute, async () =>
         {
             await Metro.SetMutedAsync(!Metro.Muted);
             Snackbar.Add(string.Format(Metro.Muted ? Strings.Common_SwitchedOff : Strings.Common_SwitchedOn, Strings.Keys_Sound), Severity.Normal);
         });
-        Key(Hotkeys.LogSession, () => SessionPanel.LogAsync(Metro, Dialogs, Snackbar));
+        Key(Hotkeys.LogSession, () => SessionPanel.LogAsync(Clock, Session, Dialogs, Snackbar));
         if (Timer) return;
 
         Key(Hotkeys.RestartSection, () => Metro.RestartSectionAsync());
@@ -52,7 +56,7 @@
         });
         Key(Hotkeys.IntervalTrainer, () =>
         {
-            if (Metro.StepPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return Task.CompletedTask; }
+            if (Clock.IntervalsPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return Task.CompletedTask; }
             return Toggle(Strings.Intervals_TrainerName, () => Metro.Settings.Interval.Enabled = !Metro.Settings.Interval.Enabled);
         });
     }

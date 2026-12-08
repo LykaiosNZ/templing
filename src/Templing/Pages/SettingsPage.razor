@@ -3,6 +3,7 @@
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject MetronomeService Metro
+@inject PracticeClock Clock
 @inject NavigationManager Nav
 @inject UpdateCheck Updates
 @inject Devices Devices
@@ -400,7 +401,7 @@
         {
             var includeSettings = await RestoreDialog.ShowAsync(Dialogs, file, name);
             if (includeSettings == null) return;
-            if (includeSettings == true) await Metro.StopAsync();
+            if (includeSettings == true) await Clock.StopAsync();
             await ShowBusy(Busy.Restore);
             var summary = await Backup.RestoreAsync(Store, file, includeSettings.Value);
             if (includeSettings == true)

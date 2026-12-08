@@ -8,9 +8,7 @@ public class MetronomeServiceTests
     {
         foreach (var l in logs) l.PieceId = piece.Id;
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", piece); db.Seed("logs", logs); });
-        var metro = new MetronomeService(js, store);
-        await metro.InitAsync();
-        return (metro, js);
+        return ((await Practice.StartAsync(js, store)).Metro, js);
     }
 
     /// <summary>The last config sent to metronome.js.</summary>
@@ -110,8 +108,7 @@ public class MetronomeServiceTests
     static async Task<(MetronomeService metro, DataStore store, FakeJs js, Piece loaded)> LoadStored(Piece piece)
     {
         var (store, js) = await FakeJs.StoreAsync(db => db.Seed("pieces", piece));
-        var metro = new MetronomeService(js, store);
-        await metro.InitAsync();
+        var metro = (await Practice.StartAsync(js, store)).Metro;
         var loaded = store.GetPiece(piece.Id)!;
         await metro.LoadPieceAsync(loaded);
         return (metro, store, js, loaded);
@@ -129,7 +126,6 @@ public class MetronomeServiceTests
         edit.PlayThrough = true;
         await store.SavePieceAsync(edit);
 
-        Assert.Same(edit, metro.Piece);
         Assert.Equal(1, metro.CurrentStep);
         Assert.Equal(95, metro.Value); // the tempo shown stays where it was
         var cfg = Config(js);

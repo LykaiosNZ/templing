@@ -4,33 +4,22 @@ using Templing.Models;
 
 namespace Templing.Services;
 
-public enum MetronomeSource { Free, Piece, Preset }
-
-public class EngineState
+/// <summary>What the metronome's click track reports with each clock state (metronome.js: the track's snapshot).</summary>
+public class ClickState
 {
-    public bool running { get; set; }
-    /// <summary>Paused mid-run: still <see cref="running"/> (the run goes on when resumed), but the clock is stopped.</summary>
-    public bool paused { get; set; }
-    public string phase { get; set; } = "stopped";
     /// <summary>The section the scheduler is on (it runs ahead of what's heard): the one the app keeps as current.</summary>
     public int step { get; set; }
     /// <summary>The section sounding now, for display. <see cref="bar"/>, <see cref="beats"/> and <see cref="unit"/> are what's sounding too.</summary>
     public int? heardStep { get; set; }
     public int bar { get; set; }
     public double factor { get; set; } = 1;
-    public double active { get; set; }
-    public double? remaining { get; set; }
-    public int round { get; set; } = 1;
+    /// <summary>The count-in's countdown, while it plays.</summary>
     public int? count { get; set; }
     public int beats { get; set; } = 4;
     public int unit { get; set; } = 4;
     public int barInPart { get; set; }
     public double? trainingProgress { get; set; }
     public TrainingNext? trainingNext { get; set; }
-    public double? workElapsed { get; set; }
-    public string? finished { get; set; }
-    public string? @event { get; set; }
-    public string? reason { get; set; }
 }
 
 public class TrainingNext
@@ -43,119 +32,97 @@ public class TrainingNext
 }
 
 /// <summary>
-/// App-wide metronome. Lives for the whole app so it keeps playing while you browse other pages.
+/// The metronome: the click the practice clock plays in its work phases. It holds the tempo map of what's loaded in the
+/// <see cref="PracticeSession"/> (a piece's sections, a custom metronome's, or the free metronome's one click), the tempo,
+/// the speed trainer, the click sound and the count-in, and it lives for the whole app.
 /// Tempo is held as a factor over each section's reference BPM so tempo maps scale together.
+/// Whoever controls it from outside (a plan step) can pin the trainer (<see cref="PinTrainingAsync"/>); it doesn't know who.
 /// </summary>
-public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
+public class MetronomeService : IClockOwner, IAsyncDisposable
 {
+    private readonly IJSRuntime js;
+    private readonly DataStore store;
+    private readonly PracticeClock clock;
+    private readonly PracticeSession session;
     private IJSObjectReference? _mod;
-    private DotNetObjectReference<MetronomeService>? _ref;
     private readonly List<DateTime> _taps = new();
 
-    public MetronomeSource Source { get; private set; } = MetronomeSource.Free;
-    public Piece? Piece { get; private set; }
-    public MetronomePreset? Preset { get; private set; }
+    public MetronomeService(IJSRuntime js, DataStore store, PracticeClock clock, PracticeSession session)
+    {
+        this.js = js; this.store = store; this.clock = clock; this.session = session;
+        session.Loaded += OnLoadedAsync;
+        session.PieceEdited += () => AdoptPieceAsync(session.Piece!);
+        session.Cleared += () => { SessionMax = null; SessionMin = null; };
+        session.Building += DescribeLog;
+        clock.Updated += OnClockUpdated;
+        clock.Changed += () => Changed?.Invoke();
+    }
+
     public List<Section> Sections { get; private set; } = new() { new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 } };
     public bool PlayThrough { get; set; }
     public bool Loop { get; set; } = true;
     public int CurrentStep { get; private set; }
     public double Factor { get; private set; } = 1;
-    public TempoUnit Unit => Source == MetronomeSource.Piece && Piece != null ? Piece.Unit : TempoUnit.Bpm;
+    /// <summary>The tempo unit: a piece's own (bpm or %), else bpm.</summary>
+    public TempoUnit Unit { get; private set; } = TempoUnit.Bpm;
     public MetronomeSettings Settings => store.Settings.Metronome;
 
     /// <summary>The loaded piece's, custom metronome's or free metronome's own click; null = the default from Settings.</summary>
     public string? SourceSound { get; private set; }
     /// <summary>The click that plays (a <see cref="ClickSounds"/> id).</summary>
     public string Sound => ClickSounds.Resolve(SourceSound ?? Settings.Sound);
-    public EngineState State { get; private set; } = new();
-    /// <summary>A run is under way, playing or paused.</summary>
-    public bool IsRunning => State.running;
-    /// <summary>Paused mid-run: <see cref="IsRunning"/> stays true, and play resumes from where it was.</summary>
-    public bool IsPaused => State.running && State.paused;
+    /// <summary>What the click track reports while it plays (and where it got to, once it stops).</summary>
+    public ClickState Click { get; private set; } = new();
 
-    // session tracking (survives multiple start/stop cycles until logged or reset)
-    public double SessionBankedSec { get; private set; }
-    public double SessionActiveSec => SessionBankedSec + (State.running ? State.active : 0);
+    // ------------------------------------------------------------ the clock
+    public string? Track => "metronome";
+    public Intervals OwnIntervals => Intervals.From(Settings.Interval, Settings.Interval.Enabled);
+    public bool Cues => Settings.Interval.VoiceCues;
+    /// <summary>The interval plan the next run will use (pinned ones, or the user's settings).</summary>
+    public Intervals EffectiveIntervals => clock.IntervalsFor(this);
+
+    /// <summary>The metronome is running (playing or paused).</summary>
+    public bool IsRunning => clock.IsRunning && clock.Owner == this;
+    /// <summary>Paused mid-run: <see cref="IsRunning"/> stays true, and play resumes from where it was.</summary>
+    public bool IsPaused => IsRunning && clock.IsPaused;
+
+    // the tempo range heard in this session (it's logged with it)
     public double? SessionMax { get; private set; }
     public double? SessionMin { get; private set; }
-    public string? LastFinishReason { get; private set; }
 
-    /// <summary>Timer mode: no click at all (e.g. playing along to Guitar Pro); intervals and cues still run.</summary>
-    public bool Silent { get; private set; }
     /// <summary>Click muted for now (the M key). Not saved: the volume setting stays as it is.</summary>
     public bool Muted { get; private set; }
-    /// <summary>True while a rest-only countdown is running (not practice time).</summary>
-    public bool RestOnlyRunning => IsRunning && _override is { RestOnly: true };
-
-    /// <summary>One-off interval override for timer extras (extend / rest countdown); cleared when the run ends.</summary>
-    private record IntervalOverride(bool Enabled, double WorkSec, double RestSec, int Rounds, double RestFirstSec, bool RestOnly);
-    private IntervalOverride? _override;
-    /// <summary>Intervals pinned by a running plan step; stays until the plan moves on (unlike <see cref="_override"/>).</summary>
-    private IntervalOverride? _step;
-    public bool StepPinned => _step != null;
 
     /// <summary>
-    /// Speed trainer used for the next run: a plan step's own settings, else the user's with a piece's Start/End
+    /// Speed trainer used for the next run: a pinned one (a plan step's), else the user's with a piece's Start/End
     /// laid over them while that piece is loaded (<see cref="_pieceTraining"/>), else the user's.
     /// </summary>
-    public TrainingSettings Training => _stepTraining ?? _pieceTraining ?? Settings.Training;
-    private TrainingSettings? _stepTraining;
+    public TrainingSettings Training => _pinnedTraining ?? _pieceTraining ?? Settings.Training;
+    private TrainingSettings? _pinnedTraining;
     /// <summary>
     /// While a piece is loaded: the user's trainer settings with Start = the piece's opening tempo and End = its goal
     /// (or last tempo). Edits to it last until another source is loaded and are never saved, so a piece never
     /// rewrites the trainer you set up yourself. Switching it on or off still follows (and saves) yours.
     /// </summary>
     private TrainingSettings? _pieceTraining;
-    public bool TrainingPinned => _stepTraining != null;
+    public bool TrainingPinned => _pinnedTraining != null;
 
-    /// <summary>Applies a plan step's tempo: optional start tempo and a step-only speed trainer (on or off).</summary>
-    public async Task SetStepTempoAsync(double? startValue, TrainingSettings stepTraining)
+    /// <summary>Pins the tempo from outside (a plan step): an optional start tempo and a trainer of its own (on or off), until unpinned.</summary>
+    public async Task PinTrainingAsync(double? startValue, TrainingSettings training)
     {
-        _stepTraining = stepTraining;
-        if (stepTraining.Enabled) Factor = ToFactor(stepTraining.Start);
+        _pinnedTraining = training;
+        if (training.Enabled) Factor = ToFactor(training.Start);
         else if (startValue is { } v) Factor = ToFactor(v);
         await PushConfig();
         Changed?.Invoke();
     }
 
-    public async Task SetStepIntervalsAsync(double workMin, double restMin, int rounds)
+    public async Task UnpinTrainingAsync()
     {
-        _step = new(true, workMin * 60, restMin * 60, Math.Max(1, rounds), 0, false);
+        if (_pinnedTraining == null) return;
+        _pinnedTraining = null;
         await PushConfig();
         Changed?.Invoke();
-    }
-
-    public async Task ClearStepIntervalsAsync()
-    {
-        if (_step == null && _stepTraining == null) return;
-        _step = null;
-        _stepTraining = null;
-        await PushConfig();
-        Changed?.Invoke();
-    }
-
-    /// <summary>The user's interval settings for the current mode: the timer's countdown (always on) or the metronome's intervals.</summary>
-    private IntervalSettings UserIntervals => Silent ? Settings.Timer : Settings.Interval;
-    private bool UserIntervalsOn => Silent || Settings.Interval.Enabled;
-
-    /// <summary>The interval plan the next run will use (step override or the user's settings).</summary>
-    public (bool Enabled, double WorkSec, double RestSec, int Rounds) EffectiveIntervals =>
-        _step is { } st ? (true, st.WorkSec, st.RestSec, st.Rounds)
-        : (UserIntervalsOn, UserIntervals.WorkMin * 60, UserIntervals.RestMin * 60, UserIntervals.Rounds);
-
-    /// <summary>Starts a silent practice countdown using the timer settings.</summary>
-    public async Task StartTimerAsync()
-    {
-        Silent = true; _override = null;
-        await StartAsync();
-    }
-
-    /// <summary>A rest countdown between pieces. Not counted as practice.</summary>
-    public async Task StartRestAsync(double minutes)
-    {
-        Silent = true;
-        _override = new(false, 0, 0, 0, minutes * 60, true);
-        await StartAsync();
     }
 
     public async Task SetMutedAsync(bool muted)
@@ -166,75 +133,36 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         Changed?.Invoke();
     }
 
-    /// <summary>Leave timer mode so the metronome clicks again.</summary>
-    public async Task SetSilentAsync(bool silent)
-    {
-        if (Silent == silent) return;
-        Silent = silent; _override = null;
-        await PushConfig();
-        Changed?.Invoke();
-    }
-
     public event Action? Changed;
-    /// <summary>A run stopped or finished with this much practice time (seconds), just added to the session. Fires before <see cref="Changed"/>.</summary>
-    public event Action<double>? Banked;
-    /// <summary>Raised when an interval / training / play-through run completes on its own.</summary>
-    public event Action<string>? Finished;
-
-    /// <summary>The loaded preset or piece was renamed: tell listeners (mini player, page title) to redraw.</summary>
-    public void NotifyTitleChanged() => Changed?.Invoke();
-
-    public string Title => Source switch
-    {
-        MetronomeSource.Piece => Piece?.Name ?? Strings.Common_Piece,
-        MetronomeSource.Preset => Preset?.Name ?? Strings.Metronome_Preset,
-        _ => Strings.Nav_Metronome
-    };
 
     public Section RefSection => Sections[Math.Clamp(CurrentStep, 0, Sections.Count - 1)];
     /// <summary>The section sounding now (while running, the scheduler can already be a beat into the next one).</summary>
-    public int PlayingStep => Math.Clamp(IsRunning ? State.heardStep ?? State.step : CurrentStep, 0, Sections.Count - 1);
+    public int PlayingStep => Math.Clamp(IsRunning ? Click.heardStep ?? Click.step : CurrentStep, 0, Sections.Count - 1);
     public Section PlayingSection => Sections[PlayingStep];
 
     /// <summary>The tempo value shown to the user, in <see cref="Unit"/>.</summary>
-    public double Value => ToValue(IsRunning ? State.factor : Factor);
-    public double PlayingBpm => PlayingSection.Bpm * (IsRunning ? State.factor : Factor);
+    public double Value => ToValue(IsRunning ? Click.factor : Factor);
+    public double PlayingBpm => PlayingSection.Bpm * (IsRunning ? Click.factor : Factor);
 
     public double ToValue(double factor) => Unit == TempoUnit.Percent ? Math.Round(factor * 100, 1) : Math.Round(RefSection.Bpm * factor, 1);
     public double ToFactor(double value) => Unit == TempoUnit.Percent ? value / 100.0 : value / Math.Max(1, RefSection.Bpm);
     public double Min => TempoLimits.Min(Unit);
     public double Max => TempoLimits.Max(Unit);
 
-    /// <summary>Draws the Metronome page's beat display as the run stands. False until the engine has loaded.</summary>
-    public async Task<bool> RefreshDisplayAsync()
-    {
-        if (_mod == null) return false;
-        await _mod.InvokeVoidAsync("refreshDisplay");
-        return true;
-    }
-
     public async Task InitAsync()
     {
         if (_mod != null) return;
         await store.EnsureLoadedAsync();
+        await clock.InitAsync();
         _mod = await js.InvokeAsync<IJSObjectReference>("import", "./js/metronome.js");
-        _ref = DotNetObjectReference.Create(this);
-        await _mod.InvokeVoidAsync("init", _ref);
         LoadFreeInternal();
-        store.Changed += OnStoreChanged;
+        await clock.UseAsync(this);
         await PushConfig();
-        Changed?.Invoke(); // listeners that rendered before init (the mini player) show the loaded tempo
+        Changed?.Invoke(); // listeners that rendered before init show the loaded tempo
     }
 
-    /// <summary>
-    /// Editing a piece saves a new copy (the piece dialog works on one), so the loaded piece would keep its old
-    /// sections, and saving the playback or click from here would write the old copy back over the edit.
-    /// </summary>
-    void OnStoreChanged()
-    {
-        if (Source == MetronomeSource.Piece && Piece != null && store.GetPiece(Piece.Id) is { } fresh && !ReferenceEquals(fresh, Piece))
-            _ = AdoptPieceAsync(fresh);
-    }
+    /// <summary>The Metronome's page is open: it runs the clock (unless something else is running).</summary>
+    public Task UseAsync() => clock.UseAsync(this);
 
     /// <summary>
     /// Takes in an edited copy of the loaded piece, even mid-run: its sections, playback and click. It stays on the same
@@ -244,8 +172,8 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
     {
         var oldUnit = Unit;
         var shown = ToValue(Factor);
-        var stepId = Sections[Math.Clamp(IsRunning ? State.step : CurrentStep, 0, Sections.Count - 1)].Id;
-        Piece = fresh;
+        var stepId = Sections[Math.Clamp(IsRunning ? Click.step : CurrentStep, 0, Sections.Count - 1)].Id;
+        Unit = fresh.Unit;
         SourceSound = fresh.Sound;
         Sections = fresh.Sections.Count > 0 ? fresh.Sections.Select(s => s.Clone()).ToList() : [new Section()];
         PlayThrough = fresh.PlayThrough && Sections.Count > 1; Loop = fresh.Loop;
@@ -257,7 +185,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
             Factor = ToFactor(start);
             if (_pieceTraining != null) { _pieceTraining.Start = Math.Round(start); _pieceTraining.End = Math.Round(TrainerEnd(fresh, start)); }
         }
-        if (IsRunning && !Training.Enabled) State.factor = Factor;
+        if (IsRunning && !Training.Enabled) Click.factor = Factor;
         await PushConfig();
         Changed?.Invoke();
     }
@@ -265,7 +193,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
     // ------------------------------------------------------------ loading
     private void LoadFreeInternal()
     {
-        Source = MetronomeSource.Free; Piece = null; Preset = null; _pieceTraining = null;
+        _pieceTraining = null; Unit = TempoUnit.Bpm;
         SourceSound = store.Settings.FreeSound;
         // the free metronome is a single click: tempo maps belong to custom metronomes and pieces
         Sections = [store.Settings.FreeSections.FirstOrDefault() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }];
@@ -273,12 +201,15 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         CurrentStep = 0; Factor = 1;
     }
 
-    public async Task LoadFreeAsync()
+    /// <summary>Sets up the tempo map of what the session just loaded.</summary>
+    private async Task OnLoadedAsync()
     {
-        if (Source == MetronomeSource.Free) return;
-        await StopAsync();
-        LoadFreeInternal();
-        ResetSession();
+        switch (session.Source)
+        {
+            case PracticeSource.Piece when session.Piece is { } piece: SetUpPiece(piece); break;
+            case PracticeSource.Preset when session.Preset is { } p: SetUpPreset(p); break;
+            default: LoadFreeInternal(); break;
+        }
         await PushConfig();
         Changed?.Invoke();
     }
@@ -308,23 +239,32 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
     public async Task SetTrainingEnabledAsync(bool on)
     {
         Training.Enabled = on;
-        if (_pieceTraining != null && _stepTraining == null) Settings.Training.Enabled = on;
+        if (_pieceTraining != null && _pinnedTraining == null) Settings.Training.Enabled = on;
         await ApplyAsync();
     }
 
+    public Task LoadFreeAsync() => session.LoadFreeAsync();
+    public Task LoadPresetAsync(MetronomePreset p) => session.LoadPresetAsync(p);
+
+    /// <summary>Loads a piece into the session (the metronome sets itself up for it), on <paramref name="sectionId"/> if given.</summary>
     public async Task LoadPieceAsync(Piece piece, string? sectionId = null)
     {
-        if (Source == MetronomeSource.Piece && Piece?.Id == piece.Id)
-        {
-            if (sectionId != null) await SetStepAsync(Math.Max(0, Piece.Sections.FindIndex(s => s.Id == sectionId)));
-            return;
-        }
-        await StopAsync();
-        Source = MetronomeSource.Piece; Piece = piece; Preset = null;
+        _openSectionId = sectionId;
+        try { if (await session.LoadPieceAsync(piece)) return; }
+        finally { _openSectionId = null; }
+        if (sectionId != null) await SetStepAsync(Math.Max(0, Sections.FindIndex(s => s.Id == sectionId)));
+    }
+
+    /// <summary>The section a piece being loaded here opens on (its opening tempo is relative to it).</summary>
+    private string? _openSectionId;
+
+    private void SetUpPiece(Piece piece)
+    {
+        Unit = piece.Unit;
         SourceSound = piece.Sound;
         Sections = piece.Sections.Count > 0 ? piece.Sections.Select(s => s.Clone()).ToList() : [new Section()];
         PlayThrough = piece.PlayThrough && Sections.Count > 1; Loop = piece.Loop;
-        CurrentStep = sectionId == null ? 0 : Math.Max(0, Sections.FindIndex(s => s.Id == sectionId));
+        CurrentStep = _openSectionId == null ? 0 : Math.Max(0, Sections.FindIndex(s => s.Id == _openSectionId));
         var start = OpeningTempo(piece);
         Factor = ToFactor(start);
         var own = Settings.Training;
@@ -333,23 +273,16 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
             Enabled = own.Enabled, Mode = own.Mode, DurationMin = own.DurationMin, EveryBars = own.EveryBars, StopAtEnd = own.StopAtEnd,
             Start = Math.Round(start), End = Math.Round(TrainerEnd(piece, start)),
         };
-        ResetSession();
-        await PushConfig();
-        Changed?.Invoke();
     }
 
-    public async Task LoadPresetAsync(MetronomePreset p)
+    private void SetUpPreset(MetronomePreset p)
     {
-        await StopAsync();
-        Source = MetronomeSource.Preset; Preset = p; Piece = null; _pieceTraining = null;
+        _pieceTraining = null; Unit = TempoUnit.Bpm;
         SourceSound = p.Sound;
         Sections = p.Sections.Select(s => s.Clone()).ToList();
         if (Sections.Count == 0) Sections.Add(new Section());
         PlayThrough = p.PlayThrough; Loop = p.Loop;
         CurrentStep = 0; Factor = 1;
-        ResetSession();
-        await PushConfig();
-        Changed?.Invoke();
     }
 
     /// <summary>Replace the tempo map of a custom metronome (persisted by saving the preset).</summary>
@@ -375,55 +308,32 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
     {
         PlayThrough = playThrough && Sections.Count > 1; Loop = loop;
         await PushConfig();
-        if (remember && Source == MetronomeSource.Piece && Piece != null)
+        if (remember && session.Source == PracticeSource.Piece && session.Piece is { } piece)
         {
-            Piece.PlayThrough = PlayThrough; Piece.Loop = Loop;
-            await store.SavePieceAsync(Piece);
+            piece.PlayThrough = PlayThrough; piece.Loop = Loop;
+            await store.SavePieceAsync(piece);
         }
         Changed?.Invoke();
     }
 
     // ------------------------------------------------------------ transport
+    /// <summary>Starts the click (on the clock, with the metronome's intervals unless they're pinned).</summary>
     public async Task StartAsync()
     {
         await PushConfig();
-        LastFinishReason = null;
-        await _mod!.InvokeVoidAsync("start");
+        await clock.StartAsync(this);
     }
 
-    public async Task StopAsync()
-    {
-        if (_mod != null && IsRunning) await _mod.InvokeVoidAsync("stop");
-    }
+    public Task StopAsync() => IsRunning ? clock.StopAsync() : Task.CompletedTask;
 
-    /// <summary>Freezes the run where it is: the click, the work / rest countdown, the speed trainer and practice time all wait.</summary>
-    public async Task PauseAsync()
-    {
-        if (_mod != null && IsRunning && !IsPaused) await _mod.InvokeVoidAsync("pause");
-    }
-
-    /// <summary>Carries on from a pause.</summary>
-    public async Task ResumeAsync()
-    {
-        if (_mod != null && IsPaused) await _mod.InvokeVoidAsync("resume");
-    }
-
-    /// <summary>The play button: starts, pauses, or resumes. <paramref name="start"/> replaces a plain start (the Timer's countdown).</summary>
-    public Task PlayPauseAsync(Func<Task>? start = null) =>
-        !IsRunning ? (start ?? StartAsync)() : IsPaused ? ResumeAsync() : PauseAsync();
+    /// <summary>The play button: starts, pauses, or resumes.</summary>
+    public Task PlayPauseAsync() => clock.PlayPauseAsync(this);
 
     public async Task RestartSectionAsync()
     {
-        if (_mod != null) await _mod.InvokeVoidAsync("restartSection");
-    }
-
-    /// <summary>True while a rest is counting down (between interval rounds, before an extra block, or a rest-only countdown).</summary>
-    public bool Resting => IsRunning && State.phase == "rest";
-
-    /// <summary>Ends the current rest now: the next round starts (a rest-only countdown finishes).</summary>
-    public async Task SkipRestAsync()
-    {
-        if (_mod != null && Resting) await _mod.InvokeVoidAsync("skipRest");
+        if (_mod == null) return;
+        if (!IsRunning) { await StartAsync(); return; }
+        await _mod.InvokeVoidAsync("restartSection");
     }
 
     public async Task SetStepAsync(int i)
@@ -437,24 +347,24 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         Changed?.Invoke();
     }
 
-    public Task NextStepAsync() => SetStepAsync((IsRunning ? State.step : CurrentStep) + 1);
-    public Task PrevStepAsync() => SetStepAsync((IsRunning ? State.step : CurrentStep) - 1);
+    public Task NextStepAsync() => SetStepAsync((IsRunning ? Click.step : CurrentStep) + 1);
+    public Task PrevStepAsync() => SetStepAsync((IsRunning ? Click.step : CurrentStep) - 1);
 
     // ------------------------------------------------------------ tempo
     public async Task SetValueAsync(double value)
     {
         value = Math.Clamp(Math.Round(value), Min, Max);
-        if (Source != MetronomeSource.Piece && Sections.Count == 1)
+        if (session.Source != PracticeSource.Piece && Sections.Count == 1)
         {
             // single-section free metronome: tempo *is* the section tempo
             Sections[0].Bpm = value; Factor = 1;
-            if (Source == MetronomeSource.Free) store.SaveSettingsSoon(); // +/− and held keys change it many times a second
+            if (session.Source == PracticeSource.Free) store.SaveSettingsSoon(); // +/− and held keys change it many times a second
         }
         else Factor = ToFactor(value);
         if (Training.Enabled && IsRunning) Training.Enabled = false; // manual override ends ramp
         // the engine plays the new tempo straight away: show it now, not the old one until its next update
         // (which also made + and - step from a stale value when pressed quickly)
-        if (IsRunning) State.factor = Factor;
+        if (IsRunning) Click.factor = Factor;
         await PushConfig();
         Changed?.Invoke();
     }
@@ -471,7 +381,7 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         var avg = (_taps[^1] - _taps[0]).TotalSeconds / (_taps.Count - 1);
         var bpm = 60 / avg;
         var value = Unit == TempoUnit.Percent ? bpm / RefSection.Bpm * 100 : bpm;
-        if (Source != MetronomeSource.Piece && Sections.Count > 1) value = bpm; // relative to ref section
+        if (session.Source != PracticeSource.Piece && Sections.Count > 1) value = bpm; // relative to ref section
         await SetValueAsync(value);
     }
 
@@ -484,19 +394,21 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         if (IsRunning)
         {
             if (Training.Enabled) Training.Enabled = false;
-            State.factor = Factor;
+            Click.factor = Factor;
         }
         await PushConfig(); Changed?.Invoke();
     }
 
     // ------------------------------------------------------------ config
+    /// <summary>The settings changed (the metronome's, or its intervals): send them on, and save them unless <paramref name="persist"/> is false.</summary>
     public async Task ApplyAsync(bool persist = true)
     {
         if (CurrentStep >= Sections.Count) CurrentStep = Math.Max(0, Sections.Count - 1);
         await PushConfig();
+        await clock.RefreshAsync();
         if (persist)
         {
-            if (Source == MetronomeSource.Free) { store.Settings.FreeSections = Sections; store.Settings.FreePlayThrough = PlayThrough; }
+            if (session.Source == PracticeSource.Free) { store.Settings.FreeSections = Sections; store.Settings.FreePlayThrough = PlayThrough; }
             store.SaveSettingsSoon(); // sliders call this on every step
         }
         Changed?.Invoke();
@@ -507,14 +419,11 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         if (_mod == null) return;
         var s = Settings;
         var tr = Training;
-        var iv = UserIntervals;
         var cfg = new
         {
             steps = Sections.Select(x => new { bpm = x.Bpm, beatsPerBar = x.BeatsPerBar, beatUnit = x.BeatUnit, subdivision = x.Subdivision, bars = x.Length, scoreBars = x.ScoreBars }),
             playThrough = PlayThrough && Sections.Count > 1,
             loop = Loop,
-            // a plan step ends only when its time is up: playing through to the end pauses (back at the top) instead
-            pauseAtEnd = _step != null,
             step = CurrentStep,
             factor = Factor,
             countIn = new { enabled = s.CountIn, bars = s.CountInBars },
@@ -532,17 +441,6 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
                 levels = tr.Levels().Select(ToFactor),
                 stopAtEnd = tr.StopAtEnd,
             },
-            silent = Silent,
-            restFirstSec = (_override ?? _step)?.RestFirstSec ?? 0,
-            restOnly = (_override ?? _step)?.RestOnly ?? false,
-            interval = new
-            {
-                enabled = (_override ?? _step)?.Enabled ?? UserIntervalsOn,
-                workSec = (_override ?? _step)?.WorkSec ?? iv.WorkMin * 60,
-                restSec = (_override ?? _step)?.RestSec ?? iv.RestMin * 60,
-                rounds = (_override ?? _step)?.Rounds ?? iv.Rounds,
-                cues = iv.VoiceCues,
-            }
         };
         await _mod.InvokeVoidAsync("configure", JsonSerializer.Serialize(cfg));
     }
@@ -554,10 +452,10 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
     public async Task SetSoundAsync(string? id)
     {
         SourceSound = id;
-        switch (Source)
+        switch (session.Source)
         {
-            case MetronomeSource.Piece when Piece != null: Piece.Sound = id; await store.SavePieceAsync(Piece); break;
-            case MetronomeSource.Preset when Preset != null: Preset.Sound = id; await store.SavePresetAsync(Preset); break;
+            case PracticeSource.Piece when session.Piece is { } piece: piece.Sound = id; await store.SavePieceAsync(piece); break;
+            case PracticeSource.Preset when session.Preset is { } preset: preset.Sound = id; await store.SavePresetAsync(preset); break;
             default: store.Settings.FreeSound = id; await store.SaveSettingsAsync(); break;
         }
         await PushConfig();
@@ -578,77 +476,39 @@ public class MetronomeService(IJSRuntime js, DataStore store) : IAsyncDisposable
         if (_mod != null) await _mod.InvokeVoidAsync("loadSound", ClickSounds.Resolve(id));
     }
 
-    // ------------------------------------------------------------ engine callbacks
-    [JSInvokable]
-    public void OnEngineEvent(string json)
+    // ------------------------------------------------------------ the clock's reports
+    /// <summary>A state from the clock: when it's this metronome's run, the click track's part of it.</summary>
+    private void OnClockUpdated(ClockState s)
     {
-        var s = JsonSerializer.Deserialize<EngineState>(json);
-        if (s == null) return;
-        var wasRunning = State.running;
-        State = s;
-        if (s.running && s.phase == "work" && !Silent)
+        if (clock.Owner != this) return;
+        if (s.track is { ValueKind: JsonValueKind.Object } t && t.Deserialize<ClickState>() is { } click) Click = click;
+        if (s.running && s.phase == "work")
         {
-            var v = ToValue(s.factor);
+            var v = ToValue(Click.factor);
             SessionMax = SessionMax is null ? v : Math.Max(SessionMax.Value, v);
             SessionMin = SessionMin is null ? v : Math.Min(SessionMin.Value, v);
         }
-        if (s.running) CurrentStep = s.step;
-        if (s.@event is "stopped" or "finished")
-        {
-            if (_override is { RestOnly: true }) s.active = 0; // rest countdown isn't practice
-            _override = null;
-            SessionBankedSec += s.active;
-            if (s.active > 0) Banked?.Invoke(s.active);
-            // keep showing where the ramp got to, as a factor only: the free metronome's saved tempo stays as you set it
-            if (Training.Enabled) Factor = s.factor;
-        }
-        if (s.@event == "finished")
-        {
-            LastFinishReason = s.reason;
-            if (s.reason == "end") CurrentStep = 0; // played through to the end: the next run starts from the top
-            Finished?.Invoke(s.reason ?? "end");
-        }
-        _ = wasRunning;
-        Changed?.Invoke();
+        if (s.running) CurrentStep = Click.step;
+        // keep showing where the ramp got to, as a factor only: the free metronome's saved tempo stays as you set it
+        if (s.@event is "stopped" or "finished" && Training.Enabled) Factor = Click.factor;
+        if (s.@event == "finished" && s.reason == "end") CurrentStep = 0; // played through to the end: the next run starts from the top
     }
 
-    // ------------------------------------------------------------ session
-    public void ResetSession()
+    /// <summary>A log of the session is being built: if it was practised with the click, its tempo (the range heard) and section.</summary>
+    private void DescribeLog(PracticeLog log)
     {
-        SessionBankedSec = 0; SessionMax = null; SessionMin = null;
-        Changed?.Invoke();
-    }
-
-    public PracticeLog BuildSessionLog()
-    {
-        var piece = Source == MetronomeSource.Piece ? Piece : null;
+        if (clock.Owner != this) return; // the Timer has no click, so no tempo to record (type it in if you know it)
+        var piece = session.Source == PracticeSource.Piece ? session.Piece : null;
         var max = SessionMax ?? Value;
         var min = SessionMin;
-        return new PracticeLog
-        {
-            Date = DateTime.Today,
-            PieceId = piece?.Id,
-            PieceName = piece?.Name ?? (Preset?.Name ?? Strings.Nav_Metronome),
-            // timer mode usually means playing along to the whole song: default to a full run-through
-            SectionId = piece != null && piece.Sections.Count > 1 && !PlayThrough && !Silent ? RefSection.Id : null,
-            Unit = Unit,
-            // timer mode has no click, so there's no tempo to record (type it in if you know it)
-            Value = Silent ? null : Math.Round(max),
-            ValueMin = !Silent && min.HasValue && Math.Round(min.Value) < Math.Round(max) - 0.5 ? Math.Round(min.Value) : null,
-            DurationSec = (int)Math.Round(SessionActiveSec),
-            Source = "metronome",
-            PlanId = RunningPlan?.Id,
-            PlanName = RunningPlan?.Name,
-        };
+        log.Unit = Unit;
+        log.SectionId = piece != null && piece.Sections.Count > 1 && !PlayThrough ? RefSection.Id : null;
+        log.Value = Math.Round(max);
+        log.ValueMin = min.HasValue && Math.Round(min.Value) < Math.Round(max) - 0.5 ? Math.Round(min.Value) : null;
     }
-
-    /// <summary>The plan being run (kept in step by <see cref="PlanRunner"/>): a session logged meanwhile belongs to it.</summary>
-    public PracticePlan? RunningPlan { get; set; }
 
     public async ValueTask DisposeAsync()
     {
-        store.Changed -= OnStoreChanged;
-        if (_mod != null) { try { await _mod.InvokeVoidAsync("stop"); await _mod.DisposeAsync(); } catch { } }
-        _ref?.Dispose();
+        if (_mod != null) { try { await _mod.DisposeAsync(); } catch { } }
     }
 }

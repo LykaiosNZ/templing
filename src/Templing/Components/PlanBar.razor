@@ -2,7 +2,8 @@
    Also owns logging when a step finishes (ask by default, or auto-log per settings). *@
 @implements IDisposable
 @inject PlanRunner Runner
-@inject MetronomeService Metro
+@inject PracticeClock Clock
+@inject PracticeSession Session
 @inject DataStore Store
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -88,7 +89,8 @@ else if (Runner.Summary is { } sum)
     protected override void OnInitialized()
     {
         Runner.Changed += OnChanged;
-        Metro.Changed += OnChanged;
+        Clock.Changed += OnChanged;
+        Session.Changed += OnChanged;
         Runner.StepFinished += OnStepFinished;
         Runner.EditRequested += OnEditRequested;
         Keys.Register(this, Hotkeys.PrevPlanStep, async () => { if (Runner.Active && Runner.Index > 0) await Back(); });
@@ -118,9 +120,9 @@ else if (Runner.Summary is { } sum)
 
     bool Free => Runner.Current is { Kind: PlanStepKind.Free };
     /// <summary>The step's practice time so far: a free step's own count (it spans pieces), else the metronome's session.</summary>
-    double StepTimeSec => Free ? Runner.FreeElapsedSec : Metro.SessionActiveSec;
+    double StepTimeSec => Free ? Runner.FreeElapsedSec : Session.ActiveSec;
     /// <summary>Practice time on this step that hasn't been logged.</summary>
-    double UnloggedSec => Free ? Runner.FreeUnloggedSec : Metro.SessionActiveSec;
+    double UnloggedSec => Free ? Runner.FreeUnloggedSec : Session.ActiveSec;
     bool HasUnlogged => UnloggedSec >= 1 && Runner.Current is { Kind: PlanStepKind.Piece or PlanStepKind.Free };
 
     /// <summary>
@@ -130,28 +132,28 @@ else if (Runner.Summary is { } sum)
     /// </summary>
     async Task<bool> LogCurrent(PlanStep step, bool ask)
     {
-        var log = Metro.BuildSessionLog();
+        var log = Session.BuildLog();
         log.Source = "plan";
         if (step.SectionId != null) log.SectionId = step.SectionId;
         if (step.Kind == PlanStepKind.Free)
         {
             log.DurationSec = (int)Math.Round(Runner.FreeUnloggedSec);
             if (!await LogDialog.ShowAsync(Dialogs, log, isNew: true)) return false;
-            Metro.ResetSession();
+            Session.Clear();
             return true;
         }
         bool saved;
         if (!ask)
         {
             await Store.SaveLogAsync(log);
-            Snackbar.Add(string.Format(Strings.Practice_LoggedOf, Stats.Clock(Metro.SessionActiveSec), Runner.Describe(step)), Severity.Success);
+            Snackbar.Add(string.Format(Strings.Practice_LoggedOf, Stats.Clock(Session.ActiveSec), Runner.Describe(step)), Severity.Success);
             saved = true;
         }
         else saved = await LogDialog.ShowAsync(Dialogs, log, isNew: true);
         if (saved)
         {
             await Runner.RecordLoggedAsync(log.DurationSec);
-            Metro.ResetSession();
+            Session.Clear();
         }
         return saved;
     }
@@ -162,7 +164,7 @@ else if (Runner.Summary is { } sum)
     /// </summary>
     async Task LogAndAdvance(PlanStep step)
     {
-        if (UnloggedSec >= 1 && !await LogCurrent(step, ask: !Store.Settings.AutoLogPlanSteps || step.Kind == PlanStepKind.Free)) Metro.ResetSession();
+        if (UnloggedSec >= 1 && !await LogCurrent(step, ask: !Store.Settings.AutoLogPlanSteps || step.Kind == PlanStepKind.Free)) Session.Clear();
         await Runner.AdvanceAsync();
     }
 
@@ -189,17 +191,17 @@ else if (Runner.Summary is { } sum)
                     : string.Format(Strings.PlanBar_Unlogged, Stats.Duration((int)UnloggedSec), Runner.Describe(step)),
                 Strings.Practice_LogIt, cancel: Strings.Practice_KeepGoing, alt: Strings.Practice_Discard, altDestructive: true);
             if (r == null) return false;
-            await Metro.StopAsync();
+            await Clock.StopAsync();
             if (r == true) return await LogCurrent(step, ask: true);
-            Metro.ResetSession();
+            Session.Clear();
             return true;
         }
-        if (Metro.IsRunning)
+        if (Clock.IsRunning)
         {
             var ok = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Common_Question, verb),
                 step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning, verb, cancel: Strings.Practice_KeepGoing);
             if (ok != true) return false;
-            await Metro.StopAsync();
+            await Clock.StopAsync();
         }
         return true;
     }
@@ -226,7 +228,7 @@ else if (Runner.Summary is { } sum)
 
     async Task End()
     {
-        if (HasUnlogged || Metro.IsRunning)
+        if (HasUnlogged || Clock.IsRunning)
         {
             if (!await ConfirmLeave(Strings.Plan_End)) return;
         }
@@ -243,7 +245,8 @@ else if (Runner.Summary is { } sum)
     public void Dispose()
     {
         Runner.Changed -= OnChanged;
-        Metro.Changed -= OnChanged;
+        Clock.Changed -= OnChanged;
+        Session.Changed -= OnChanged;
         Runner.StepFinished -= OnStepFinished;
         Runner.EditRequested -= OnEditRequested;
         Keys.Unregister(this);
