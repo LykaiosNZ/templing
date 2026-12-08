@@ -1532,7 +1532,7 @@
   </data>
   <data name="Session_Ended" xml:space="preserve">
     <value>{0} {1} practised.</value>
-    <comment>{0} = why it stopped (Session_Done, Session_Paused…), {1} = the time (bold).</comment>
+    <comment>{0} = why it stopped (Session_Done, Session_Stopped…), {1} = the time (bold).</comment>
   </data>
   <data name="Session_EndedDetail" xml:space="preserve">
     <value>{0} {1} practised · {2}.</value>
@@ -1556,8 +1556,9 @@
   <data name="Session_TargetReached" xml:space="preserve">
     <value>Target tempo reached.</value>
   </data>
-  <data name="Session_Paused" xml:space="preserve">
-    <value>Paused.</value>
+  <data name="Session_Stopped" xml:space="preserve">
+    <value>Stopped.</value>
+    <comment>The end panel's heading once the Metronome or Timer was stopped (or its track ended), before the time practised.</comment>
   </data>
   <data name="Session_Logged" xml:space="preserve">
     <value>Session logged</value>
