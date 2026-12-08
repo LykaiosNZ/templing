@@ -24,13 +24,15 @@ public class PracticeSession
 
     public PracticeSource Source { get; private set; } = PracticeSource.Free;
     public Piece? Piece { get; private set; }
+    /// <summary>The section of <see cref="Piece"/> it was loaded on, if one was asked for (a link to it, a plan step on it).</summary>
+    public string? SectionId { get; private set; }
     public MetronomePreset? Preset { get; private set; }
 
     public string Title => Source switch
     {
         PracticeSource.Piece => Piece?.Name ?? Strings.Common_Piece,
         PracticeSource.Preset => Preset?.Name ?? Strings.Metronome_Preset,
-        _ => Strings.Nav_Metronome
+        _ => Strings.Nav_Metronome // free practice, on either page, as logs have always named it
     };
 
     /// <summary>Practice time banked from runs that have ended (seconds).</summary>
@@ -61,19 +63,22 @@ public class PracticeSession
 
     // ------------------------------------------------------------ loading
     public Task<bool> LoadFreeAsync() =>
-        Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null);
+        Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null, null);
 
-    /// <summary>Loads a piece (stopping whatever plays). False if it was loaded already.</summary>
-    public Task<bool> LoadPieceAsync(Piece piece) =>
-        Source == PracticeSource.Piece && Piece?.Id == piece.Id ? Task.FromResult(false) : LoadAsync(PracticeSource.Piece, piece, null);
+    /// <summary>
+    /// Loads a piece (stopping whatever plays), on <paramref name="sectionId"/> if given. False if it was loaded already:
+    /// nothing changes, the section included (whoever's showing it moves to the section if they want to).
+    /// </summary>
+    public Task<bool> LoadPieceAsync(Piece piece, string? sectionId = null) =>
+        Source == PracticeSource.Piece && Piece?.Id == piece.Id ? Task.FromResult(false) : LoadAsync(PracticeSource.Piece, piece, sectionId, null);
 
     /// <summary>Loads a custom metronome (stopping whatever plays), even the one loaded already: it starts again as saved.</summary>
-    public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(PracticeSource.Preset, null, preset);
+    public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(PracticeSource.Preset, null, null, preset);
 
-    private async Task<bool> LoadAsync(PracticeSource source, Piece? piece, MetronomePreset? preset)
+    private async Task<bool> LoadAsync(PracticeSource source, Piece? piece, string? sectionId, MetronomePreset? preset)
     {
         await _clock.StopAsync();
-        Source = source; Piece = piece; Preset = preset;
+        Source = source; Piece = piece; SectionId = sectionId; Preset = preset;
         Clear();
         if (Loaded != null) foreach (var h in Loaded.GetInvocationList().Cast<Func<Task>>()) await h();
         Changed?.Invoke();

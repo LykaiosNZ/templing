@@ -222,7 +222,10 @@ public class PracticeLog
     public int? Effort { get; set; }
     /// <summary>When the entry was first saved; orders entries within a day. Null for entries saved before this existed.</summary>
     public DateTime? Logged { get; set; }
-    /// <summary>"manual", "metronome", "plan", "import".</summary>
+    /// <summary>
+    /// "manual", "metronome", "plan", "import". "metronome" is any practice session (the Metronome's or the Timer's): the
+    /// name is older than the Timer, and it's saved in logs and backups, so it stays.
+    /// </summary>
     public string Source { get; set; } = "manual";
     /// <summary>The plan this was practised in: a session logged while the plan ran. Null outside a plan.</summary>
     public string? PlanId { get; set; }
@@ -433,6 +436,11 @@ public class IntervalPreset
     public int Rounds { get; set; } = 1;
 }
 
+/// <summary>
+/// Practice settings. Most are the metronome's, but it also holds the app-wide volume (<see cref="Volume"/>, used by
+/// SoundOutput) and the Timer's countdown (<see cref="Timer"/>): they were here before the Timer and the sound were
+/// their own, and moving them would need a backup migration for nothing the user sees.
+/// </summary>
 public class MetronomeSettings
 {
     public bool CountIn { get; set; } = true;

@@ -82,6 +82,27 @@ public class PracticeTests
     }
 
     [Fact]
+    public async Task A_rest_ignores_pinned_intervals_plays_no_track_and_takes_cue_changes()
+    {
+        var (p, store, js) = await Init();
+        await p.Clock.PinAsync(new Intervals(true, 300, 60, 2));
+        await p.Timer.StartRestAsync(1);
+        var cfg = ClockConfig(js);
+        Assert.False(cfg.GetProperty("interval").GetProperty("enabled").GetBoolean());
+        Assert.False(cfg.GetProperty("holdAtEnd").GetBoolean());
+        Assert.Null(LastStart(js));
+        p.Playing(0);
+
+        store.Settings.Metronome.Timer.VoiceCues = !store.Settings.Metronome.Timer.VoiceCues;
+        await p.Timer.ApplyAsync();
+        cfg = ClockConfig(js);
+        Assert.True(cfg.GetProperty("restOnly").GetBoolean()); // still the rest
+        Assert.Equal(store.Settings.Metronome.Timer.VoiceCues, cfg.GetProperty("interval").GetProperty("cues").GetBoolean());
+
+        await Assert.ThrowsAsync<ArgumentException>(() => p.Clock.StartAsync(ClockRun.Rest(60, false), this, new FakeModule()));
+    }
+
+    [Fact]
     public async Task Practice_time_adds_up_across_runs_until_the_session_is_cleared()
     {
         var (p, _, _) = await Init();

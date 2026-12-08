@@ -1,13 +1,15 @@
 // The Timer page's ring (#timer-ring): the block's remaining time, drawn with the same countdown ring as the
 // Metronome's rest (shapes.js), so the two look the same. It drains clockwise from 12 o'clock as the block runs.
 //
-// clock.js drives it: frame(state) on every animation frame while running, and once on pause / stop.
+// It watches the practice clock (clock.js): frame(state) on every animation frame while a run goes, and once on pause,
+// stop and finish. The Timer page loads it (TimerService) and calls refresh() once it has rendered.
 // host data: full 1|0, what to show with no countdown running (a full ring before a timed block, else empty)
 //
-// When a block ends (work turns to rest or back, or the run finishes: clock.js calls pulse()), two echoes ripple
-// out from the ring, as the beat display's bar pulse does, in the colour of what comes next. Never on opening the page.
+// When a block ends (work turns to rest or back, or the run finishes), two echoes ripple out from the ring, as the
+// beat display's bar pulse does, in the colour of what comes next. Never on opening the page.
 
 import { svgEl, countdownRing, RING } from './shapes.js';
+import * as clock from './clock.js';
 
 let view = null;  // { host, observer, ring, sonar }
 let state = { phase: 'stopped' };
@@ -16,12 +18,16 @@ let pulseAt = null; // performance.now() when the last pulse started, while it r
 export function frame(s) {
     const was = state.phase;
     state = s;
-    if (was !== s.phase && (was === 'work' || was === 'rest') && (s.phase === 'work' || s.phase === 'rest')) pulse();
+    if (s.finished || (was !== s.phase && (was === 'work' || was === 'rest') && (s.phase === 'work' || s.phase === 'rest'))) pulse();
     draw();
 }
+clock.watch(frame);
+
+// Draws the ring as the run stands (the Timer page calls this once it has rendered).
+export function refresh() { frame(clock.display()); }
 
 // A block ended: ripple the ring (only if the Timer page is showing it) and buzz a phone
-export function pulse() {
+function pulse() {
     if (!document.getElementById('timer-ring')) return;
     try { navigator.vibrate?.([120, 60, 120]); } catch { /* not supported */ }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

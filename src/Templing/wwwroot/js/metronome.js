@@ -31,6 +31,9 @@ let ts = null;
 // True while the clock's run is playing this track.
 const playing = () => !!ts && clock.isPlaying(track);
 
+// the beat display follows the clock while the run is this track's (and shows it stopping)
+clock.watch(s => { if (s.phase === 'stopped' || playing()) display.frame(s); });
+
 export function configure(json) {
     const next = JSON.parse(json);
     const prev = cfg;
@@ -38,12 +41,12 @@ export function configure(json) {
     audio.loadSound(cfg.sound);
     if (!playing()) return;
     // live updates while running
-    const run = clock.run();
     const stepBefore = ts.step;
     const tempoBefore = prev && prev.steps[ts.step] ? prev.steps[ts.step].bpm * ts.factor : null;
-    if (prev && prev.step !== cfg.step && run.phase !== 'rest') jumpToStep(cfg.step);
+    if (prev && prev.step !== cfg.step && clock.phase() !== 'rest') jumpToStep(cfg.step);
     if (!cfg.training.enabled) ts.factor = cfg.factor;
-    else if (!prev || !prev.training.enabled) { ts.trainingStartActive = run.active; ts.trainingBars = 0; ts.factor = cfg.training.startFactor; }
+    // the trainer counts from now (the practice time so far, the part of this work block already played included)
+    else if (!prev || !prev.training.enabled) { ts.trainingStartActive = clock.activeNow(); ts.trainingBars = 0; ts.factor = cfg.training.startFactor; }
     if (ts.step >= cfg.steps.length) jumpToStep(0);
     if (ts.step === stepBefore && tempoBefore) retime(tempoBefore, stepCfg().bpm * ts.factor);
 }
@@ -55,8 +58,7 @@ export const loadSound = audio.loadSound;
 // used to wait for it: laggy and snapped to the beat, and at slow tempos you could hear it.)
 function retime(before, after) {
     if (!(before > 0) || !(after > 0) || Math.abs(before - after) < 1e-9) return;
-    const run = clock.run();
-    if (run.paused || (run.phase !== 'work' && run.phase !== 'countin')) return;
+    if (clock.isPaused() || (clock.phase() !== 'work' && clock.phase() !== 'countin')) return;
     if (ts.lastPulse == null || ts.lastPulse >= ts.nextTime) return;
     const now = audio.now();
     const from = Math.max(now, ts.lastPulse); // the last scheduled click may still be ahead: it can't move
@@ -120,14 +122,13 @@ const track = {
 
     // schedules the clicks due before `horizon` (and, in work, before `end`)
     schedule(horizon, end) {
-        const run = clock.run();
         while (ts.nextTime < horizon) {
             const s = stepCfg();
             const bpm = Math.max(10, s.bpm * ts.factor);
             const subs = Math.max(1, s.subdivision);
             const t = ts.nextTime;
 
-            if (run.phase === 'countin') {
+            if (clock.phase() === 'countin') {
                 // count-in uses the meter of the bar we're about to play
                 const m0 = meterAt(s, ts.bar);
                 const beatIdx = (cfg.countIn.bars * m0.n - ts.countInLeft) % m0.n;
@@ -218,22 +219,19 @@ const track = {
         return changed;
     },
 
-    frame(s) { display.frame(s); },
-
-    // what the Metronome page shows of the run
-    snapshot(now) {
-        const run = clock.run();
+    // what the Metronome page shows of the run (its phase: as it stands, or as it ended)
+    snapshot(now, phase) {
         // the tempo sounding now: the scheduler sets the next bar's tempo up to a beat before it plays
         const factor = ts.lastBarTime != null && ts.lastBarTime > now && ts.heardBar ? ts.heardBar.factor : ts.factor;
         let trainingProgress = null, trainingNext = null;
         if (cfg.training.enabled) {
             const tr = cfg.training;
             trainingProgress = tr.endFactor === tr.startFactor ? 1 : Math.max(0, Math.min(1, (factor - tr.startFactor) / (tr.endFactor - tr.startFactor)));
-            if (run.running && run.phase === 'work' && Math.abs(factor - tr.endFactor) > 1e-6) trainingNext = trainingNextStep();
+            if (clock.isRunning() && phase === 'work' && Math.abs(factor - tr.endFactor) > 1e-6) trainingNext = trainingNextStep();
         }
         // where the bar and section shown come from: the beat sounding now, not the scheduler, which moves on to the next
         // bar as soon as it has queued the last beat of this one (so the bar number changed a beat early)
-        const hb = run.phase === 'work' ? ts.heardBeat : null;
+        const hb = phase === 'work' ? ts.heardBeat : null;
         const step = hb ? Math.min(hb.step, cfg.steps.length - 1) : ts.step;
         const bar = hb ? hb.bar : ts.bar;
         const meter = hb ? { n: hb.beats, d: hb.unit } : (ts.meter || meterAt(stepCfg(), ts.bar));
@@ -243,7 +241,7 @@ const track = {
             heardStep: step, // the section sounding now, for display
             bar,
             factor,
-            count: run.phase === 'countin' ? ts.countDisplay : null,
+            count: phase === 'countin' ? ts.countDisplay : null,
             beats: meter.n,
             unit: meter.d,
             barInPart: sb && sb.length ? bar % sb.length : bar,
@@ -330,14 +328,13 @@ function trainingDone() {
 // Starts the section again from its first bar (with the count-in, if it's on), keeping the work time left.
 export function restartSection() {
     if (!playing()) return; // nothing to restart: MetronomeService starts it instead
-    clock.restart();
+    const lead = countingIn();
+    const working = clock.restartWork(lead); // false while resting
     display.restart();
     ts.bar = 0; ts.beat = 0; ts.sub = 0; ts.meter = null; ts.heardBeat = null;
-    if (clock.run().phase === 'rest') { clock.emitState(); return; }
-    ts.nextTime = audio.now() + 0.05; ts.lastPulse = null;
-    if (countingIn()) {
-        clock.leadIn();
-        ts.countInLeft = cfg.countIn.bars * stepCfg().beatsPerBar;
+    if (working) {
+        ts.nextTime = audio.now() + 0.05; ts.lastPulse = null;
+        if (lead) ts.countInLeft = cfg.countIn.bars * stepCfg().beatsPerBar;
     }
     clock.emitState();
 }
@@ -345,16 +342,15 @@ export function restartSection() {
 export function setStep(i) {
     if (!cfg) return;
     cfg.step = i;
-    if (playing() && clock.run().phase !== 'rest') {
-        clock.cancelHold(); // a jump just as the run holds at the end plays on instead of pausing
+    if (playing() && clock.phase() !== 'rest') {
+        clock.trackMoved(); // the beats waiting to be drawn are the old section's, and a hold at its end no longer applies
         jumpToStep(i);
         // The new section starts on the next click, when it was due anyway, so the beat doesn't stumble. That time can
         // already have passed (the scheduler only runs every LOOKAHEAD_MS, later in a hidden tab), and a sound started in
         // the past plays whenever the audio thread gets to it: give it JUMP_LEAD to play on time.
         // While paused there's nothing to move: resume() sets the next click's time.
-        if (!clock.run().paused) ts.nextTime = Math.max(ts.nextTime, audio.now() + JUMP_LEAD);
+        if (!clock.isPaused()) ts.nextTime = Math.max(ts.nextTime, audio.now() + JUMP_LEAD);
         ts.lastPulse = null;
-        clock.clearQueue(); // beats waiting to be drawn are the old section's
         display.restart();
     }
     clock.emitState();

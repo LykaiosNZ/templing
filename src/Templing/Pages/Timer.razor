@@ -183,7 +183,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) _ringDrawn = false;
-        if (!_ringDrawn && await Clock.RefreshDisplayAsync()) _ringDrawn = true;
+        if (!_ringDrawn) { await Service.RefreshRingAsync(); _ringDrawn = true; }
     }
 
 

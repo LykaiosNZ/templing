@@ -10,14 +10,18 @@
 //                   // exactly its intervals (a plan step, say)
 // }
 //
-// A track is { start(t), begin(t), schedule(horizon, end), next(), consume(e, visual), snapshot(now), frame(s),
-// resumeAt(r, d), rewind(), heldAtEnd() }: see metronome.js. The clock tells it when work (re)starts (begin: true if it
-// plays a lead-in first, the count-in), asks it to schedule up to the horizon (and not past the end of work), and the
-// track answers with what happened: { work: t } (its lead-in is over and work starts at t), { end: t } (it played
-// through to its end) or { finish: reason, at: t } (it ended the run, e.g. the speed trainer reaching its goal).
+// A track is { start(t), begin(t), schedule(horizon, end), next(), consume(e, visual), snapshot(now, phase), resumeAt(r, d),
+// rewind(), heldAtEnd() }: see metronome.js. The clock tells it when work (re)starts (begin: true if it plays a lead-in
+// first, the count-in), asks it to schedule up to the horizon (and not past the end of work), and the track answers
+// with what happened: { work: t } (its lead-in is over and work starts at t), { end: t } (it played through to its end)
+// or { finish: reason, at: t } (it ended the run, e.g. the speed trainer reaching its goal). The track reads the run
+// (phase(), isPaused(), activeNow()) but never changes it, except through the two calls below meant for it:
+// restartWork (it goes back to the start of its work) and trackMoved (it jumped somewhere else).
+//
+// Displays (the Timer's ring, the beat display) watch the run (watch(fn)): fn(state) on every animation frame while it
+// runs, and once on pause, stop and finish ({ phase: 'stopped', finished: reason }). The clock draws nothing itself.
 
 import * as audio from './audio.js';
-import * as countdown from './countdown.js';
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD = 0.12;
@@ -27,6 +31,7 @@ let cfg = null;
 let track = null; // the run's track, or null
 let raf = null;
 const queue = []; // visual events {time, kind, ...}, drawn as they're heard
+const watchers = new Set(); // displays: fn(state) on each frame
 
 // runtime state
 let st = null;
@@ -35,39 +40,52 @@ export function init(ref) { dotnet = ref; }
 
 export function configure(json) { cfg = JSON.parse(json); }
 
-// ------------------------------------------------------------------ for tracks
-// The run as it stands (read only), or null before the first one.
-export function run() { return st; }
+// ------------------------------------------------------------------ reading the run
 export function isRunning() { return !!(st && st.running); }
+// "work", "rest", "countin" (a track's lead-in), or "stopped" when no run is under way.
+export function phase() { return st && st.running ? st.phase : 'stopped'; }
+export function isPaused() { return !!(st && st.running && st.paused); }
 // True while a run is playing track `t`.
 export function isPlaying(t) { return isRunning() && track === t; }
 // The run's "now": while paused, the moment it paused, so countdowns and the trainer read as frozen.
 export function now() { return st && st.paused ? st.pausedAt : audio.now(); }
-// Queues a visual event, handed back to the track (consume) once it's heard.
+
+// Watches the run (a display): fn(state) on each frame, and once on pause, stop and finish. Returns the unwatch.
+export function watch(fn) { watchers.add(fn); return () => watchers.delete(fn); }
+// What a display needs from the run, now.
+export function display() { return displayState(); }
+
+// ------------------------------------------------------------------ for the run's track
+// Queues a visual event of the track's, handed back to it (consume) once it's heard.
 export function queueEvent(e) { queue.push(e); }
-export function clearQueue() { queue.length = 0; }
-// Changes the queued events in place (a new tempo: the bars waiting to be drawn show it).
+// Changes the track's queued events in place (a new tempo: the bars waiting to be drawn show it).
 export function retag(fn) { for (const e of queue) fn(e); }
-// The track has moved somewhere else just as it reached its end: it plays on rather than pausing there.
-export function cancelHold() { if (st) st.pauseAt = null; }
 // Sends the state to .NET now (the track changed something it shows).
 export function emitState() { emit('state'); }
 
-// The track starts its lead-in again mid-work (restarting a section with a count-in): the practice time stops while
-// it plays, and the work time left is kept for when work carries on.
-export function leadIn() {
-    if (!st || !st.running) return;
-    accumulateActive();
-    st.phase = 'countin';
-    st.pausedPhaseRemain = st.phaseEnd === Infinity ? Infinity : st.phaseEnd - audio.now();
-}
-
-// Work carries on from a restart (`at`, the track's next click): restarts the tick if the clock was paused.
-export function restart() {
-    if (!st || !st.running) return false;
-    resume();
+// The track jumped somewhere else (another section): what's queued to be drawn is stale, and if it was about to hold
+// at its end, it plays on instead.
+export function trackMoved() {
+    if (!st) return;
     st.pauseAt = null;
     queue.length = 0;
+}
+
+// The track goes back to the start of its work (restarting a section), with its lead-in first if `lead` (the
+// count-in): practice time stops while that plays, and the work time left is kept for when work carries on. A paused
+// run carries on. Nothing is scheduled until the next tick, so the track sets where it starts first. False while
+// resting: the rest carries on, and the next round starts from the top anyway.
+export function restartWork(lead) {
+    if (!st || !st.running) return false;
+    st.pauseAt = null;
+    queue.length = 0;
+    if (st.phase === 'rest') { resume(); return false; }
+    resumeRun(false);
+    if (lead && st.phase !== 'countin') { // (already counting in: the work time kept is still the one to come)
+        accumulateActive();
+        st.pausedPhaseRemain = st.phaseEnd === Infinity ? Infinity : st.phaseEnd - audio.now();
+        st.phase = 'countin';
+    }
     return true;
 }
 
@@ -137,8 +155,7 @@ function stopInternal(notify) {
     raf = null;
     queue.length = 0;
     if (st) { accumulateActive(); st.running = false; }
-    countdown.frame({ phase: 'stopped' });
-    track?.frame({ phase: 'stopped' });
+    frameDisplays({ phase: 'stopped' });
     window.dispatchEvent(new CustomEvent('templing-stop'));
     if (notify) emit('stopped');
 }
@@ -181,7 +198,9 @@ export function pause(at) {
 
 // Carries on from a pause: every time still ahead moves on by the length of the pause, and the next click plays
 // straight away (not after the rest of the beat that was cut off, which could be most of a beat at slow tempos).
-export function resume() {
+export function resume() { resumeRun(true); }
+
+function resumeRun(schedule) {
     if (!st || !st.running || !st.paused) return;
     audio.context();
     const r = audio.now() + 0.05;
@@ -194,6 +213,7 @@ export function resume() {
     st.pausedAt = null;
     audio.startTicker(scheduler, LOOKAHEAD_MS);
     raf = requestAnimationFrame(drawLoop);
+    if (!schedule) return;
     scheduler();
     emit('state');
 }
@@ -310,7 +330,7 @@ function finish(t, reason) {
     st.finished = reason;
     st.running = false;
     audio.stopTicker();
-    setTimeout(() => { stopInternal(false); countdown.pulse(); emit('finished', reason); }, Math.max(0, (t - audio.now()) * 1000) + 50);
+    setTimeout(() => { stopInternal(false); frameDisplays({ phase: 'stopped', finished: reason }); emit('finished', reason); }, Math.max(0, (t - audio.now()) * 1000) + 50);
 }
 
 // ------------------------------------------------------------------ visuals + .NET events
@@ -340,14 +360,8 @@ function displayState() {
 }
 
 function frameDisplays(s) {
-    countdown.frame(s);
-    track?.frame(s);
+    for (const fn of watchers) fn(s);
 }
-
-// Draws the countdown ring as it stands (the pages call this once they have rendered).
-export function refreshDisplay() { countdown.frame(displayState()); }
-// What a track's display needs from the run, now.
-export function display() { return displayState(); }
 
 function snapshot() {
     if (!st) return { running: false, phase: 'stopped' };
@@ -366,7 +380,7 @@ function snapshot() {
         round: st.round,
         workElapsed: st.phase === 'work' && st.workStart != null ? Math.max(0, t - st.workStart) : null,
         finished: st.finished || null,
-        track: track ? track.snapshot(t) : null,
+        track: track ? track.snapshot(t, st.phase) : null,
     };
 }
 

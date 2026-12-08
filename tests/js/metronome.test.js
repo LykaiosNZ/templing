@@ -168,6 +168,32 @@ describe('count-in', () => {
         m.stop();
         expect(last('stopped').active).toBeCloseTo(5 - 2.08);
     });
+
+    it('restarting a paused section plays its count-in from the top, with no stray click where it paused', async () => {
+        await configure({ countIn: { enabled: true, bars: 1 } });
+        m.start();
+        advance(5);
+        m.pause();
+        advance(1);
+        const at = audio.time;
+        m.restartSection();
+        expect(last('state').phase).toBe('countin');
+        advance(2.1);
+        const after = audio.sounds.filter(s => s.time >= at);
+        expect(kinds(after).slice(0, 5)).toEqual(['accent', 'beat', 'beat', 'beat', 'accent']); // a bar's count-in, then bar 1
+        expect(after[0].time).toBeCloseTo(at + 0.05);
+        gaps(after).forEach(g => expect(g).toBeCloseTo(0.5));
+    });
+
+    it('restarting during the first count-in keeps the work block its full length', async () => {
+        await configure({ countIn: { enabled: true, bars: 1 }, interval: { enabled: true, workSec: 4, rounds: 1 } });
+        m.start();
+        advance(1);
+        m.restartSection(); // a new count-in from about 1.05: work from about 3.05 to 7.05
+        advance(7);
+        expect(last('finished').reason).toBe('interval');
+        expect(last('finished').active).toBeCloseTo(4, 1);
+    });
 });
 
 describe('intervals', () => {
@@ -426,6 +452,18 @@ describe('speed trainer', () => {
         advance(5);
         expect(audio.sounds.filter(s => !s.kind.startsWith('cue'))).toHaveLength(6); // a bar at each level
         expect(last('finished').reason).toBe('training');
+    });
+
+    it('turned on mid-run, counts its time from then', async () => {
+        await configure();
+        m.start();
+        advance(10);
+        const on = audio.time;
+        m.configure(JSON.stringify(config({ training: { enabled: true, mode: 'time', durationSec: 8, startFactor: 1, endFactor: 2, levels: [1, 2] } })));
+        advance(3); // the start level's half of its 8 s isn't up: the bar at 12.08 is still at the start tempo
+        gaps(audio.sounds.filter(s => s.time >= on)).forEach(g => expect(g).toBeCloseTo(0.5));
+        advance(4.5); // by the bar at 16.08 it has moved on
+        expect(gaps().at(-1)).toBeCloseTo(0.25);
     });
 
     it('over time, changes tempo on a bar line once the time has passed', async () => {
