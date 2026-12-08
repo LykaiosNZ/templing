@@ -313,9 +313,13 @@ public class PlanRunner
         }
         var piece = _store.GetPiece(s.PieceId);
         if (piece == null) { Changed?.Invoke(); return; } // piece deleted: user can skip
-        await _metro.LoadPieceAsync(piece, s.SectionId);
-        // a step on one section stays on it, whatever the piece usually does
-        if (s.SectionId != null && _metro.PlayThrough) await _metro.SetPlaybackAsync(false, _metro.Loop, remember: false);
+        if (s.Mode == StepMode.Metronome)
+        {
+            await _metro.LoadPieceAsync(piece, s.SectionId);
+            // a step on one section stays on it, whatever the piece usually does
+            if (s.SectionId != null && _metro.PlayThrough) await _metro.SetPlaybackAsync(false, _metro.Loop, remember: false);
+        }
+        else await _session.LoadPieceAsync(piece, s.SectionId);
         _session.Clear();
         await UnpinAsync(); // the last step's tempo isn't this one's
         await PinIntervalsAsync(s);

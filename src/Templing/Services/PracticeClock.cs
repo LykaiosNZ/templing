@@ -11,10 +11,24 @@ public record Intervals(bool Enabled, double WorkSec, double RestSec, int Rounds
 }
 
 /// <summary>
-/// How a run of the clock goes: its intervals and cues, or a rest of <see cref="RestSec"/> (a rest-only countdown).
-/// Whoever starts the clock says; pinned intervals (<see cref="PracticeClock.PinAsync"/>) still win.
+/// How a run of the clock goes, as whoever starts it says. Either work (<see cref="Work"/>): its intervals (pinned ones,
+/// <see cref="PracticeClock.PinAsync"/>, win) and maybe a track to play. Or a rest (<see cref="Rest"/>): one rest of
+/// <see cref="RestOnlySec"/> that finishes when it's up, which isn't practice time, plays no track and ignores
+/// intervals, pinned or not (a rest between pieces). <see cref="Cues"/> sounds the 3-2-1 and start / end cues either way.
 /// </summary>
-public record ClockRun(Intervals Intervals, bool Cues, double RestSec = 0);
+public sealed record ClockRun
+{
+    public Intervals Intervals { get; }
+    public bool Cues { get; init; }
+    /// <summary>A rest run's length (seconds), or null for work.</summary>
+    public double? RestOnlySec { get; }
+    public bool IsRestOnly => RestOnlySec != null;
+
+    private ClockRun(Intervals intervals, bool cues, double? restOnlySec) { Intervals = intervals; Cues = cues; RestOnlySec = restOnlySec; }
+
+    public static ClockRun Work(Intervals intervals, bool cues) => new(intervals, cues, null);
+    public static ClockRun Rest(double seconds, bool cues) => new(new Intervals(false, 0, 0, 1), cues, Math.Max(1, seconds));
+}
 
 /// <summary>What clock.js reports.</summary>
 public class ClockState
@@ -55,8 +69,8 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     public bool IsPaused => State.running && State.paused;
     /// <summary>True while a rest is counting down (between rounds, or a rest-only run).</summary>
     public bool Resting => IsRunning && State.phase == "rest";
-    /// <summary>The run is a rest countdown (<see cref="ClockRun.RestSec"/>): not practice time.</summary>
-    public bool RestOnly => IsRunning && _run?.RestSec > 0;
+    /// <summary>The run is a rest (<see cref="ClockRun.Rest"/>): not practice time.</summary>
+    public bool RestOnly => IsRunning && _run is { IsRestOnly: true };
     /// <summary>Why the last run finished on its own ("interval", "training", "end", "rest"), or null if it was stopped.</summary>
     public string? LastFinishReason { get; private set; }
     /// <summary>Who started the current (or last) run, as they said when starting it. The clock only keeps it, for them to ask.</summary>
@@ -109,10 +123,12 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     // ------------------------------------------------------------ transport
     /// <summary>
     /// Starts a run (stopping one under way). <paramref name="by"/> is who's starting it, kept for them to ask
-    /// (<see cref="StartedBy"/>); <paramref name="track"/> is a track to play in the work phases (see clock.js), if any.
+    /// (<see cref="StartedBy"/>); <paramref name="track"/> is a track to play in the work phases (see clock.js), if any:
+    /// never with a rest run, which has none.
     /// </summary>
     public async Task StartAsync(ClockRun run, object by, IJSObjectReference? track = null)
     {
+        if (run.IsRestOnly && track != null) throw new ArgumentException("A rest run plays no track.", nameof(track));
         await InitAsync();
         // stopped as a stop, so its practice time is banked (and counted as its starter's) before the new run's
         if (IsRunning) await StopAsync();
@@ -120,13 +136,16 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
         StartedBy = by;
         await PushConfig();
         LastFinishReason = null;
-        await _mod!.InvokeVoidAsync("start", run.RestSec > 0 ? null : track);
+        await _mod!.InvokeVoidAsync("start", track);
     }
 
-    /// <summary>The run's settings changed while it plays (the intervals were edited): it carries on with them.</summary>
+    /// <summary>
+    /// The run's settings changed while it plays (the intervals or cues were edited): it carries on with them. A run of
+    /// the other kind (work for a rest) is ignored: that would be a new run.
+    /// </summary>
     public async Task UpdateAsync(ClockRun run)
     {
-        if (!IsRunning || _run is not { RestSec: <= 0 }) return;
+        if (!IsRunning || _run == null || run.IsRestOnly != _run.IsRestOnly) return;
         _run = run;
         await PushConfig();
     }
@@ -158,24 +177,16 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
         if (_mod != null && Resting) await _mod.InvokeVoidAsync("skipRest");
     }
 
-    /// <summary>Draws the countdown ring as the run stands. False until the clock has loaded.</summary>
-    public async Task<bool> RefreshDisplayAsync()
-    {
-        if (_mod == null) return false;
-        await _mod.InvokeVoidAsync("refreshDisplay");
-        return true;
-    }
-
     private async Task PushConfig()
     {
         if (_mod == null || _run is not { } run) return;
-        var rest = run.RestSec > 0;
-        var iv = rest ? new Intervals(false, 0, 0, 1) : Pinned ?? run.Intervals;
+        var rest = run.IsRestOnly;
+        var iv = rest ? run.Intervals : Pinned ?? run.Intervals;
         var cfg = new
         {
-            restFirstSec = rest ? run.RestSec : 0,
+            restFirstSec = run.RestOnlySec ?? 0,
             restOnly = rest,
-            holdAtEnd = Pinned != null,
+            holdAtEnd = Pinned != null && !rest,
             interval = new
             {
                 enabled = iv.Enabled,
@@ -194,7 +205,7 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     {
         var s = JsonSerializer.Deserialize<ClockState>(json);
         if (s == null) return;
-        if (_run?.RestSec > 0) s.active = 0; // a rest countdown isn't practice
+        if (_run is { IsRestOnly: true }) s.active = 0; // a rest isn't practice
         State = s;
         Updated?.Invoke(s);
         if (s.@event is "stopped" or "finished" && s.active > 0) Banked?.Invoke(s.active);

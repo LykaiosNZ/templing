@@ -82,7 +82,7 @@ public class MetronomeService : IAsyncDisposable
     public Intervals EffectiveIntervals => clock.IntervalsFor(Own);
     private Intervals Own => Intervals.From(Settings.Interval, Settings.Interval.Enabled);
     /// <summary>How the metronome's runs of the clock go: its own intervals (when on) and cues.</summary>
-    private ClockRun Run => new(Own, Settings.Interval.VoiceCues);
+    private ClockRun Run => ClockRun.Work(Own, Settings.Interval.VoiceCues);
 
     /// <summary>The metronome started the clock's run, and it's under way (playing or paused).</summary>
     public bool IsRunning => clock.IsRunning && clock.StartedBy == this;
@@ -243,17 +243,15 @@ public class MetronomeService : IAsyncDisposable
     public Task LoadFreeAsync() => session.LoadFreeAsync();
     public Task LoadPresetAsync(MetronomePreset p) => session.LoadPresetAsync(p);
 
-    /// <summary>Loads a piece into the session (the metronome sets itself up for it), on <paramref name="sectionId"/> if given.</summary>
+    /// <summary>
+    /// Loads a piece into the session (the metronome sets itself up for it, <see cref="OnLoadedAsync"/>), on
+    /// <paramref name="sectionId"/> if given; already loaded, it moves to that section.
+    /// </summary>
     public async Task LoadPieceAsync(Piece piece, string? sectionId = null)
     {
-        _openSectionId = sectionId;
-        try { if (await session.LoadPieceAsync(piece)) return; }
-        finally { _openSectionId = null; }
+        if (await session.LoadPieceAsync(piece, sectionId)) return;
         if (sectionId != null) await SetStepAsync(Math.Max(0, Sections.FindIndex(s => s.Id == sectionId)));
     }
-
-    /// <summary>The section a piece being loaded here opens on (its opening tempo is relative to it).</summary>
-    private string? _openSectionId;
 
     private void SetUpPiece(Piece piece)
     {
@@ -261,7 +259,8 @@ public class MetronomeService : IAsyncDisposable
         SourceSound = piece.Sound;
         Sections = piece.Sections.Count > 0 ? piece.Sections.Select(s => s.Clone()).ToList() : [new Section()];
         PlayThrough = piece.PlayThrough && Sections.Count > 1; Loop = piece.Loop;
-        CurrentStep = _openSectionId == null ? 0 : Math.Max(0, Sections.FindIndex(s => s.Id == _openSectionId));
+        // on the section asked for (the opening tempo is relative to it)
+        CurrentStep = session.SectionId is { } open ? Math.Max(0, Sections.FindIndex(s => s.Id == open)) : 0;
         var start = OpeningTempo(piece);
         Factor = ToFactor(start);
         var own = Settings.Training;
