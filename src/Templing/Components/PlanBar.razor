@@ -119,7 +119,7 @@ else if (Runner.Summary is { } sum)
     }
 
     bool Free => Runner.Current is { Kind: PlanStepKind.Free };
-    /// <summary>The step's practice time so far: a free step's own count (it spans pieces), else the metronome's session.</summary>
+    /// <summary>The step's practice time so far: a free step's own count (it spans pieces), else the practice session's.</summary>
     double StepTimeSec => Free ? Runner.FreeElapsedSec : Session.ActiveSec;
     /// <summary>Practice time on this step that hasn't been logged.</summary>
     double UnloggedSec => Free ? Runner.FreeUnloggedSec : Session.ActiveSec;

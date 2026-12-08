@@ -114,6 +114,8 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     public async Task StartAsync(ClockRun run, object by, IJSObjectReference? track = null)
     {
         await InitAsync();
+        // stopped as a stop, so its practice time is banked (and counted as its starter's) before the new run's
+        if (IsRunning) await StopAsync();
         _run = run;
         StartedBy = by;
         await PushConfig();

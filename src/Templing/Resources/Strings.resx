@@ -1334,6 +1334,14 @@
   <data name="Guard_StopsTimer" xml:space="preserve">
     <value>Leaving this page stops the timer.</value>
   </data>
+  <data name="Guard_SettleTitle" xml:space="preserve">
+    <value>Log your practice first?</value>
+    <comment>Switching between the Metronome and the Timer with practice time not yet logged.</comment>
+  </data>
+  <data name="Guard_SettleText" xml:space="preserve">
+    <value>You've practised {0} here. Log it or discard it before switching.</value>
+    <comment>{0} = the practice time, like 5:00.</comment>
+  </data>
   <data name="Guard_StopAndLeave" xml:space="preserve">
     <value>Stop and leave</value>
   </data>

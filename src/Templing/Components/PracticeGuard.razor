@@ -1,9 +1,13 @@
 @* Practice stays on its page. Leaving the Metronome or Timer while it runs asks first, and stopping is the way out;
    the browser warns too on reload or close. Moving within the page (another piece or section) doesn't ask, and
-   plans stop the engine themselves before changing step, so they never hit this. *@
+   plans stop the clock themselves before changing step, so they never hit this.
+   Switching to the other practice page (SettleBefore) with practice time not yet logged asks to log or discard it
+   first, so a session's time always comes from one page. *@
 @implements IDisposable
 @inject PracticeClock Clock
+@inject PracticeSession Session
 @inject IDialogService Dialogs
+@inject ISnackbar Snackbar
 @inject NavigationManager Nav
 
 <NavigationLock OnBeforeInternalNavigation="Confirm" ConfirmExternalNavigation="Clock.IsRunning" />
@@ -14,16 +18,43 @@
     /// <summary>The question ("Stop the metronome?") and what it means, when leaving while practice runs.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public string Text { get; set; } = "";
+    /// <summary>
+    /// Routes where the session must be logged or discarded before going (the other practice page), or null when
+    /// something else looks after logging (a plan).
+    /// </summary>
+    [Parameter] public string? SettleBefore { get; set; }
 
     async Task Confirm(LocationChangingContext ctx)
     {
-        if (!Clock.IsRunning) return;
         var path = Nav.ToBaseRelativePath(ctx.TargetLocation);
-        if (path.Equals(Route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Route + "/", StringComparison.OrdinalIgnoreCase)) return;
+        if (Under(path, Route)) return;
+        if (SettleBefore != null && Under(path, SettleBefore) && Session.ActiveSec >= 1)
+        {
+            if (!await SettleAsync()) ctx.PreventNavigation();
+            return;
+        }
+        if (!Clock.IsRunning) return;
         var ok = await ConfirmDialog.ShowAsync(Dialogs, Title, Text, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing);
         if (ok == true) await Clock.StopAsync();
         else ctx.PreventNavigation();
     }
+
+    /// <summary>Log or discard the session (stopping the clock), or stay. True to go on.</summary>
+    async Task<bool> SettleAsync()
+    {
+        var time = Stats.Clock(Session.ActiveSec);
+        var answer = await ConfirmDialog.ShowAsync(Dialogs, Strings.Guard_SettleTitle, string.Format(Strings.Guard_SettleText, time),
+            string.Format(Strings.Session_Log, time), cancel: Strings.Practice_KeepGoing, alt: Strings.Practice_Discard, altDestructive: true);
+        if (answer == null) return false;
+        if (answer == true) return await SessionPanel.LogAsync(Clock, Session, Dialogs, Snackbar);
+        await Clock.StopAsync();
+        Session.Clear();
+        return true;
+    }
+
+    static bool Under(string path, string route) =>
+        path.Equals(route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(route + "/", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith(route + "?", StringComparison.OrdinalIgnoreCase);
 
     // ConfirmExternalNavigation follows the running state
     protected override void OnInitialized() => Clock.Changed += OnChanged;
