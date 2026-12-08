@@ -185,14 +185,14 @@
         <div class="setting-row setting-row-top">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_MetronomeIntervals</div></div>
             <div class="setting-control">
-                <IntervalPresetsEditor List="Store.Settings.MetronomeIntervalPresets" Defaults="IntervalsEditor.MetronomeDefaults" Name="@Strings.Settings_MetronomeIntervalPresets"
+                <IntervalPresetsEditor List="Store.Settings.MetronomeIntervalPresets" Defaults="IntervalPresets.Metronome" Name="@Strings.Settings_MetronomeIntervalPresets"
                                        ListChanged="async l => { Store.Settings.MetronomeIntervalPresets = l; await Save(); }" />
             </div>
         </div>
         <div class="setting-row setting-row-top">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_TimerCountdown</div></div>
             <div class="setting-control">
-                <IntervalPresetsEditor List="Store.Settings.TimerIntervalPresets" Defaults="IntervalsEditor.TimerDefaults" Name="@Strings.Settings_TimerCountdownPresets"
+                <IntervalPresetsEditor List="Store.Settings.TimerIntervalPresets" Defaults="IntervalPresets.Timer" Name="@Strings.Settings_TimerCountdownPresets"
                                        ListChanged="async l => { Store.Settings.TimerIntervalPresets = l; await Save(); }" />
             </div>
         </div>

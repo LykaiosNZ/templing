@@ -1,17 +1,15 @@
-@* The big round transport button on the Metronome and Timer: Start, then Pause while playing, Resume while paused.
-   Stopping is its own button beside it. *@
+@* The big round transport button on the practice pages: Start, then Pause while playing, Resume while paused.
+   Stopping is its own button beside it. What Start starts is the page's to say. *@
 @implements IDisposable
 @inject PracticeClock Clock
 
-<button class="play-btn @(Playing ? "on" : "")" @onclick="() => Clock.PlayPauseAsync(Owner, Start)" aria-label="@Label">
+<button class="play-btn @(Playing ? "on" : "")" @onclick="() => Clock.PlayPauseAsync(Start)" aria-label="@Label">
     <MudIcon Icon="@(Playing ? Icons.Material.Rounded.Pause : Icons.Material.Rounded.PlayArrow)" Style="font-size:2.6rem" />
 </button>
 
 @code {
-    /// <summary>What a press starts: the Metronome or the Timer.</summary>
-    [Parameter, EditorRequired] public IClockOwner Owner { get; set; } = default!;
-    /// <summary>How a run starts when nothing is running, if not the owner's own start.</summary>
-    [Parameter] public Func<Task>? Start { get; set; }
+    /// <summary>Starts a run when nothing is running.</summary>
+    [Parameter, EditorRequired] public Func<Task> Start { get; set; } = default!;
 
     bool Playing => Clock.IsRunning && !Clock.IsPaused;
     string Label => !Clock.IsRunning ? Strings.Play_Start : Clock.IsPaused ? Strings.Play_Resume : Strings.Play_Pause;

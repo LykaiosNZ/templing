@@ -4,12 +4,12 @@
    Muting isn't saved (it's the M key's mute); moving the slider turns the sound back on. *@
 @using System.Globalization
 @implements IDisposable
-@inject MetronomeService Metro
+@inject SoundOutput Sound
 
-<div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Metro.Muted ? "is-muted" : "")" style="--vol: @((Metro.Settings.Volume * 100).ToString("0.##", CultureInfo.InvariantCulture))%">
+<div class="@(Vertical ? "volume-row vertical" : "volume-row") @(Sound.Muted ? "is-muted" : "")" style="--vol: @((Sound.Volume * 100).ToString("0.##", CultureInfo.InvariantCulture))%">
     @if (!Vertical) { @Mute }
     @* not MudBlazor's Vertical: templing.css stands it upright (see .volume-row.vertical) *@
-    <MudSlider T="double" Value="Metro.Settings.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" ValueLabel="true" ValueLabelFormat="0%" aria-label="@Strings.Volume_Label" Class="volume-slider" />
+    <MudSlider T="double" Value="Sound.Volume" ValueChanged="SetVolume" Min="0" Max="1" Step="0.05" Color="Color.Primary" ValueLabel="true" ValueLabelFormat="0%" aria-label="@Strings.Volume_Label" Class="volume-slider" />
     @if (Vertical) { @Mute }
 </div>
 
@@ -17,19 +17,14 @@
     /// <summary>Upright, the mute button at its foot (the phones' pop-up).</summary>
     [Parameter] public bool Vertical { get; set; }
 
-    RenderFragment Mute => @<MudTooltip Text="@(Metro.Muted ? Strings.Volume_Unmute : Strings.Volume_Mute)">
-        <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
-                       aria-label="@Strings.Keys_Sound" aria-pressed="@(Metro.Muted ? "false" : "true")" OnClick="() => Metro.SetMutedAsync(!Metro.Muted)" />
+    RenderFragment Mute => @<MudTooltip Text="@(Sound.Muted ? Strings.Volume_Unmute : Strings.Volume_Mute)">
+        <MudIconButton Icon="@(Sound.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
+                       aria-label="@Strings.Keys_Sound" aria-pressed="@(Sound.Muted ? "false" : "true")" OnClick="() => Sound.SetMutedAsync(!Sound.Muted)" />
     </MudTooltip>;
 
-    protected override void OnInitialized() => Metro.Changed += OnChanged;
+    protected override void OnInitialized() => Sound.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Metro.Changed -= OnChanged;
+    public void Dispose() => Sound.Changed -= OnChanged;
 
-    async Task SetVolume(double v)
-    {
-        Metro.Settings.Volume = v;
-        if (Metro.Muted) await Metro.SetMutedAsync(false);
-        await Metro.ApplyAsync();
-    }
+    Task SetVolume(double v) => Sound.SetVolumeAsync(v);
 }

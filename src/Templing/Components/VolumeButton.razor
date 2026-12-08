@@ -3,14 +3,14 @@
    showing muted or not, that opens and closes a pop-up below it with an upright slider and a mute button at its foot.
    A tap, not a hover, so touch screens can reach it; a tap elsewhere closes it. *@
 @implements IDisposable
-@inject MetronomeService Metro
+@inject SoundOutput Sound
 
 <div class="vol-inline hide-phone">
     <VolumeControl />
 </div>
 <div class="vol-button show-phone">
     <MudTooltip Text="@Strings.Volume_Label" Placement="Placement.Left" Disabled="_open">
-        <MudIconButton Icon="@(Metro.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
+        <MudIconButton Icon="@(Sound.Muted ? Icons.Material.Rounded.VolumeOff : Icons.Material.Rounded.VolumeUp)" Size="Size.Small" Color="Color.Inherit"
                        aria-label="@Strings.Volume_Label" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open" />
     </MudTooltip>
     <MudPopover Open="_open" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter" Class="vol-pop">
@@ -23,7 +23,7 @@
 @code {
     bool _open;
 
-    protected override void OnInitialized() => Metro.Changed += OnChanged;
+    protected override void OnInitialized() => Sound.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Metro.Changed -= OnChanged;
+    public void Dispose() => Sound.Changed -= OnChanged;
 }

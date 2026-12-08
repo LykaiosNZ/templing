@@ -15,8 +15,9 @@
 
 <PageTitle>@(Session.Source == PracticeSource.Free ? Strings.Metronome_Free : $"{Session.Title} · {Strings.Nav_Metronome}") · Templing</PageTitle>
 
-<PracticeGuard Route="metronome" />
-<PracticeKeys />
+<PracticeGuard Route="metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" />
+<PracticeKeys Start="Metro.StartAsync" />
+<MetronomeKeys />
 
 <div class="page-head practice-head">
     <div>
@@ -223,7 +224,7 @@
                     }
                 </span>
             </div>
-            <PlayButton Owner="Metro" />
+            <PlayButton Start="Metro.StartAsync" />
             <div class="transport-side">
                 <MudTooltip Text="@Strings.Key_Tap">
                     <MudButton Variant="Variant.Outlined" OnClick="() => Metro.TapAsync()" aria-label="@Strings.Key_Tap" Class="tap-btn">@Strings.Metronome_Tap</MudButton>
@@ -313,7 +314,8 @@
         </RailSection>
 
         <RailSection Title="@Strings.Intervals_Name" Icon="@Icons.Material.Rounded.Timelapse" On="Metro.EffectiveIntervals.Enabled" OnChanged="SetIntervals" Disabled="Clock.IntervalsPinned">
-            <IntervalsEditor Settings="Metro.Settings.Interval" />
+            <IntervalsEditor Settings="Metro.Settings.Interval" Presets="Store.Settings.MetronomeIntervalPresets ?? IntervalPresets.Metronome" Changed="Apply"
+                             Locked="Clock.Pinned" LockedNote="@Strings.Plan_SetByStep" />
         </RailSection>
 
         <RailSection Title="@Strings.CountIn_Name" Icon="@Icons.Material.Rounded.HourglassTop" On="Metro.Settings.CountIn" OnChanged="SetCountIn">
@@ -421,12 +423,10 @@
         else if (Nav.Uri.EndsWith("/metronome/free")) await Metro.LoadFreeAsync();
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Metro.Changed += OnChanged;
         Session.Changed += OnChanged;
-        // the Metronome runs the clock while its page is open (coming back from the Timer, say)
-        await Metro.UseAsync();
     }
     void OnChanged() => InvokeAsync(StateHasChanged);
     public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; }
@@ -436,7 +436,8 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) _displayDrawn = false;
-        if (!_displayDrawn && await Clock.RefreshDisplayAsync()) _displayDrawn = true;
+        // the beat display (the metronome's) and the rest's countdown ring (the clock's)
+        if (!_displayDrawn && await Metro.RefreshDisplayAsync() && await Clock.RefreshDisplayAsync()) _displayDrawn = true;
     }
     static string Flag(bool on) => on ? "1" : "0";
 

@@ -1,5 +1,6 @@
-// Templing's metronome: the click track the practice clock (clock.js) plays in its work phases, as the 'metronome'
-// track. Web Audio look-ahead scheduling: the clock ticks, and this schedules the clicks due before its horizon.
+// Templing's metronome: a click track. Starting the metronome starts the practice clock (clock.js) with this track,
+// which the clock plays in its work phases (clickTrack() hands it to .NET, which starts the clock with it).
+// Web Audio look-ahead scheduling: the clock ticks, and this schedules the clicks due before its horizon.
 // Tempo is expressed as a *factor* applied to each step's reference BPM, so a whole tempo map (sections with
 // different tempos/meters) speeds up/slows down together.
 //
@@ -9,7 +10,7 @@
 //   step: index,                      // current step
 //   factor: number,                   // manual tempo factor (when training disabled)
 //   countIn: { enabled, bars },
-//   volume, sound: a click's id (sounds/<id>_hi.wav + _lo.wav, see ClickSounds.cs), accentFirst,
+//   sound: a click's id (sounds/<id>_hi.wav + _lo.wav, see ClickSounds.cs), accentFirst,
 //   training: { enabled, startFactor, endFactor, mode: 'time'|'bars', durationSec, everyBars, levels, stopAtEnd },
 //     levels: the tempo factors to play in turn, start first and end last (whole bpm / %, worked out in C#);
 //     one jump every everyBars bars, or over durationSec, where each level plays for an equal share of it (the end
@@ -35,7 +36,6 @@ export function configure(json) {
     const prev = cfg;
     cfg = next;
     audio.loadSound(cfg.sound);
-    audio.setVolume(cfg.volume);
     if (!playing()) return;
     // live updates while running
     const run = clock.run();
@@ -253,7 +253,8 @@ const track = {
     },
 };
 
-clock.register('metronome', track);
+// The click track, for starting the clock with (MetronomeService passes it to PracticeClock).
+export function clickTrack() { return track; }
 
 // ------------------------------------------------------------------ speed trainer
 function trainingFactorAtBar() {
@@ -328,7 +329,7 @@ function trainingDone() {
 // ------------------------------------------------------------------ section controls
 // Starts the section again from its first bar (with the count-in, if it's on), keeping the work time left.
 export function restartSection() {
-    if (!playing()) { clock.start('metronome'); return; }
+    if (!playing()) return; // nothing to restart: MetronomeService starts it instead
     clock.restart();
     display.restart();
     ts.bar = 0; ts.beat = 0; ts.sub = 0; ts.meter = null; ts.heardBeat = null;
@@ -370,6 +371,9 @@ function flashBeat(beat) {
     void pulse.offsetWidth;
     pulse.classList.add(beat === 0 && opts.mark === '1' ? 'flash-accent' : 'flash');
 }
+
+// Draws the beat display as it stands (the Metronome page calls this once it has rendered).
+export function refreshDisplay() { display.frame(playing() ? clock.display() : { phase: 'stopped' }); }
 
 // A bar of a click sound, to hear it while picking one; nothing while a run is playing.
 export function previewSound(id) {

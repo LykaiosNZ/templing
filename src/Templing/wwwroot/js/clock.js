@@ -1,6 +1,6 @@
 // Templing's practice clock: one run at a time, of work and rest. It counts the work / rest phases and rounds, plays
-// their cues, pauses and resumes, and counts practice time (work only). The Timer is this clock on its own; the
-// Metronome plays a click track in its work phases (metronome.js registers itself as the 'metronome' track).
+// their cues, pauses and resumes, and counts practice time (work only). Whoever starts a run can hand it a track to
+// play in the work phases (the metronome hands it its click); it knows nothing about what a track is.
 //
 // config = {
 //   interval: { enabled, workSec, restSec, rounds, cues },
@@ -10,7 +10,7 @@
 //                   // exactly its intervals (a plan step, say)
 // }
 //
-// A track is { start(t), begin(t, first), schedule(horizon, end), next(), consume(e, visual), snapshot(now), frame(s),
+// A track is { start(t), begin(t), schedule(horizon, end), next(), consume(e, visual), snapshot(now), frame(s),
 // resumeAt(r, d), rewind(), heldAtEnd() }: see metronome.js. The clock tells it when work (re)starts (begin: true if it
 // plays a lead-in first, the count-in), asks it to schedule up to the horizon (and not past the end of work), and the
 // track answers with what happened: { work: t } (its lead-in is over and work starts at t), { end: t } (it played
@@ -24,8 +24,7 @@ const SCHEDULE_AHEAD = 0.12;
 
 let dotnet = null;
 let cfg = null;
-const tracks = new Map();
-let track = null; // the run's track, or null (the Timer)
+let track = null; // the run's track, or null
 let raf = null;
 const queue = []; // visual events {time, kind, ...}, drawn as they're heard
 
@@ -35,9 +34,6 @@ let st = null;
 export function init(ref) { dotnet = ref; }
 
 export function configure(json) { cfg = JSON.parse(json); }
-
-// Makes a track available to start(name).
-export function register(name, t) { tracks.set(name, t); }
 
 // ------------------------------------------------------------------ for tracks
 // The run as it stands (read only), or null before the first one.
@@ -76,14 +72,14 @@ export function restart() {
 }
 
 // ------------------------------------------------------------------ transport
-// Starts a run, with the track registered as `name` (null: just the clock).
-export function start(name) {
+// Starts a run, playing `t` in its work phases (null: nothing, just the clock).
+export function start(t) {
     if (!cfg) return;
     const ctx = audio.context();
     stopInternal(false);
     audio.stopPreview(); // the run takes over from a sound preview
-    track = (name && tracks.get(name)) || null;
-    const t = ctx.currentTime + 0.08;
+    track = t || null;
+    const at = ctx.currentTime + 0.08;
     st = {
         running: true,
         phase: 'work',
@@ -91,25 +87,25 @@ export function start(name) {
         round: 1,
         active: 0,             // seconds of active playing (work phase, not count-in)
         lastActiveStamp: null,
-        activeFrom: t,         // when practice time starts counting again (work starting, or resuming)
+        activeFrom: at,        // when practice time starts counting again (work starting, or resuming)
         finished: false,
         cuesDone: {},
     };
-    track?.start(t);
+    track?.start(at);
     if (cfg.restFirstSec > 0) {
         // a rest before working, or a rest-only countdown
         st.phase = 'rest';
-        st.restStart = t;
-        st.restEnd = t + cfg.restFirstSec;
+        st.restStart = at;
+        st.restEnd = at + cfg.restFirstSec;
         st.cuesDone = {};
-    } else beginWork(t, true);
+    } else beginWork(at);
     audio.startTicker(scheduler, LOOKAHEAD_MS);
     raf = requestAnimationFrame(drawLoop);
     emit('started');
 }
 
-function beginWork(t, first) {
-    const lead = track ? track.begin(t, first) : false;
+function beginWork(t) {
+    const lead = track ? track.begin(t) : false;
     st.phaseEnd = Infinity; // set when the lead-in completes
     st.phase = lead ? 'countin' : 'work';
     if (!lead) startWorkClock(t);
@@ -142,7 +138,7 @@ function stopInternal(notify) {
     queue.length = 0;
     if (st) { accumulateActive(); st.running = false; }
     countdown.frame({ phase: 'stopped' });
-    for (const t of tracks.values()) t.frame({ phase: 'stopped' });
+    track?.frame({ phase: 'stopped' });
     window.dispatchEvent(new CustomEvent('templing-stop'));
     if (notify) emit('stopped');
 }
@@ -258,7 +254,7 @@ function scheduler() {
             if (cfg.restOnly) { finish(st.restEnd, 'rest'); return; }
             if (st.worked) st.round++;
             if (iv.cues) audio.cue(st.restEnd, 'cue-hi');
-            beginWork(st.restEnd + (iv.cues ? 0.35 : 0), false);
+            beginWork(st.restEnd + (iv.cues ? 0.35 : 0));
             queue.push({ time: st.restEnd, kind: 'phase' });
         }
         return;
@@ -298,7 +294,7 @@ function enterRestOrFinish(t) {
     accumulateActive(t);
     const iv = cfg.interval;
     if (iv.rounds > 0 && st.round >= iv.rounds) { finish(t, 'interval'); return; }
-    if (iv.restSec <= 0) { st.round++; beginWork(t, false); return; }
+    if (iv.restSec <= 0) { st.round++; beginWork(t); return; }
     st.phase = 'rest';
     st.restStart = t;
     st.restEnd = t + iv.restSec;
@@ -348,12 +344,10 @@ function frameDisplays(s) {
     track?.frame(s);
 }
 
-// Draws the displays as they stand (the Metronome and Timer pages call this once they have rendered).
-export function refreshDisplay() {
-    const s = displayState();
-    countdown.frame(s);
-    for (const t of tracks.values()) t.frame(t === track ? s : { phase: 'stopped' });
-}
+// Draws the countdown ring as it stands (the pages call this once they have rendered).
+export function refreshDisplay() { countdown.frame(displayState()); }
+// What a track's display needs from the run, now.
+export function display() { return displayState(); }
 
 function snapshot() {
     if (!st) return { running: false, phase: 'stopped' };
