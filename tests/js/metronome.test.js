@@ -182,6 +182,8 @@ describe('count-in', () => {
         const after = audio.sounds.filter(s => s.time >= at);
         expect(kinds(after).slice(0, 5)).toEqual(['accent', 'beat', 'beat', 'beat', 'accent']); // a bar's count-in, then bar 1
         expect(after[0].time).toBeCloseTo(at + 0.05);
+        m.stop(); // the time before the pause, and the work after the count-in: nothing lost to the restart
+        expect(last('stopped').active).toBeCloseTo(5 - 2.08 + (audio.time - (at + 2.05)), 3);
         gaps(after).forEach(g => expect(g).toBeCloseTo(0.5));
     });
 
@@ -520,6 +522,41 @@ describe('events to .NET', () => {
         expect(last('stopped')).toMatchObject({ running: false, phase: 'stopped' });
         expect(stops).toHaveBeenCalled();
         window.removeEventListener('templing-stop', stops);
+    });
+
+    it("doesn't tell the page the click stopped when the run had none (the Timer's)", async () => {
+        await configure({ silent: true, interval: { enabled: true, workSec: 60 } });
+        const stops = vi.fn();
+        window.addEventListener('templing-stop', stops);
+        m.start();
+        advance(1);
+        m.stop();
+        expect(stops).not.toHaveBeenCalled();
+        window.removeEventListener('templing-stop', stops);
+    });
+
+    it('a run that has just finished reports it before the next starts, which carries on', async () => {
+        await configure({ interval: { enabled: true, workSec: 1, rounds: 1 } });
+        m.start();
+        advance(0.98); // work ends at 1.08: decided, but not yet wound down
+        expect(m.isRunning()).toBe(false);
+        expect(events.filter(e => e.event === 'finished')).toHaveLength(0);
+        m.start();
+        const order = events.map(e => e.event).filter(e => e === 'finished' || e === 'started');
+        expect(order.slice(-2)).toEqual(['finished', 'started']);
+        advance(0.5); // past when the old run's wind-down was due, before this one's 1 s is up
+        expect(m.isRunning()).toBe(true); // that didn't stop this one
+        expect(events.filter(e => e.event === 'finished')).toHaveLength(1);
+    });
+
+    it('a stop just as a run finishes reports the finish once, not a stop as well', async () => {
+        await configure({ interval: { enabled: true, workSec: 1, rounds: 1 } });
+        m.start();
+        advance(0.98);
+        m.stop();
+        advance(0.5);
+        expect(events.filter(e => e.event === 'finished')).toHaveLength(1);
+        expect(events.filter(e => e.event === 'stopped')).toHaveLength(0);
     });
 
     it('does nothing before it has a config', () => {

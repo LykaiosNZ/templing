@@ -16,7 +16,7 @@ public record PlanSummary(string PlanId, string Name, int Steps, int Done, int L
 /// When a step finishes, <see cref="StepFinished"/> fires so the UI can log it (ask or auto) and move on.
 /// A free practice step pins only its intervals: the user plays anything on the Metronome or Timer, and the step ends
 /// when its intervals do, like a piece step. The runner counts its practice time itself (across pieces, since loading
-/// another piece starts a new metronome session), and it's logged at the end, the piece chosen then.
+/// another piece starts a new practice session), and it's logged at the end, the piece chosen then.
 /// The run (plan, step, progress) is saved in the "session" store so a page refresh resumes it.
 /// A running plan can be edited (<see cref="ApplyEditAsync"/>): the changes are saved to the plan, or kept for this run only.
 /// </summary>

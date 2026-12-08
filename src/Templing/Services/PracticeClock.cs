@@ -19,7 +19,7 @@ public record Intervals(bool Enabled, double WorkSec, double RestSec, int Rounds
 public sealed record ClockRun
 {
     public Intervals Intervals { get; }
-    public bool Cues { get; init; }
+    public bool Cues { get; }
     /// <summary>A rest run's length (seconds), or null for work.</summary>
     public double? RestOnlySec { get; }
     public bool IsRestOnly => RestOnlySec != null;
@@ -130,8 +130,9 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     {
         if (run.IsRestOnly && track != null) throw new ArgumentException("A rest run plays no track.", nameof(track));
         await InitAsync();
-        // stopped as a stop, so its practice time is banked (and counted as its starter's) before the new run's
-        if (IsRunning) await StopAsync();
+        // the run under way (or one finishing) reports its end first, so its practice time is banked (and counted as
+        // its starter's) before this run's starter takes over
+        await _mod!.InvokeVoidAsync("stop");
         _run = run;
         StartedBy = by;
         await PushConfig();

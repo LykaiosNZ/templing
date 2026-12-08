@@ -30,6 +30,7 @@ let dotnet = null;
 let cfg = null;
 let track = null; // the run's track, or null
 let raf = null;
+let pendingFinish = null; // a finished run's wind-down, due once its last sound has played (see finish)
 const queue = []; // visual events {time, kind, ...}, drawn as they're heard
 const watchers = new Set(); // displays: fn(state) on each frame
 
@@ -50,8 +51,8 @@ export function isPlaying(t) { return isRunning() && track === t; }
 // The run's "now": while paused, the moment it paused, so countdowns and the trainer read as frozen.
 export function now() { return st && st.paused ? st.pausedAt : audio.now(); }
 
-// Watches the run (a display): fn(state) on each frame, and once on pause, stop and finish. Returns the unwatch.
-export function watch(fn) { watchers.add(fn); return () => watchers.delete(fn); }
+// Watches the run (a display): fn(state) on each frame, and once on pause, stop and finish.
+export function watch(fn) { watchers.add(fn); }
 // What a display needs from the run, now.
 export function display() { return displayState(); }
 
@@ -94,6 +95,7 @@ export function restartWork(lead) {
 export function start(t) {
     if (!cfg) return;
     const ctx = audio.context();
+    flushFinish(); // a run that just finished reports it before this one starts
     stopInternal(false);
     audio.stopPreview(); // the run takes over from a sound preview
     track = t || null;
@@ -156,11 +158,11 @@ function stopInternal(notify) {
     queue.length = 0;
     if (st) { accumulateActive(); st.running = false; }
     frameDisplays({ phase: 'stopped' });
-    window.dispatchEvent(new CustomEvent('templing-stop'));
     if (notify) emit('stopped');
 }
 
-export function stop() { stopInternal(true); }
+// Stops the run (a run that has just finished reports its finish instead: it's over already). Nothing if neither.
+export function stop() { if (!flushFinish() && st && st.running) stopInternal(true); }
 
 // Ends a rest now: the next round starts as if the rest had run out (a rest-only countdown finishes).
 // Its 3-2-1 pips are skipped (they'd fall before the new start), the start cue still plays.
@@ -205,8 +207,11 @@ function resumeRun(schedule) {
     audio.context();
     const r = audio.now() + 0.05;
     const d = r - st.pausedAt;
-    for (const k of ['phaseEnd', 'workStart', 'restStart', 'restEnd', 'activeUntil'])
+    for (const k of ['phaseEnd', 'workStart', 'restStart', 'restEnd'])
         if (st[k] != null && Number.isFinite(st[k])) st[k] += d;
+    // an end of work banked ahead of the pause moves on with it; banked up to the pause itself, it stays (moved on, a
+    // stop before work carried on, in a restarted count-in, say, would take back time that was played)
+    if (st.activeUntil > st.pausedAt) st.activeUntil += d;
     st.activeFrom = r;
     track?.resumeAt(r, d);
     st.paused = false;
@@ -330,7 +335,18 @@ function finish(t, reason) {
     st.finished = reason;
     st.running = false;
     audio.stopTicker();
-    setTimeout(() => { stopInternal(false); frameDisplays({ phase: 'stopped', finished: reason }); emit('finished', reason); }, Math.max(0, (t - audio.now()) * 1000) + 50);
+    // wound down once the last sound has played; a start or stop before then does it at once (flushFinish), so it
+    // can't stop the next run or report twice
+    const done = () => { pendingFinish = null; stopInternal(false); frameDisplays({ phase: 'stopped', finished: reason }); emit('finished', reason); };
+    pendingFinish = { done, timer: setTimeout(done, Math.max(0, (t - audio.now()) * 1000) + 50) };
+}
+
+// Winds down a run that has finished but not yet reported it. True if there was one.
+function flushFinish() {
+    if (!pendingFinish) return false;
+    clearTimeout(pendingFinish.timer);
+    pendingFinish.done();
+    return true;
 }
 
 // ------------------------------------------------------------------ visuals + .NET events
