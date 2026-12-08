@@ -242,8 +242,8 @@ public class PracticeLog
 }
 
 /// <summary>
-/// How a log was made (<see cref="PracticeLog.Source"/>). Saved in logs and backups as its word ("manual"), so never
-/// rename one, and a new one needs a backup format bump (older builds can't read it). Any other word reads as
+/// How a log was made (<see cref="PracticeLog.Source"/>). Saved in logs and backups as its JSON name ("manual"), so never
+/// rename one, and a new one needs a backup format bump (older builds can't read it). Any other name reads as
 /// <see cref="Manual"/> (<see cref="LogSourceConverter"/>), so a backup can never fail to restore over it.
 /// </summary>
 [JsonConverter(typeof(LogSourceConverter))]
@@ -262,26 +262,32 @@ public enum LogSource
     [JsonStringEnumMemberName("import")] Import,
 }
 
-/// <summary>Reads and writes <see cref="LogSource"/> as its word; a word it doesn't know (or none) reads as <see cref="LogSource.Manual"/>.</summary>
+/// <summary>Reads and writes <see cref="LogSource"/> as its JSON name; a name it doesn't know (or none) reads as <see cref="LogSource.Manual"/>.</summary>
 public sealed class LogSourceConverter : JsonConverter<LogSource>
 {
-    static readonly JsonStringEnumConverter<LogSource> Words = new();
-
     public override LogSource Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.String) { reader.Skip(); return LogSource.Manual; }
-        var word = reader.GetString();
+        var name = reader.GetString();
         foreach (var source in Enum.GetValues<LogSource>())
-            if (Word(source) == word) return source;
+            if (source.ToJsonName() == name) return source;
         return LogSource.Manual;
     }
 
     public override void Write(Utf8JsonWriter writer, LogSource value, JsonSerializerOptions options) =>
-        writer.WriteStringValue(Word(value));
+        writer.WriteStringValue(value.ToJsonName());
+}
 
-    static readonly JsonSerializerOptions Plain = new() { Converters = { Words } };
-    /// <summary>The word a source is saved as ("manual").</summary>
-    public static string Word(LogSource source) => JsonSerializer.Serialize(source, Plain).Trim('"');
+public static class EnumJson
+{
+    // A converter in the options comes before one on the type, so LogSourceConverter can use this without recursing.
+    static readonly JsonSerializerOptions Names = new() { Converters = { new JsonStringEnumConverter() } };
+
+    /// <summary>
+    /// The name JSON writes for <paramref name="value"/>: its [JsonStringEnumMemberName] ("countin"), else the member name.
+    /// For CSS classes, tests and converters; never <c>ToString()</c>, which gives the member name ("CountIn").
+    /// </summary>
+    public static string ToJsonName<T>(this T value) where T : struct, Enum => JsonSerializer.Serialize(value, Names).Trim('"');
 }
 
 public static class Effort

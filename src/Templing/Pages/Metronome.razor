@@ -50,7 +50,7 @@
 
 @* phones: without a score below it, the stage fills the screen and the beat display what the controls leave *@
 <div class="practice-col @(HasScore ? "" : "fit")">
-    <section class="stage @(Metro.IsRunning ? "running" : "") phase-@EngineContract.Word(Clock.State.phase)" aria-label="@Strings.Metronome_Controls">
+    <section class="stage @(Metro.IsRunning ? "running" : "") phase-@Clock.State.phase.ToJsonName()" aria-label="@Strings.Metronome_Controls">
         @if (Metro.Sections.Count > 1)
         {
             <div class="section-picker">

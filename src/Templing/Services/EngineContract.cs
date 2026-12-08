@@ -14,7 +14,7 @@ namespace Templing.Services;
 //     metronome.test.js plays its sample configs.
 // Changing a word or a field here means changing the fixture, which the JS tests then hold the JS to (and the reverse).
 
-// Each set of words is an enum, written as its JSON word ([JsonStringEnumMemberName]), so only those words can be held,
+// Each set of words is an enum, written as its JSON name ([JsonStringEnumMemberName]), so only those words can be held,
 // and a report with any other word fails as it's read rather than quietly matching nothing.
 
 /// <summary>The clock's phase (<see cref="ClockState.phase"/>).</summary>
@@ -90,9 +90,6 @@ public static class EngineContract
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static string Serialize<T>(T config) => JsonSerializer.Serialize(config, Json);
-
-    /// <summary>The word the engine uses for <paramref name="value"/> ("countin"): for CSS classes and tests.</summary>
-    public static string Word<T>(T value) where T : struct, Enum => JsonSerializer.Serialize(value, Json).Trim('"');
 
     /// <summary>The trainer mode the engine plays for a <see cref="RampMode"/>.</summary>
     public static TrainingMode ToEngine(this RampMode mode) => mode == RampMode.EveryNBars ? TrainingMode.Bars : TrainingMode.Time;

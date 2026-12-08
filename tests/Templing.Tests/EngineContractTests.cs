@@ -15,7 +15,7 @@ public class EngineContractTests
 
     static string[] List(string name) => Contract[name]!.AsArray().Select(n => n!.GetValue<string>()).Order().ToArray();
 
-    static string[] Words<T>() where T : struct, Enum => Enum.GetValues<T>().Select(EngineContract.Word).Order().ToArray();
+    static string[] Words<T>() where T : struct, Enum => Enum.GetValues<T>().Select(v => v.ToJsonName()).Order().ToArray();
 
     // the report classes' properties are named as the JSON fields are (lowercase, read without a naming policy)
     static string[] Fields(Type t) => t.GetProperties().Select(p => p.Name).Order().ToArray();
@@ -86,7 +86,7 @@ public class EngineContractTests
     {
         Assert.Equal(TrainingMode.Bars, RampMode.EveryNBars.ToEngine());
         Assert.Equal(TrainingMode.Time, RampMode.OverTime.ToEngine());
-        Assert.Equal("countin", EngineContract.Word(ClockPhase.CountIn)); // as the Metronome page's CSS class has it
+        Assert.Equal("countin", ClockPhase.CountIn.ToJsonName()); // as the Metronome page's CSS class has it
     }
 
     static void AssertSame<T>(JsonNode expected, T config)
