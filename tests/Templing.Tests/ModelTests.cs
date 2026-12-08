@@ -154,6 +154,31 @@ public class LogSourceTests
         Assert.Equal(LogSource.Manual, System.Text.Json.JsonSerializer.Deserialize<PracticeLog>($"{{\"Id\":\"x\",{field}}}", DataStore.Json)!.Source);
 }
 
+public class ScoreStaveTests
+{
+    [Theory]
+    [InlineData(ScoreStave.Tab, "tab")]
+    [InlineData(ScoreStave.Score, "score")]
+    public void Each_stave_is_saved_as_its_JSON_name(ScoreStave stave, string name)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new Piece { ScoreStave = stave }, DataStore.Json);
+        Assert.Contains($"\"ScoreStave\":\"{name}\"", json);
+        Assert.Equal(stave, System.Text.Json.JsonSerializer.Deserialize<Piece>(json, DataStore.Json)!.ScoreStave);
+    }
+
+    [Theory]
+    [InlineData(",\"ScoreStave\":\"something-else\"")]
+    [InlineData(",\"ScoreStave\":null")]
+    [InlineData(",\"ScoreStave\":1")]
+    [InlineData("")]
+    public void A_name_it_doesnt_know_or_none_reads_as_tab(string field) =>
+        Assert.Equal(ScoreStave.Tab, System.Text.Json.JsonSerializer.Deserialize<Piece>($"{{\"Id\":\"x\"{field}}}", DataStore.Json)!.ScoreStave);
+
+    [Fact]
+    public void The_score_view_is_sent_the_JSON_name() =>
+        Assert.Equal("score", ScoreStave.Score.ToJsonName()); // score.js compares against 'score'
+}
+
 public class EnumJsonTests
 {
     [Fact]

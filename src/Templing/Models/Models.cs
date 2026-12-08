@@ -144,8 +144,7 @@ public class Piece
     public string? ScoreFileId { get; set; }
     public string? ScoreFileName { get; set; }
     public int ScoreTrack { get; set; }
-    /// <summary>"tab" or "score" (standard notation + tab).</summary>
-    public string ScoreStave { get; set; } = "tab";
+    public ScoreStave ScoreStave { get; set; } = ScoreStave.Tab;
     public bool Archived { get; set; }
     /// <summary>Starred: shown under Favourites on the Dashboard.</summary>
     public bool Favourite { get; set; }
@@ -263,15 +262,37 @@ public enum LogSource
 }
 
 /// <summary>Reads and writes <see cref="LogSource"/> as its JSON name; a name it doesn't know (or none) reads as <see cref="LogSource.Manual"/>.</summary>
-public sealed class LogSourceConverter : JsonConverter<LogSource>
+public sealed class LogSourceConverter() : TolerantEnumConverter<LogSource>(LogSource.Manual);
+
+/// <summary>
+/// How a piece's score is drawn (<see cref="Piece.ScoreStave"/>). Saved in pieces and backups as its JSON name ("tab"), so
+/// never rename one, and a new one needs a backup format bump. Any other name reads as <see cref="Tab"/>.
+/// </summary>
+[JsonConverter(typeof(ScoreStaveConverter))]
+public enum ScoreStave
 {
-    public override LogSource Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    /// <summary>Tab only.</summary>
+    [JsonStringEnumMemberName("tab")] Tab,
+    /// <summary>Standard notation over tab.</summary>
+    [JsonStringEnumMemberName("score")] Score,
+}
+
+/// <summary>Reads and writes <see cref="ScoreStave"/> as its JSON name; a name it doesn't know (or none) reads as <see cref="ScoreStave.Tab"/>.</summary>
+public sealed class ScoreStaveConverter() : TolerantEnumConverter<ScoreStave>(ScoreStave.Tab);
+
+/// <summary>
+/// For a persisted enum: writes its JSON name, and reads a name it doesn't know (from a newer build or someone else's
+/// backup), a null or a number as <paramref name="fallback"/>, so a backup never fails to restore over one value.
+/// </summary>
+public abstract class TolerantEnumConverter<T>(T fallback) : JsonConverter<T> where T : struct, Enum
+{
+    public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        if (reader.TokenType != JsonTokenType.String) { reader.Skip(); return LogSource.Manual; }
-        return EnumJson.TryFromJsonName<LogSource>(reader.GetString(), out var source) ? source : LogSource.Manual;
+        if (reader.TokenType != JsonTokenType.String) { reader.Skip(); return fallback; }
+        return EnumJson.TryFromJsonName<T>(reader.GetString(), out var value) ? value : fallback;
     }
 
-    public override void Write(Utf8JsonWriter writer, LogSource value, JsonSerializerOptions options) =>
+    public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
         writer.WriteStringValue(value.ToJsonName());
 }
 
@@ -288,7 +309,7 @@ public static class EnumJson
     public static bool TryFromJsonName<T>(string? name, out T value) where T : struct, Enum =>
         Names<T>.ByName.TryGetValue(name ?? "", out value);
 
-    // A converter in the options comes before one on the type, so LogSourceConverter can use this without recursing.
+    // A converter in the options comes before one on the type, so TolerantEnumConverter can use this without recursing.
     static readonly JsonSerializerOptions Plain = new() { Converters = { new JsonStringEnumConverter() } };
     static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Plain).Trim('"');
 
