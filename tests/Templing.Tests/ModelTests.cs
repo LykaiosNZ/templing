@@ -139,10 +139,10 @@ public class LogSourceTests
     [InlineData(LogSource.Metronome, "metronome")]
     [InlineData(LogSource.Plan, "plan")]
     [InlineData(LogSource.Import, "import")]
-    public void Each_source_is_saved_as_its_word(LogSource source, string word)
+    public void Each_source_is_saved_as_its_JSON_name(LogSource source, string name)
     {
         var json = System.Text.Json.JsonSerializer.Serialize(new PracticeLog { Source = source }, DataStore.Json);
-        Assert.Contains($"\"Source\":\"{word}\"", json);
+        Assert.Contains($"\"Source\":\"{name}\"", json);
         Assert.Equal(source, System.Text.Json.JsonSerializer.Deserialize<PracticeLog>(json, DataStore.Json)!.Source);
     }
 
@@ -150,6 +150,26 @@ public class LogSourceTests
     [InlineData("\"Source\":\"something-else\"")]
     [InlineData("\"Source\":null")]
     [InlineData("\"Source\":3")]
-    public void A_word_it_doesnt_know_reads_as_manual(string field) =>
+    public void A_name_it_doesnt_know_reads_as_manual(string field) =>
         Assert.Equal(LogSource.Manual, System.Text.Json.JsonSerializer.Deserialize<PracticeLog>($"{{\"Id\":\"x\",{field}}}", DataStore.Json)!.Source);
+}
+
+public class EnumJsonTests
+{
+    [Fact]
+    public void An_enum_without_JSON_names_gives_its_member_names() =>
+        Assert.Equal("Song", PieceType.Song.ToJsonName());
+
+    [Fact]
+    public void A_name_reads_back_as_its_member()
+    {
+        Assert.True(EnumJson.TryFromJsonName<ClockPhase>("countin", out var phase));
+        Assert.Equal(ClockPhase.CountIn, phase);
+        Assert.False(EnumJson.TryFromJsonName<ClockPhase>("CountIn", out _));
+        Assert.False(EnumJson.TryFromJsonName<ClockPhase>(null, out _));
+    }
+
+    [Fact]
+    public void A_value_that_isnt_a_member_gives_its_number() =>
+        Assert.Equal("99", ((ClockPhase)99).ToJsonName());
 }
