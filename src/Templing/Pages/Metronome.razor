@@ -15,8 +15,8 @@
 
 <PageTitle>@(Session.Source == PracticeSource.Free ? Strings.Metronome_Free : $"{Session.Title} · {Strings.Nav_Metronome}") · Templing</PageTitle>
 
-<PracticeGuard Route="metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" />
-<PracticeKeys Start="Start" />
+<PracticeGuard Route="metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" Settle="!Runner.Active" />
+<PracticeKeys Start="Metro.StartAsync" />
 <MetronomeKeys />
 
 <div class="page-head practice-head">
@@ -224,7 +224,7 @@
                     }
                 </span>
             </div>
-            <PlayButton Start="Start" />
+            <PlayButton Start="Metro.StartAsync" />
             <div class="transport-side">
                 <MudTooltip Text="@Strings.Key_Tap">
                     <MudButton Variant="Variant.Outlined" OnClick="() => Metro.TapAsync()" aria-label="@Strings.Key_Tap" Class="tap-btn">@Strings.Metronome_Tap</MudButton>
@@ -431,13 +431,6 @@
     }
     void OnChanged() => InvokeAsync(StateHasChanged);
     public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; Runner.Changed -= OnChanged; }
-
-    /// <summary>Play: practice on the Timer not yet logged is logged or discarded first (a plan logs its own).</summary>
-    async Task Start()
-    {
-        if (!Runner.Active && !await SessionPanel.SettleBeforeAsync(Metro, Strings.Settle_FromTimer, Clock, Session, Dialogs, Snackbar)) return;
-        await Metro.StartAsync();
-    }
 
     // the beat display draws itself once the engine is loaded (and redraws when its attributes change)
     bool _displayDrawn;

@@ -55,30 +55,17 @@ else if (HasTime && !Runner.Active)
         if (await LogAsync(Clock, Session, Dialogs, Snackbar)) await OnClosed.InvokeAsync();
     }
 
-    /// <summary>Stops, then logs the session through the log dialog (the panel's Log, the L key, the "Log it" snackbar).</summary>
+    /// <summary>
+    /// Logs the session through the log dialog (the panel's Log, the L key, leaving the page): pauses while it's open,
+    /// and stops once it's saved. Cancelled, the run stays paused and nothing else changes.
+    /// </summary>
     public static async Task<bool> LogAsync(PracticeClock clock, PracticeSession session, IDialogService dialogs, ISnackbar snackbar)
     {
-        await clock.StopAsync();
+        await clock.PauseAsync();
         if (!await LogDialog.ShowAsync(dialogs, session.BuildLog(), isNew: true)) return false;
+        await clock.StopAsync(); // banks the run's time, which the log has: cleared next
         session.Clear();
         snackbar.Add(Strings.Session_Logged, Severity.Success);
-        return true;
-    }
-
-    /// <summary>
-    /// Before <paramref name="starter"/> starts the clock: if the session has practice time from someone else's runs (the
-    /// Metronome's, starting the Timer), asks to log or discard it first, so a log is all one or the other. False to
-    /// stay as it is (cancelled, or the log dialog was). <paramref name="text"/> says where the time is from ({0}: the time).
-    /// </summary>
-    public static async Task<bool> SettleBeforeAsync(object starter, string text, PracticeClock clock, PracticeSession session, IDialogService dialogs, ISnackbar snackbar)
-    {
-        if (session.ActiveSec < 1 || session.TimeFrom is not { } from || from == starter) return true;
-        var time = Stats.Clock(session.ActiveSec);
-        var answer = await ConfirmDialog.ShowAsync(dialogs, Strings.Settle_Title, string.Format(text, time),
-            string.Format(Strings.Session_Log, time), alt: Strings.Practice_Discard, altDestructive: true);
-        if (answer == null) return false;
-        if (answer == true) return await LogAsync(clock, session, dialogs, snackbar);
-        session.Clear();
         return true;
     }
 

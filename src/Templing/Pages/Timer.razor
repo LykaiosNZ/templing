@@ -14,7 +14,7 @@
 
 <PageTitle>@(Service.IsRunning ? $"{ClockText} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
 
-<PracticeGuard Route="timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" />
+<PracticeGuard Route="timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" Settle="!Runner.Active" />
 <PracticeKeys Start="StartTimer" />
 
 <div class="page-head practice-head">
@@ -218,12 +218,10 @@
         InvokeAsync(StateHasChanged);
     }
 
-    /// <summary>Play: practice on the metronome not yet logged is logged or discarded first (a plan logs its own).</summary>
-    async Task StartTimer()
+    Task StartTimer()
     {
-        if (!Runner.Active && !await SessionPanel.SettleBeforeAsync(Service, Strings.Settle_FromMetronome, Clock, Session, Dialogs, Snackbar)) return;
         _dismissed = false;
-        await Service.StartAsync();
+        return Service.StartAsync();
     }
 
     Task Apply() => Service.ApplyAsync();
