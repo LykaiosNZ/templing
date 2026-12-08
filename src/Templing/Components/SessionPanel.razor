@@ -1,9 +1,8 @@
 @* What's been practised this session and what to do with it. Shared by the Metronome and the Timer, inside their stage.
-   Nothing shows until there's practice time. While playing it's one line; once stopped (Ended) it offers Log and Discard. Hidden while a plan runs, because the plan bar handles logging then. *@
+   Nothing shows while playing (the app bar's PracticeTime has the session's clock); once stopped (Ended) with practice time, it offers Log and Discard. *@
 @implements IDisposable
 @inject PracticeClock Clock
 @inject PracticeSession Session
-@inject PlanRunner Runner
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
@@ -24,10 +23,6 @@
             }
         </div>
     </div>
-}
-else if (HasTime && !Runner.Active)
-{
-    <div class="session-line muted">@((Detail is null ? Strings.Session_Line : Strings.Session_LineDetail).Html(TextExtensions.Strong(Stats.Clock(Session.ActiveSec)), Detail))</div>
 }
 
 @code {

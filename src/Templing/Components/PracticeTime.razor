@@ -1,0 +1,71 @@
+@* The app bar's practice time: what's been logged today and, while there's practice not logged yet, this session's
+   clock (it ticks while playing, as the Metronome and the Timer run). Information only, so it isn't a control.
+   On phones it's one or the other, the session's clock while there's one (templing.css). *@
+@implements IDisposable
+@inject DataStore Store
+@inject PracticeClock Clock
+@inject PracticeSession Session
+
+<div class="appbar-time">
+    <MudTooltip Text="@Strings.Nav_TodayTime">
+        <span class="appbar-time-part appbar-today">
+            <MudIcon Icon="@Icons.Material.Rounded.Today" Size="Size.Small" aria-hidden="true" />
+            <span class="sr-only">@Strings.Nav_TodayTime</span>
+            <span>@Stats.Duration(TodaySec)</span>
+        </span>
+    </MudTooltip>
+    @if (Session.ActiveSec >= 1)
+    {
+        <MudTooltip Text="@Strings.Nav_SessionTime">
+            <span class="appbar-time-part appbar-session" data-paused="@(Playing ? "false" : "true")">
+                <MudIcon Icon="@(Playing ? Icons.Material.Rounded.PlayArrow : Icons.Material.Rounded.Pause)" Size="Size.Small" aria-hidden="true" />
+                <span class="sr-only">@Strings.Nav_SessionTime</span>
+                <span class="num">@Stats.Clock(Session.ActiveSec)</span>
+            </span>
+        </MudTooltip>
+    }
+</div>
+
+@code {
+    DateTime _day;
+    int _todaySec = -1;
+    System.Threading.Timer? _midnight;
+
+    // practice time is counting: running, not paused and not resting
+    bool Playing => Clock.IsRunning && !Clock.IsPaused && !Clock.Resting && !Clock.RestOnly;
+
+    // the logged time for today, worked out again after each change to the store or when the day turns
+    int TodaySec
+    {
+        get
+        {
+            var today = DateTime.Today;
+            if (_todaySec < 0 || _day != today)
+            {
+                _day = today;
+                _todaySec = Store.Logs.Where(l => l.Date.Date == today).Sum(l => l.DurationSec ?? 0);
+            }
+            return _todaySec;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnStoreChanged;
+        Clock.Changed += OnChanged;
+        Session.Changed += OnChanged;
+        // once the day turns, redraw even if nothing else changes, so yesterday's time doesn't stay up
+        _midnight = new System.Threading.Timer(_ => { if (DateTime.Today != _day) OnChanged(); }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+    }
+
+    void OnStoreChanged() { _todaySec = -1; OnChanged(); }
+    void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Store.Changed -= OnStoreChanged;
+        Clock.Changed -= OnChanged;
+        Session.Changed -= OnChanged;
+        _midnight?.Dispose();
+    }
+}

@@ -1538,14 +1538,6 @@
     <value>{0} {1} practised · {2}.</value>
     <comment>As Session_Ended, with {2} = a detail such as the tempo range.</comment>
   </data>
-  <data name="Session_Line" xml:space="preserve">
-    <value>This session: {0} practised</value>
-    <comment>{0} = the time (bold).</comment>
-  </data>
-  <data name="Session_LineDetail" xml:space="preserve">
-    <value>This session: {0} practised · {1}</value>
-    <comment>{0} = the time (bold), {1} = a detail such as the tempo range.</comment>
-  </data>
   <data name="Session_Log" xml:space="preserve">
     <value>Log {0}</value>
     <comment>A button: {0} = the time to log.</comment>
@@ -1891,6 +1883,14 @@
   </data>
   <data name="Nav_Home" xml:space="preserve">
     <value>Templing home</value>
+  </data>
+  <data name="Nav_TodayTime" xml:space="preserve">
+    <value>Logged today</value>
+    <comment>The app bar's practice time: names today's logged time (a tooltip, and read before the time by screen readers).</comment>
+  </data>
+  <data name="Nav_SessionTime" xml:space="preserve">
+    <value>This session, not logged yet</value>
+    <comment>The app bar's practice time: names the running session's clock (a tooltip, and read before the time by screen readers).</comment>
   </data>
   <data name="Nav_Log" xml:space="preserve">
     <value>Log</value>
