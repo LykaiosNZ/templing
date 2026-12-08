@@ -42,9 +42,9 @@ public class PracticeSession
 
     /// <summary>
     /// Who started the runs this session's practice time came from (as they told the clock), or null before any.
-    /// Only one does, outside a plan: starting the Metronome or the Timer with time from the other asks to log or discard
-    /// it first (<c>SessionPanel.SettleBeforeAsync</c>). Lets each describe its own practice in the log, and leave
-    /// others' alone. (A plan's free step can span both: the last to bank time is the one.)
+    /// Only one does, outside a plan: leaving the Metronome or the Timer page with practice not yet logged asks to log
+    /// or discard it first (<c>PracticeGuard</c>). Lets each describe its own practice in the log, and leave others'
+    /// alone. (A plan's free step can span both: the last to bank time is the one.)
     /// </summary>
     public object? TimeFrom => _timeFrom ?? (_clock.IsRunning && !_clock.RestOnly ? _clock.StartedBy : null);
     private object? _timeFrom;
