@@ -42,13 +42,14 @@ describe('a report', () => {
         }
     }
 
-    // a run that has everything to report: a count-in, the speed trainer stepping, and intervals that finish it
-    async function playARun() {
+    // a run that has everything to report: a count-in, the speed trainer stepping (by bars, or over time), and
+    // intervals that finish it
+    async function playARun(mode = TRAINING_MODE.bars) {
         clock.configure(JSON.stringify({ ...contract.clockConfig, interval: { ...contract.clockConfig.interval, enabled: true, workSec: 4 } }));
         metro.configure(JSON.stringify({
             ...contract.metronomeConfig,
             countIn: { enabled: true, bars: 1 },
-            training: { ...contract.metronomeConfig.training, enabled: true, mode: TRAINING_MODE.bars, everyBars: 1, startFactor: 1, endFactor: 1.5, levels: [1, 1.25, 1.5] },
+            training: { ...contract.metronomeConfig.training, enabled: true, mode, everyBars: 1, durationSec: 3, startFactor: 1, endFactor: 1.5, levels: [1, 1.25, 1.5] },
         }));
         await metro.loadSound('test');
         clock.start(metro.clickTrack());
@@ -67,9 +68,20 @@ describe('a report', () => {
         await playARun();
         const tracks = reports.map(r => r.track).filter(Boolean);
         expect(keys(tracks)).toEqual(sorted(contract.clickState));
-        const next = tracks.map(t => t.trainingNext).filter(Boolean);
-        expect(next.length).toBeGreaterThan(0);
-        for (const k of keys(next)) expect(contract.trainingNext).toContain(k);
+    });
+
+    // each trainer mode reports some of the next step's fields (bars by bars, seconds over time): between them, all
+    it("says when the trainer's next step comes in the fields .NET reads", async () => {
+        const nextSteps = () => reports.map(r => r.track?.trainingNext).filter(Boolean);
+        await playARun(TRAINING_MODE.bars);
+        const byBars = nextSteps();
+        clock.stop();
+        reports = [];
+        await playARun(TRAINING_MODE.time);
+        const overTime = nextSteps();
+        expect(byBars.length).toBeGreaterThan(0);
+        expect(overTime.length).toBeGreaterThan(0);
+        expect(keys([...byBars, ...overTime])).toEqual(sorted(contract.trainingNext));
     });
 
     it('reports only the phases and events .NET knows', async () => {

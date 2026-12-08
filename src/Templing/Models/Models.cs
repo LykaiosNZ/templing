@@ -268,10 +268,7 @@ public sealed class LogSourceConverter : JsonConverter<LogSource>
     public override LogSource Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.String) { reader.Skip(); return LogSource.Manual; }
-        var name = reader.GetString();
-        foreach (var source in Enum.GetValues<LogSource>())
-            if (source.ToJsonName() == name) return source;
-        return LogSource.Manual;
+        return EnumJson.TryFromJsonName<LogSource>(reader.GetString(), out var source) ? source : LogSource.Manual;
     }
 
     public override void Write(Utf8JsonWriter writer, LogSource value, JsonSerializerOptions options) =>
@@ -280,14 +277,27 @@ public sealed class LogSourceConverter : JsonConverter<LogSource>
 
 public static class EnumJson
 {
-    // A converter in the options comes before one on the type, so LogSourceConverter can use this without recursing.
-    static readonly JsonSerializerOptions Names = new() { Converters = { new JsonStringEnumConverter() } };
-
     /// <summary>
     /// The name JSON writes for <paramref name="value"/>: its [JsonStringEnumMemberName] ("countin"), else the member name.
     /// For CSS classes, tests and converters; never <c>ToString()</c>, which gives the member name ("CountIn").
     /// </summary>
-    public static string ToJsonName<T>(this T value) where T : struct, Enum => JsonSerializer.Serialize(value, Names).Trim('"');
+    public static string ToJsonName<T>(this T value) where T : struct, Enum =>
+        Names<T>.ByValue.TryGetValue(value, out var name) ? name : Serialize(value);
+
+    /// <summary>The member whose JSON name is <paramref name="name"/>, if there is one.</summary>
+    public static bool TryFromJsonName<T>(string? name, out T value) where T : struct, Enum =>
+        Names<T>.ByName.TryGetValue(name ?? "", out value);
+
+    // A converter in the options comes before one on the type, so LogSourceConverter can use this without recursing.
+    static readonly JsonSerializerOptions Plain = new() { Converters = { new JsonStringEnumConverter() } };
+    static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Plain).Trim('"');
+
+    // Worked out once per enum: converters call these for every log read on start-up.
+    static class Names<T> where T : struct, Enum
+    {
+        public static readonly Dictionary<T, string> ByValue = Enum.GetValues<T>().Distinct().ToDictionary(v => v, Serialize);
+        public static readonly Dictionary<string, T> ByName = ByValue.ToDictionary(p => p.Value, p => p.Key);
+    }
 }
 
 public static class Effort
