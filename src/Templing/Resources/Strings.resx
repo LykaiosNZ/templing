@@ -1336,11 +1336,11 @@
   </data>
   <data name="Settle_Title" xml:space="preserve">
     <value>Log your practice first?</value>
-    <comment>Leaving the Metronome or the Timer with practice time not yet logged.</comment>
+    <comment>Leaving the Metronome or the Timer, or opening something else on it, with practice time not yet logged.</comment>
   </data>
   <data name="Settle_Text" xml:space="preserve">
-    <value>You've practised {0} that isn't logged yet. Log it or discard it before leaving.</value>
-    <comment>Leaving the Metronome or the Timer with practice not yet logged. {0} = the practice time, like 5:00.</comment>
+    <value>You've practised {0} that isn't logged yet. Log it or discard it first.</value>
+    <comment>Leaving the Metronome or the Timer, or opening something else on it, with practice not yet logged. {0} = the practice time, like 5:00.</comment>
   </data>
   <data name="Guard_StopAndLeave" xml:space="preserve">
     <value>Stop and leave</value>

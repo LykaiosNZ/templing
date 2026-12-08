@@ -187,6 +187,19 @@ public class PracticeTests
     }
 
     [Fact]
+    public async Task Loading_another_piece_or_metronome_would_replace_the_session_but_the_same_one_wouldn_t()
+    {
+        var (p, store, _) = await Init(new Piece { Id = "a", Name = "A" });
+        Assert.False(p.Session.WouldReplace(PracticeSource.Free, null));
+        Assert.True(p.Session.WouldReplace(PracticeSource.Piece, "a"));
+        await p.Session.LoadPieceAsync(store.GetPiece("a")!);
+        Assert.False(p.Session.WouldReplace(PracticeSource.Piece, "a"));
+        Assert.True(p.Session.WouldReplace(PracticeSource.Piece, "b"));
+        Assert.True(p.Session.WouldReplace(PracticeSource.Preset, "a"));
+        Assert.True(p.Session.WouldReplace(PracticeSource.Free, null));
+    }
+
+    [Fact]
     public async Task Each_is_running_only_when_it_started_the_clock()
     {
         var (p, _, _) = await Init();
