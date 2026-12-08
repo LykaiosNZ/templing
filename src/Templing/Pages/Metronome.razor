@@ -42,7 +42,7 @@
     </div>
     <MudHidden Breakpoint="Breakpoint.LgAndUp">
         <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.Tune" Class="hide-phone" OnClick="() => _rail?.OpenSheet()">@Strings.Rail_Options</MudButton>
-        <MudTooltip Text="@Strings.Rail_Options" Class="show-phone">
+        <MudTooltip Text="@Strings.Rail_Options" RootClass="show-phone">
             <MudIconButton Icon="@Icons.Material.Rounded.Tune" Variant="Variant.Outlined" Size="Size.Small" aria-label="@Strings.Rail_Options" OnClick="() => _rail?.OpenSheet()" />
         </MudTooltip>
     </MudHidden>
