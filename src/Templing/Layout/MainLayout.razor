@@ -96,10 +96,10 @@ else
         @<MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2" aria-label="@Strings.Nav_Main">
             @NavItem(rail, "", NavLinkMatch.All, Icons.Material.Rounded.SpaceDashboard, Strings.Nav_Dashboard)
             @NavItem(rail, "library", NavLinkMatch.Prefix, Icons.Material.Rounded.LibraryMusic, Strings.Nav_Library)
+            @NavItem(rail, "plans", NavLinkMatch.Prefix, Icons.Material.Rounded.ChecklistRtl, Strings.Nav_Plans)
             <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Practice</div>
             @NavItem(rail, "metronome", NavLinkMatch.Prefix, Mdi.Metronome, Strings.Nav_Metronome)
             @NavItem(rail, "timer", NavLinkMatch.Prefix, Icons.Material.Rounded.HourglassBottom, Strings.Nav_Timer)
-            @NavItem(rail, "plans", NavLinkMatch.Prefix, Icons.Material.Rounded.ChecklistRtl, Strings.Nav_Plans)
             <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Progress</div>
             @NavItem(rail, "history", NavLinkMatch.Prefix, Icons.Material.Rounded.History, Strings.Nav_History)
             @NavItem(rail, "stats", NavLinkMatch.Prefix, Icons.Material.Rounded.Insights, Strings.Nav_Stats)
