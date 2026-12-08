@@ -14,9 +14,9 @@
                     @foreach (var t in _tracks) { <MudSelectItem T="int" Value="t.Index">@t.Name</MudSelectItem> }
                 </MudSelect>
             }
-            <MudToggleGroup T="string" Value="Piece.ScoreStave" ValueChanged="StaveChanged" Size="Size.Small" Outlined="true" Color="Color.Primary" aria-label="@Strings.Tab_Notation">
-                <MudToggleItem Value="@("tab")" Text="@Strings.Tab_Title" />
-                <MudToggleItem Value="@("score")" Text="@Strings.Tab_NotationAndTab" />
+            <MudToggleGroup T="ScoreStave" Value="Piece.ScoreStave" ValueChanged="StaveChanged" Size="Size.Small" Outlined="true" Color="Color.Primary" aria-label="@Strings.Tab_Notation">
+                <MudToggleItem Value="ScoreStave.Tab" Text="@Strings.Tab_Title" />
+                <MudToggleItem Value="ScoreStave.Score" Text="@Strings.Tab_NotationAndTab" />
             </MudToggleGroup>
         </div>
     </div>
@@ -78,7 +78,7 @@
         return ScoreImport.NameTracks(System.Text.Json.JsonSerializer.Deserialize<List<ScoreTrackInfo>>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new());
     }
 
-    object Opts() => new { track = Piece.ScoreTrack, stave = Piece.ScoreStave, start = 0, count = -1, dark = Dark };
+    object Opts() => new { track = Piece.ScoreTrack, stave = Piece.ScoreStave.ToJsonName(), start = 0, count = -1, dark = Dark };
 
     async Task Push()
     {
@@ -89,7 +89,7 @@
     }
 
     async Task TrackChanged(int t) { Piece.ScoreTrack = t; await Save(); }
-    async Task StaveChanged(string s) { Piece.ScoreStave = s; await Save(); }
+    async Task StaveChanged(ScoreStave s) { Piece.ScoreStave = s; await Save(); }
 
     async Task Save()
     {

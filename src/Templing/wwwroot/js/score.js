@@ -7,6 +7,9 @@ const LIB = 'lib/alphatab/';
 let loading = null;
 let pending = null; // { bytes, name } of the last parsed file, saved on confirm
 
+// opts.stave: the JSON names of ScoreStave (Models.cs)
+const STAVE = Object.freeze({ tab: 'tab', score: 'score' });
+
 // The published file is fingerprinted (alphaTab.min.<hash>.js) and listed in the import map, which import.meta.resolve
 // applies; see charts.js. The fonts aren't fingerprinted, so fontDirectory keeps the plain path.
 const resolveAsset = path => import.meta.resolve(new URL(path, document.baseURI).href);
@@ -132,7 +135,7 @@ export function update(hostId, opts) {
     const changed = prev.track !== track || prev.stave !== opts.stave || prev.start !== opts.start || prev.count !== opts.count || prev.dark !== opts.dark;
     if (!changed) return;
     const s = v.api.settings;
-    s.display.staveProfile = opts.stave === 'score' ? v.at.StaveProfile.ScoreTab : v.at.StaveProfile.Tab;
+    s.display.staveProfile = opts.stave === STAVE.score ? v.at.StaveProfile.ScoreTab : v.at.StaveProfile.Tab;
     s.display.startBar = (opts.start ?? 0) + 1;
     s.display.barCount = opts.count > 0 ? opts.count : -1;
     applyColors(v, s, !!opts.dark);
