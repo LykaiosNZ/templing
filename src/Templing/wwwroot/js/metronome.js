@@ -20,6 +20,7 @@
 import * as audio from './audio.js';
 import * as clock from './clock.js';
 import * as display from './beatdisplay.js';
+import { PHASE, FINISH, TRAINING_MODE } from './contract.js';
 
 // How soon after a section jump its first click can play (seconds): see setStep.
 const JUMP_LEAD = 0.03;
@@ -36,7 +37,7 @@ const playing = () => !!ts && clock.isPlaying(track);
 let following = false; // a run has played the click since the score view was last told it stopped
 clock.watch(s => {
     if (playing()) { display.frame(s); return; }
-    if (s.phase !== 'stopped') return;
+    if (s.phase !== PHASE.stopped) return;
     display.frame(s);
     if (following) { following = false; window.dispatchEvent(new CustomEvent('templing-stop')); }
 });
@@ -50,7 +51,7 @@ export function configure(json) {
     // live updates while running
     const stepBefore = ts.step;
     const tempoBefore = prev && prev.steps[ts.step] ? prev.steps[ts.step].bpm * ts.factor : null;
-    if (prev && prev.step !== cfg.step && clock.phase() !== 'rest') jumpToStep(cfg.step);
+    if (prev && prev.step !== cfg.step && clock.phase() !== PHASE.rest) jumpToStep(cfg.step);
     if (!cfg.training.enabled) ts.factor = cfg.factor;
     // the trainer counts from now (the practice time so far, the part of this work block already played included)
     else if (!prev || !prev.training.enabled) { ts.trainingStartActive = clock.activeNow(); ts.trainingBars = 0; ts.factor = cfg.training.startFactor; }
@@ -65,7 +66,7 @@ export const loadSound = audio.loadSound;
 // used to wait for it: laggy and snapped to the beat, and at slow tempos you could hear it.)
 function retime(before, after) {
     if (!(before > 0) || !(after > 0) || Math.abs(before - after) < 1e-9) return;
-    if (clock.isPaused() || (clock.phase() !== 'work' && clock.phase() !== 'countin')) return;
+    if (clock.isPaused() || (clock.phase() !== PHASE.work && clock.phase() !== PHASE.countin)) return;
     if (ts.lastPulse == null || ts.lastPulse >= ts.nextTime) return;
     const now = audio.now();
     const from = Math.max(now, ts.lastPulse); // the last scheduled click may still be ahead: it can't move
@@ -136,7 +137,7 @@ const track = {
             const subs = Math.max(1, s.subdivision);
             const t = ts.nextTime;
 
-            if (clock.phase() === 'countin') {
+            if (clock.phase() === PHASE.countin) {
                 // count-in uses the meter of the bar we're about to play
                 const m0 = meterAt(s, ts.bar);
                 const beatIdx = (cfg.countIn.bars * m0.n - ts.countInLeft) % m0.n;
@@ -181,7 +182,7 @@ const track = {
                     ts.beat = 0; ts.bar++;
                     if (cfg.training.enabled) {
                         ts.trainingBars++;
-                        if (cfg.training.stopAtEnd && trainingDone()) return { finish: 'training', at: ts.nextTime };
+                        if (cfg.training.stopAtEnd && trainingDone()) return { finish: FINISH.training, at: ts.nextTime };
                     }
                     const len = s.scoreBars && s.scoreBars.length ? s.scoreBars.length : s.bars;
                     if (cfg.playThrough && len > 0 && ts.bar >= len) {
@@ -235,11 +236,11 @@ const track = {
         if (cfg.training.enabled) {
             const tr = cfg.training;
             trainingProgress = tr.endFactor === tr.startFactor ? 1 : Math.max(0, Math.min(1, (factor - tr.startFactor) / (tr.endFactor - tr.startFactor)));
-            if (clock.isRunning() && phase === 'work' && Math.abs(factor - tr.endFactor) > 1e-6) trainingNext = trainingNextStep();
+            if (clock.isRunning() && phase === PHASE.work && Math.abs(factor - tr.endFactor) > 1e-6) trainingNext = trainingNextStep();
         }
         // where the bar and section shown come from: the beat sounding now, not the scheduler, which moves on to the next
         // bar as soon as it has queued the last beat of this one (so the bar number changed a beat early)
-        const hb = phase === 'work' ? ts.heardBeat : null;
+        const hb = phase === PHASE.work ? ts.heardBeat : null;
         const step = hb ? Math.min(hb.step, cfg.steps.length - 1) : ts.step;
         const bar = hb ? hb.bar : ts.bar;
         const meter = hb ? { n: hb.beats, d: hb.unit } : (ts.meter || meterAt(stepCfg(), ts.bar));
@@ -249,7 +250,7 @@ const track = {
             heardStep: step, // the section sounding now, for display
             bar,
             factor,
-            count: phase === 'countin' ? ts.countDisplay : null,
+            count: phase === PHASE.countin ? ts.countDisplay : null,
             beats: meter.n,
             unit: meter.d,
             barInPart: sb && sb.length ? bar % sb.length : bar,
@@ -269,7 +270,7 @@ function trainingFactorAtBar() {
     const levels = tr.levels || [tr.startFactor, tr.endFactor];
     const n = Math.max(1, levels.length - 1);
     let done; // jumps taken so far
-    if (tr.mode === 'bars') {
+    if (tr.mode === TRAINING_MODE.bars) {
         done = Math.floor(ts.trainingBars / Math.max(1, tr.everyBars));
     } else {
         const elapsed = clock.activeNow() - ts.trainingStartActive;
@@ -297,7 +298,7 @@ function trainingNextStep() {
     const meter = ts.meter || meterAt(s, ts.bar);
     const hb = ts.heardBeat;
     const beatsLeft = hb ? Math.max(1, hb.beats - hb.beat) : meter.n; // to the end of the bar that's sounding
-    if (tr.mode === 'bars') {
+    if (tr.mode === TRAINING_MODE.bars) {
         const every = Math.max(1, tr.everyBars);
         const done = ahead && ts.heardBar ? ts.heardBar.trainingBars : ts.trainingBars;
         return { bars: every - (done % every), beats: beatsLeft, level: Math.min(n, cur + 1) };
@@ -328,7 +329,7 @@ function trainingNextStep() {
 function trainingDone() {
     const tr = cfg.training;
     if (!tr.enabled) return false;
-    if (tr.mode === 'bars') return Math.abs(ts.factor - tr.endFactor) < 1e-6;
+    if (tr.mode === TRAINING_MODE.bars) return Math.abs(ts.factor - tr.endFactor) < 1e-6;
     return clock.activeNow() - ts.trainingStartActive >= tr.durationSec;
 }
 
@@ -350,7 +351,7 @@ export function restartSection() {
 export function setStep(i) {
     if (!cfg) return;
     cfg.step = i;
-    if (playing() && clock.phase() !== 'rest') {
+    if (playing() && clock.phase() !== PHASE.rest) {
         clock.trackMoved(); // the beats waiting to be drawn are the old section's, and a hold at its end no longer applies
         jumpToStep(i);
         // The new section starts on the next click, when it was due anyway, so the beat doesn't stumble. That time can
@@ -377,7 +378,7 @@ function flashBeat(beat) {
 }
 
 // Draws the beat display as it stands (the Metronome page calls this once it has rendered).
-export function refreshDisplay() { display.frame(playing() ? clock.display() : { phase: 'stopped' }); }
+export function refreshDisplay() { display.frame(playing() ? clock.display() : { phase: PHASE.stopped }); }
 
 // A bar of a click sound, to hear it while picking one; nothing while a run is playing.
 export function previewSound(id) {

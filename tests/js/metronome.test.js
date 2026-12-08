@@ -3,29 +3,31 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installFakeAudio } from './fakeaudio.js';
 import { installFakeWorker, throttlePageTimers } from './fakeworker.js';
+import contract from '../contracts/engine.json';
 
 let m, audio, events, clock, metro, track;
 
-// what PracticeClock and MetronomeService send between them, at 120 bpm in 4/4 with everything off.
-// `silent: true` runs the clock without the click track (the Timer); `pauseAtEnd` is the clock's holdAtEnd.
+// What PracticeClock and MetronomeService send (tests/contracts/engine.json, which the C# tests hold them to): 120 bpm
+// in 4/4 with everything off, and the test's changes laid over it. `silent: true` runs the clock without the click
+// track (the Timer). Only the fields in the contract are sent, so a test can't lean on one .NET doesn't send.
 function config(o = {}) {
+    const base = structuredClone({ ...contract.clockConfig, ...contract.metronomeConfig });
     return {
-        steps: [{ bpm: 120, beatsPerBar: 4, beatUnit: 4, subdivision: 1, bars: 0 }],
-        playThrough: false, loop: false, step: 0, factor: 1,
-        sound: 'test', accentFirst: true, silent: false, restFirstSec: 0, restOnly: false, pauseAtEnd: false,
+        ...base, silent: false,
         ...o,
-        countIn: { enabled: false, bars: 1, ...o.countIn },
-        training: { enabled: false, startFactor: 1, endFactor: 1, mode: 'time', durationSec: 60, everyBars: 4, levels: [1, 1], stopAtEnd: false, ...o.training },
-        interval: { enabled: false, workSec: 60, restSec: 0, rounds: 1, cues: false, ...o.interval },
+        countIn: { ...base.countIn, ...o.countIn },
+        training: { ...base.training, ...o.training },
+        interval: { ...base.interval, ...o.interval },
     };
 }
 
-// one config, split between the two modules
+const only = (c, sample) => Object.fromEntries(Object.keys(sample).map(k => [k, c[k]]));
+
+// one config, split between the two modules as .NET sends it
 function send(c) {
-    const { interval, restFirstSec, restOnly, pauseAtEnd, silent, ...click } = c;
-    clock.configure(JSON.stringify({ interval, restFirstSec, restOnly, holdAtEnd: pauseAtEnd }));
-    metro.configure(JSON.stringify(click));
-    track = !silent;
+    clock.configure(JSON.stringify(only(c, contract.clockConfig)));
+    metro.configure(JSON.stringify(only(c, contract.metronomeConfig)));
+    track = !c.silent;
 }
 
 async function configure(o) {
@@ -379,7 +381,7 @@ describe('sections', () => {
     });
 
     it('holds at the end when the run lasts its intervals (a plan step), keeping its countdown, and carries on from the top', async () => {
-        await configure({ steps: two, playThrough: true, pauseAtEnd: true, interval: { enabled: true, workSec: 60, restSec: 0, rounds: 1 } });
+        await configure({ steps: two, playThrough: true, holdAtEnd: true, interval: { enabled: true, workSec: 60, restSec: 0, rounds: 1 } });
         m.start();
         advance(4);
         expectClose(times(), [0.08, 0.58, 1.08, 2.08]);

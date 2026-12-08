@@ -10,24 +10,26 @@ public record Intervals(bool Enabled, double WorkSec, double RestSec, int Rounds
     public static Intervals From(IntervalSettings s, bool enabled) => new(enabled, s.WorkMin * 60, s.RestMin * 60, s.Rounds);
 }
 
+/// <summary>A run of work: its intervals (pinned ones, <see cref="PracticeClock.PinAsync"/>, win), maybe with a track to play.</summary>
+public sealed record WorkRun(Intervals Intervals, bool Cues);
+
 /// <summary>
-/// How a run of the clock goes, as whoever starts it says. Either work (<see cref="Work"/>): its intervals (pinned ones,
-/// <see cref="PracticeClock.PinAsync"/>, win) and maybe a track to play. Or a rest (<see cref="Rest"/>): one rest of
-/// <see cref="RestOnlySec"/> that finishes when it's up, which isn't practice time, plays no track and ignores
-/// intervals, pinned or not (a rest between pieces). <see cref="Cues"/> sounds the 3-2-1 and start / end cues either way.
+/// A run that's only a rest (a rest between pieces): one rest of <see cref="Seconds"/> that finishes when it's up. It
+/// isn't practice time, plays no track and ignores intervals, pinned or not.
 /// </summary>
-public sealed record ClockRun
+public sealed record RestRun(double Seconds, bool Cues);
+
+/// <summary>
+/// How a run of the clock goes, as whoever starts it says: work (<see cref="WorkRun"/>) or a rest (<see cref="RestRun"/>).
+/// Cues (the 3-2-1 and start / end tones) sound in either when <see cref="Cues"/> is on.
+/// </summary>
+public union ClockRun(WorkRun, RestRun)
 {
-    public Intervals Intervals { get; }
-    public bool Cues { get; }
-    /// <summary>A rest run's length (seconds), or null for work.</summary>
-    public double? RestOnlySec { get; }
-    public bool IsRestOnly => RestOnlySec != null;
+    public static ClockRun Work(Intervals intervals, bool cues) => new WorkRun(intervals, cues);
+    public static ClockRun Rest(double seconds, bool cues) => new RestRun(Math.Max(1, seconds), cues);
 
-    private ClockRun(Intervals intervals, bool cues, double? restOnlySec) { Intervals = intervals; Cues = cues; RestOnlySec = restOnlySec; }
-
-    public static ClockRun Work(Intervals intervals, bool cues) => new(intervals, cues, null);
-    public static ClockRun Rest(double seconds, bool cues) => new(new Intervals(false, 0, 0, 1), cues, Math.Max(1, seconds));
+    public bool Cues => this switch { WorkRun w => w.Cues, RestRun r => r.Cues };
+    public bool IsRest => this is RestRun;
 }
 
 /// <summary>What clock.js reports.</summary>
@@ -36,17 +38,19 @@ public class ClockState
     public bool running { get; set; }
     /// <summary>Paused mid-run: still <see cref="running"/> (the run goes on when resumed), but the clock is stopped.</summary>
     public bool paused { get; set; }
-    /// <summary>"work", "rest", "countin" (the track's lead-in) or "stopped".</summary>
-    public string phase { get; set; } = "stopped";
+    public ClockPhase phase { get; set; } = ClockPhase.Stopped;
     /// <summary>Practice time in this run (seconds): work only.</summary>
     public double active { get; set; }
     /// <summary>Time left in the work or rest phase, or null when work isn't timed.</summary>
     public double? remaining { get; set; }
     public int round { get; set; } = 1;
     public double? workElapsed { get; set; }
-    public string? finished { get; set; }
-    public string? @event { get; set; }
-    public string? reason { get; set; }
+    /// <summary>Why the run finished, once it has (also on the reports after that, until the next run).</summary>
+    public FinishReason? finished { get; set; }
+    /// <summary>Why it reported.</summary>
+    public ClockEvent? @event { get; set; }
+    /// <summary>With <see cref="ClockEvent.Finished"/>: why the run finished.</summary>
+    public FinishReason? reason { get; set; }
     /// <summary>The track's own state (the metronome's: see <see cref="ClickState"/>), or null when the run has none.</summary>
     public JsonElement? track { get; set; }
 }
@@ -68,11 +72,11 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     /// <summary>Paused mid-run: <see cref="IsRunning"/> stays true, and play resumes from where it was.</summary>
     public bool IsPaused => State.running && State.paused;
     /// <summary>True while a rest is counting down (between rounds, or a rest-only run).</summary>
-    public bool Resting => IsRunning && State.phase == "rest";
-    /// <summary>The run is a rest (<see cref="ClockRun.Rest"/>): not practice time.</summary>
-    public bool RestOnly => IsRunning && _run is { IsRestOnly: true };
-    /// <summary>Why the last run finished on its own ("interval", "training", "end", "rest"), or null if it was stopped.</summary>
-    public string? LastFinishReason { get; private set; }
+    public bool Resting => IsRunning && State.phase == ClockPhase.Rest;
+    /// <summary>The run is a rest (<see cref="RestRun"/>): not practice time.</summary>
+    public bool RestOnly => IsRunning && _run is RestRun;
+    /// <summary>Why the last run finished on its own (a <see cref="FinishReason"/>), or null if it was stopped.</summary>
+    public FinishReason? LastFinishReason { get; private set; }
     /// <summary>Who started the current (or last) run, as they said when starting it. The clock only keeps it, for them to ask.</summary>
     public object? StartedBy { get; private set; }
 
@@ -94,8 +98,8 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     public event Action<ClockState>? Updated;
     /// <summary>A run stopped or finished with this much practice time (seconds). Fires before <see cref="Changed"/>.</summary>
     public event Action<double>? Banked;
-    /// <summary>A run completed on its own, with the reason ("interval", "training", "end", "rest").</summary>
-    public event Action<string>? Finished;
+    /// <summary>A run completed on its own, with the reason (a <see cref="FinishReason"/>).</summary>
+    public event Action<FinishReason>? Finished;
 
     public async Task InitAsync()
     {
@@ -128,7 +132,7 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     /// </summary>
     public async Task StartAsync(ClockRun run, object by, IJSObjectReference? track = null)
     {
-        if (run.IsRestOnly && track != null) throw new ArgumentException("A rest run plays no track.", nameof(track));
+        if (run.IsRest && track != null) throw new ArgumentException("A rest run plays no track.", nameof(track));
         await InitAsync();
         // the run under way (or one finishing) reports its end first, so its practice time is banked (and counted as
         // its starter's) before this run's starter takes over
@@ -146,7 +150,7 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     /// </summary>
     public async Task UpdateAsync(ClockRun run)
     {
-        if (!IsRunning || _run == null || run.IsRestOnly != _run.IsRestOnly) return;
+        if (!IsRunning || _run is not { } current || run.IsRest != current.IsRest) return;
         _run = run;
         await PushConfig();
     }
@@ -181,23 +185,21 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     private async Task PushConfig()
     {
         if (_mod == null || _run is not { } run) return;
-        var rest = run.IsRestOnly;
-        var iv = rest ? run.Intervals : Pinned ?? run.Intervals;
-        var cfg = new
+        await _mod.InvokeVoidAsync("configure", EngineContract.Serialize(ConfigFor(run, Pinned)));
+    }
+
+    /// <summary>What clock.js is configured with for <paramref name="run"/>, with <paramref name="pinned"/> intervals (if any).</summary>
+    private static ClockConfig ConfigFor(ClockRun run, Intervals? pinned)
+    {
+        return run switch
         {
-            restFirstSec = run.RestOnlySec ?? 0,
-            restOnly = rest,
-            holdAtEnd = Pinned != null && !rest,
-            interval = new
-            {
-                enabled = iv.Enabled,
-                workSec = iv.WorkSec,
-                restSec = iv.RestSec,
-                rounds = iv.Rounds,
-                cues = run.Cues,
-            },
+            // a rest ignores intervals, pinned or not
+            RestRun rest => new ClockConfig(rest.Seconds, RestOnly: true, HoldAtEnd: false, new IntervalConfig(false, 0, 0, 1, rest.Cues)),
+            // pinned intervals win, and the run lasts exactly that long (holdAtEnd)
+            WorkRun work => new ClockConfig(0, RestOnly: false, HoldAtEnd: pinned != null, IntervalsFor(pinned ?? work.Intervals, work.Cues)),
         };
-        await _mod.InvokeVoidAsync("configure", JsonSerializer.Serialize(cfg));
+
+        static IntervalConfig IntervalsFor(Intervals iv, bool cues) => new(iv.Enabled, iv.WorkSec, iv.RestSec, iv.Rounds, cues);
     }
 
     // ------------------------------------------------------------ clock.js callbacks
@@ -206,14 +208,14 @@ public class PracticeClock(IJSRuntime js) : IAsyncDisposable
     {
         var s = JsonSerializer.Deserialize<ClockState>(json);
         if (s == null) return;
-        if (_run is { IsRestOnly: true }) s.active = 0; // a rest isn't practice
+        if (_run is RestRun) s.active = 0; // a rest isn't practice
         State = s;
         Updated?.Invoke(s);
-        if (s.@event is "stopped" or "finished" && s.active > 0) Banked?.Invoke(s.active);
-        if (s.@event == "finished")
+        if (s.@event is ClockEvent.Stopped or ClockEvent.Finished && s.active > 0) Banked?.Invoke(s.active);
+        if (s.@event == ClockEvent.Finished)
         {
             LastFinishReason = s.reason;
-            Finished?.Invoke(s.reason ?? "end");
+            Finished?.Invoke(s.reason ?? FinishReason.End);
         }
         Changed?.Invoke();
     }

@@ -9,12 +9,13 @@
 //            beats, subs: the loaded section's meter (used until a click says otherwise)
 
 import { svgEl, shape, setD, sector, bar, RING, countdownRing, countdownBar } from './shapes.js';
+import { PHASE } from './contract.js';
 
 const WATCHED = ['data-style', 'data-fill', 'data-newbar', 'data-pulse', 'data-mark', 'data-subs-show', 'data-thin', 'data-beats', 'data-subs', 'data-paused'];
 
 let view = null;      // what's drawn: { host, observer, sig, segs, ... }
 let last = null;      // the click sounding now: { time, dur, beat, sub, subs, beats, counting }
-let state = { phase: 'stopped' }; // from the engine: { phase, now, paused, restStart, restEnd }
+let state = { phase: PHASE.stopped }; // from the engine: { phase, now, paused, restStart, restEnd }
 let bars = 0;         // work bars started since the run (or the round) began, for "empty out" and "fade"
 let sonarAt = null;   // when the last bar started, for the pulse
 
@@ -35,7 +36,7 @@ export function click(e) {
 
 export function frame(s) {
     state = s;
-    if (s.phase === 'rest' || s.phase === 'stopped') { last = null; bars = 0; sonarAt = null; }
+    if (s.phase === PHASE.rest || s.phase === PHASE.stopped) { last = null; bars = 0; sonarAt = null; }
     draw();
 }
 
@@ -187,8 +188,8 @@ function draw() {
     const paused = d.paused === '1';
 
     // rest: one countdown in place of the segments
-    if (s.phase === 'rest') {
-        if (host.dataset.phase !== 'rest') host.dataset.phase = 'rest';
+    if (s.phase === PHASE.rest) {
+        if (host.dataset.phase !== PHASE.rest) host.dataset.phase = PHASE.rest;
         const total = (s.restEnd ?? 0) - (s.restStart ?? 0);
         const left = Math.max(0, (s.restEnd ?? 0) - Math.max(now, s.restStart ?? now));
         const f = total > 0 ? clamp01(left / total) : 0;
@@ -198,8 +199,8 @@ function draw() {
         return;
     }
 
-    const playing = s.phase !== 'stopped' && last;
-    const phase = !playing ? 'stopped' : last.counting ? 'countin' : 'work';
+    const playing = s.phase !== PHASE.stopped && last;
+    const phase = !playing ? PHASE.stopped : last.counting ? PHASE.countin : PHASE.work;
     if (host.dataset.phase !== phase) host.dataset.phase = phase;
 
     // how far through the bar, in segments
@@ -210,8 +211,8 @@ function draw() {
         frac = last.dur > 0 ? clamp01((now - last.time) / last.dur) : 1;
         level = d.fill === 'sweep' ? start + span * frac : Math.ceil(start + span - 1e-6);
     }
-    const empties = playing && phase === 'work' && d.newbar === 'empty' && bars % 2 === 0; // every other bar
-    const ghost = playing && phase === 'work' && d.newbar === 'fade' && bars > 1 ? Math.max(0, 1 - level / v.vs) * .5 : 0;
+    const empties = playing && phase === PHASE.work && d.newbar === 'empty' && bars % 2 === 0; // every other bar
+    const ghost = playing && phase === PHASE.work && d.newbar === 'fade' && bars > 1 ? Math.max(0, 1 - level / v.vs) * .5 : 0;
     if (v.ring) setOp(v.ring.ghosts, ghost);
     if (v.strip) setOp(v.strip.ghosts, ghost);
 

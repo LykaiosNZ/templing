@@ -118,13 +118,13 @@
 
 @code {
     [Parameter] public string? PieceId { get; set; }
-    string? _lastPhase;
+    ClockPhase? _lastPhase;
     bool _dismissed;
 
-    bool Rest => Service.IsRunning && Clock.State.phase == "rest";
+    bool Rest => Service.IsRunning && Clock.State.phase == ClockPhase.Rest;
     /// <summary>On a running plan's rest step.</summary>
     bool PlanRest => Runner.Active && Runner.Current is { Kind: PlanStepKind.Rest };
-    bool Work => Service.IsRunning && Clock.State.phase == "work";
+    bool Work => Service.IsRunning && Clock.State.phase == ClockPhase.Work;
     bool ShowEndPanel => !Runner.Active && !Service.IsRunning && !_dismissed && Session.ActiveSec >= 1;
 
     /// <summary>Ready, outside a plan: clicking the clock sets the time (one block of it).</summary>
@@ -209,7 +209,7 @@
 
     void OnClockChanged()
     {
-        var phase = Service.IsRunning ? Clock.State.phase : "stopped";
+        var phase = Service.IsRunning ? Clock.State.phase : ClockPhase.Stopped;
         if (phase != _lastPhase)
         {
             if (Service.IsRunning) _dismissed = false;

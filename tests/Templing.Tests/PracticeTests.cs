@@ -77,7 +77,7 @@ public class PracticeTests
         p.Playing(30);
         Assert.True(p.Timer.RestOnlyRunning);
         Assert.Equal(0, p.Session.ActiveSec);
-        p.Finished("rest", 30);
+        p.Finished(FinishReason.Rest, 30);
         Assert.Equal(0, p.Session.ActiveSec);
     }
 

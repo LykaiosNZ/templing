@@ -50,7 +50,7 @@
 
 @* phones: without a score below it, the stage fills the screen and the beat display what the controls leave *@
 <div class="practice-col @(HasScore ? "" : "fit")">
-    <section class="stage @(Metro.IsRunning ? "running" : "") phase-@Clock.State.phase" aria-label="@Strings.Metronome_Controls">
+    <section class="stage @(Metro.IsRunning ? "running" : "") phase-@EngineContract.Word(Clock.State.phase)" aria-label="@Strings.Metronome_Controls">
         @if (Metro.Sections.Count > 1)
         {
             <div class="section-picker">
@@ -160,10 +160,10 @@
                 }
                 @switch (Clock.State.phase)
                 {
-                    case "countin":
+                    case ClockPhase.CountIn:
                         <span class="@(paused ? "muted" : "phase countin")">@string.Format(Strings.Status_CountIn, Metro.Click.count)</span>
                         break;
-                    case "rest":
+                    case ClockPhase.Rest:
                         <span class="@(paused ? "muted" : "phase rest")">@string.Format(Strings.Status_Rest, Stats.Clock(Math.Ceiling(Clock.State.remaining ?? 0)))</span>
                         break;
                     default:
@@ -232,7 +232,7 @@
             </div>
         </div>
 
-        <SessionPanel Ended="SessionEnded" Detail="@SessionDetail" EndHeading="@(Clock.LastFinishReason == "training" ? Strings.Session_TargetReached : null)" />
+        <SessionPanel Ended="SessionEnded" Detail="@SessionDetail" EndHeading="@(Clock.LastFinishReason == FinishReason.Training ? Strings.Session_TargetReached : null)" />
 
     </section>
 

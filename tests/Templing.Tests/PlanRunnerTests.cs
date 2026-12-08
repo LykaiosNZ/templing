@@ -238,11 +238,11 @@ public class PlanRunnerTests
         runner.StepFinished += s => { finished = s; return Task.CompletedTask; };
 
         p.Playing(100);
-        p.Finished("training", 100); // the user's own trainer reached its target: not the step's end
+        p.Finished(FinishReason.Training, 100); // the user's own trainer reached its target: not the step's end
         Assert.Null(finished);
 
         p.Playing(600);
-        p.Finished("interval", 600);
+        p.Finished(FinishReason.Interval, 600);
         Assert.Equal("free", finished?.Id);
         Assert.Equal(StepState.Finished, runner.State);
         Assert.Equal(700, runner.FreeUnloggedSec);

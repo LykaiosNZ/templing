@@ -330,16 +330,16 @@ public class PlanRunner
         if (autoStartPiece) await StartStepAsync();
     }
 
-    private async void OnClockFinished(string reason)
+    private async void OnClockFinished(FinishReason reason)
     {
         var s = Current;
         if (s == null || State != StepState.Running) return;
         if (s.Kind == PlanStepKind.Rest)
         {
-            if (reason == "rest") await AdvanceAsync();
+            if (reason == FinishReason.Rest) await AdvanceAsync();
             return;
         }
-        if (reason != "interval")
+        if (reason != FinishReason.Interval)
         {
             // only the step's own time ends it (playing through to the end holds instead: pinned intervals hold at the end, holdAtEnd in clock.js);
             // anything else, like the user's own trainer reaching its target on a free step, ended the run, not the
@@ -393,7 +393,7 @@ public class PlanRunner
         }
         // a manual stop mid-step puts the step back to "ready" (time so far is kept in the session)
         // (only an explicit "stopped" event counts: the engine also reports running=false just before "finished")
-        else if (Active && State == StepState.Running && !_clock.IsRunning && _clock.State.@event == "stopped")
+        else if (Active && State == StepState.Running && !_clock.IsRunning && _clock.State.@event == ClockEvent.Stopped)
         {
             State = StepState.Ready;
             Changed?.Invoke();

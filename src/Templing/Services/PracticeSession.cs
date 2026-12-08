@@ -140,7 +140,7 @@ public class PracticeSession
             PieceName = piece?.Name ?? Preset?.Name ?? Strings.Nav_Metronome,
             Unit = piece?.Unit ?? TempoUnit.Bpm,
             DurationSec = (int)Math.Round(ActiveSec),
-            Source = "metronome",
+            Source = LogSource.Metronome,
         };
         Building?.Invoke(log);
         return log;

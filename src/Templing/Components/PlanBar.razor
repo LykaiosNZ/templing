@@ -133,7 +133,7 @@ else if (Runner.Summary is { } sum)
     async Task<bool> LogCurrent(PlanStep step, bool ask)
     {
         var log = Session.BuildLog();
-        log.Source = "plan";
+        log.Source = LogSource.Plan;
         if (step.SectionId != null) log.SectionId = step.SectionId;
         if (step.Kind == PlanStepKind.Free)
         {
