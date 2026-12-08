@@ -131,3 +131,25 @@ public class SettingsAndPlanTests
     [InlineData(3, "Just right")]
     public void Effort_levels(int? value, string? label) => Assert.Equal(label, Effort.Get(value)?.Label);
 }
+
+public class LogSourceTests
+{
+    [Theory]
+    [InlineData(LogSource.Manual, "manual")]
+    [InlineData(LogSource.Metronome, "metronome")]
+    [InlineData(LogSource.Plan, "plan")]
+    [InlineData(LogSource.Import, "import")]
+    public void Each_source_is_saved_as_its_word(LogSource source, string word)
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(new PracticeLog { Source = source }, DataStore.Json);
+        Assert.Contains($"\"Source\":\"{word}\"", json);
+        Assert.Equal(source, System.Text.Json.JsonSerializer.Deserialize<PracticeLog>(json, DataStore.Json)!.Source);
+    }
+
+    [Theory]
+    [InlineData("\"Source\":\"something-else\"")]
+    [InlineData("\"Source\":null")]
+    [InlineData("\"Source\":3")]
+    public void A_word_it_doesnt_know_reads_as_manual(string field) =>
+        Assert.Equal(LogSource.Manual, System.Text.Json.JsonSerializer.Deserialize<PracticeLog>($"{{\"Id\":\"x\",{field}}}", DataStore.Json)!.Source);
+}

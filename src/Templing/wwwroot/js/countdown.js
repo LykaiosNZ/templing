@@ -10,16 +10,17 @@
 
 import { svgEl, countdownRing, RING } from './shapes.js';
 import * as clock from './clock.js';
+import { PHASE } from './contract.js';
 
 let view = null;  // { host, observer, ring, sonar }
-let state = { phase: 'stopped' };
+let state = { phase: PHASE.stopped };
 let pulseAt = null; // performance.now() when the last pulse started, while it runs
 
 // (exported for the tests, which draw it by hand)
 export function frame(s) {
     const was = state.phase;
     state = s;
-    if (s.finished || (was !== s.phase && (was === 'work' || was === 'rest') && (s.phase === 'work' || s.phase === 'rest'))) pulse();
+    if (s.finished || (was !== s.phase && (was === PHASE.work || was === PHASE.rest) && (s.phase === PHASE.work || s.phase === PHASE.rest))) pulse();
     draw();
 }
 clock.watch(frame);
@@ -72,7 +73,7 @@ function draw() {
 // the fraction of the current block left, or `full` with no countdown running
 function fraction(s, full) {
     const left = (start, end) => end > start ? Math.max(0, Math.min(1, (end - Math.max(s.now, start)) / (end - start))) : 0;
-    if (s.phase === 'rest' && s.restEnd != null) return left(s.restStart ?? s.now, s.restEnd);
-    if (s.phase === 'work' && s.phaseEnd != null && s.workStart != null) return left(s.workStart, s.phaseEnd);
+    if (s.phase === PHASE.rest && s.restEnd != null) return left(s.restStart ?? s.now, s.restEnd);
+    if (s.phase === PHASE.work && s.phaseEnd != null && s.workStart != null) return left(s.workStart, s.phaseEnd);
     return full ? 1 : 0;
 }

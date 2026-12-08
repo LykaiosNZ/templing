@@ -20,6 +20,6 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
     // what clock.js reports
     public void Playing(double active) => Clock.OnClockEvent($$"""{"running":true,"phase":"work","active":{{active}}}""");
     public void Stopped(double active) => Clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"stopped","active":{{active}}}""");
-    public void Finished(string reason, double active) =>
-        Clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"finished","reason":"{{reason}}","active":{{active}}}""");
+    public void Finished(FinishReason reason, double active) =>
+        Clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"finished","reason":"{{EngineContract.Word(reason)}}","active":{{active}}}""");
 }

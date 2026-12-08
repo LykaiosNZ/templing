@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Templing.Models;
@@ -222,11 +223,8 @@ public class PracticeLog
     public int? Effort { get; set; }
     /// <summary>When the entry was first saved; orders entries within a day. Null for entries saved before this existed.</summary>
     public DateTime? Logged { get; set; }
-    /// <summary>
-    /// "manual", "metronome", "plan", "import". "metronome" is any practice session (the Metronome's or the Timer's): the
-    /// name is older than the Timer, and it's saved in logs and backups, so it stays.
-    /// </summary>
-    public string Source { get; set; } = "manual";
+    /// <summary>How it was logged: a <see cref="LogSource"/>. Saved in logs and backups, so the words never change.</summary>
+    public LogSource Source { get; set; } = LogSource.Manual;
     /// <summary>The plan this was practised in: a session logged while the plan ran. Null outside a plan.</summary>
     public string? PlanId { get; set; }
     /// <summary>The plan's name when this was logged, shown once the plan is gone.</summary>
@@ -241,6 +239,49 @@ public class PracticeLog
             return ValueMin is { } min && min != Value ? $"{min:0}–{Value:0}{suf}" : $"{Value:0}{suf}";
         }
     }
+}
+
+/// <summary>
+/// How a log was made (<see cref="PracticeLog.Source"/>). Saved in logs and backups as its word ("manual"), so never
+/// rename one, and a new one needs a backup format bump (older builds can't read it). Any other word reads as
+/// <see cref="Manual"/> (<see cref="LogSourceConverter"/>), so a backup can never fail to restore over it.
+/// </summary>
+[JsonConverter(typeof(LogSourceConverter))]
+public enum LogSource
+{
+    /// <summary>Typed in (the log dialog, from a piece, History or Stats).</summary>
+    [JsonStringEnumMemberName("manual")] Manual,
+    /// <summary>
+    /// A practice session, the Metronome's or the Timer's: the name is older than the Timer, and it's saved in logs and
+    /// backups, so it stays.
+    /// </summary>
+    [JsonStringEnumMemberName("metronome")] Metronome,
+    /// <summary>A plan step's session.</summary>
+    [JsonStringEnumMemberName("plan")] Plan,
+    /// <summary>Imported by older versions (nothing writes it now, but old logs have it).</summary>
+    [JsonStringEnumMemberName("import")] Import,
+}
+
+/// <summary>Reads and writes <see cref="LogSource"/> as its word; a word it doesn't know (or none) reads as <see cref="LogSource.Manual"/>.</summary>
+public sealed class LogSourceConverter : JsonConverter<LogSource>
+{
+    static readonly JsonStringEnumConverter<LogSource> Words = new();
+
+    public override LogSource Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.String) { reader.Skip(); return LogSource.Manual; }
+        var word = reader.GetString();
+        foreach (var source in Enum.GetValues<LogSource>())
+            if (Word(source) == word) return source;
+        return LogSource.Manual;
+    }
+
+    public override void Write(Utf8JsonWriter writer, LogSource value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(Word(value));
+
+    static readonly JsonSerializerOptions Plain = new() { Converters = { Words } };
+    /// <summary>The word a source is saved as ("manual").</summary>
+    public static string Word(LogSource source) => JsonSerializer.Serialize(source, Plain).Trim('"');
 }
 
 public static class Effort

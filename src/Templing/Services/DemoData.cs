@@ -160,7 +160,7 @@ public static class DemoData
                     Effort = effort,
                     Notes = rng.NextDouble() < 0.12 ? notes[rng.Next(notes.Length)] : null,
                     Logged = time,
-                    Source = rng.NextDouble() < 0.85 ? "metronome" : "manual",
+                    Source = rng.NextDouble() < 0.85 ? LogSource.Metronome : LogSource.Manual,
                 });
                 time = time.AddMinutes(minutes + 2);
             }
@@ -169,7 +169,7 @@ public static class DemoData
                 logs.Add(new PracticeLog
                 {
                     Id = $"demo-log-{logs.Count + 1:00000}", Date = date, PieceName = "Metronome", Value = 90 + rng.Next(5) * 10,
-                    DurationSec = (5 + rng.Next(10)) * 60, Logged = time, Source = "metronome",
+                    DurationSec = (5 + rng.Next(10)) * 60, Logged = time, Source = LogSource.Metronome,
                 });
         }
 
@@ -231,7 +231,7 @@ public static class DemoData
             if (plan == null) continue;
             log.PlanId = plan.Id;
             log.PlanName = plan.Name;
-            log.Source = "plan";
+            log.Source = LogSource.Plan;
         }
         foreach (var plan in practicePlans)
             plan.LastRun = logs.LastOrDefault(l => l.PlanId == plan.Id)?.Logged ?? plan.LastRun;

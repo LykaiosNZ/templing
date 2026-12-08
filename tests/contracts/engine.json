@@ -1,0 +1,27 @@
+{
+  "_about": "What .NET and the practice engine (clock.js, metronome.js) say to each other. EngineContractTests (C#) checks Services/EngineContract.cs and the report classes against this; engine-contract.test.js checks js/contract.js and what the clock reports, and metronome.test.js plays the sample configs. Change it only together with both sides.",
+  "phases": ["work", "rest", "countin", "stopped"],
+  "events": ["started", "state", "stopped", "finished"],
+  "finishReasons": ["interval", "training", "end", "rest"],
+  "trainingModes": ["time", "bars"],
+  "clockState": ["running", "paused", "phase", "active", "remaining", "round", "workElapsed", "finished", "event", "reason", "track"],
+  "clickState": ["step", "heardStep", "bar", "factor", "count", "beats", "unit", "barInPart", "trainingProgress", "trainingNext"],
+  "trainingNext": ["bars", "beats", "sec", "level"],
+  "clockConfig": {
+    "restFirstSec": 0,
+    "restOnly": false,
+    "holdAtEnd": false,
+    "interval": { "enabled": false, "workSec": 60, "restSec": 0, "rounds": 1, "cues": false }
+  },
+  "metronomeConfig": {
+    "steps": [{ "bpm": 120, "beatsPerBar": 4, "beatUnit": 4, "subdivision": 1, "bars": 0, "scoreBars": null }],
+    "playThrough": false,
+    "loop": false,
+    "step": 0,
+    "factor": 1,
+    "countIn": { "enabled": false, "bars": 1 },
+    "sound": "test",
+    "accentFirst": true,
+    "training": { "enabled": false, "startFactor": 1, "endFactor": 1, "mode": "time", "durationSec": 60, "everyBars": 4, "levels": [1, 1], "stopAtEnd": false }
+  }
+}

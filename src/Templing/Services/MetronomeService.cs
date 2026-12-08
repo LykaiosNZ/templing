@@ -413,31 +413,32 @@ public class MetronomeService : IAsyncDisposable
     private async Task PushConfig()
     {
         if (_mod == null) return;
+        await _mod.InvokeVoidAsync("configure", EngineContract.Serialize(Config()));
+    }
+
+    /// <summary>What metronome.js is configured with, as things stand.</summary>
+    private MetronomeConfig Config()
+    {
         var s = Settings;
         var tr = Training;
-        var cfg = new
-        {
-            steps = Sections.Select(x => new { bpm = x.Bpm, beatsPerBar = x.BeatsPerBar, beatUnit = x.BeatUnit, subdivision = x.Subdivision, bars = x.Length, scoreBars = x.ScoreBars }),
-            playThrough = PlayThrough && Sections.Count > 1,
-            loop = Loop,
-            step = CurrentStep,
-            factor = Factor,
-            countIn = new { enabled = s.CountIn, bars = s.CountInBars },
-            sound = Sound,
-            accentFirst = s.AccentFirst,
-            training = new
-            {
-                enabled = tr.Enabled,
-                startFactor = ToFactor(tr.Start),
-                endFactor = ToFactor(tr.End),
-                mode = tr.Mode == RampMode.EveryNBars ? "bars" : "time",
-                durationSec = tr.DurationMin * 60,
-                everyBars = tr.EveryBars,
-                levels = tr.Levels().Select(ToFactor),
-                stopAtEnd = tr.StopAtEnd,
-            },
-        };
-        await _mod.InvokeVoidAsync("configure", JsonSerializer.Serialize(cfg));
+        return new MetronomeConfig(
+            Steps: Sections.Select(x => new StepConfig(x.Bpm, x.BeatsPerBar, x.BeatUnit, x.Subdivision, x.Length, x.ScoreBars)).ToList(),
+            PlayThrough: PlayThrough && Sections.Count > 1,
+            Loop: Loop,
+            Step: CurrentStep,
+            Factor: Factor,
+            CountIn: new CountInConfig(s.CountIn, s.CountInBars),
+            Sound: Sound,
+            AccentFirst: s.AccentFirst,
+            Training: new TrainingConfig(
+                Enabled: tr.Enabled,
+                StartFactor: ToFactor(tr.Start),
+                EndFactor: ToFactor(tr.End),
+                Mode: tr.Mode.ToEngine(),
+                DurationSec: tr.DurationMin * 60,
+                EveryBars: tr.EveryBars,
+                Levels: tr.Levels().Select(ToFactor).ToList(),
+                StopAtEnd: tr.StopAtEnd));
     }
 
     /// <summary>
@@ -470,7 +471,7 @@ public class MetronomeService : IAsyncDisposable
     {
         if (clock.StartedBy != this) return;
         if (s.track is { ValueKind: JsonValueKind.Object } t && t.Deserialize<ClickState>() is { } click) Click = click;
-        if (s.running && s.phase == "work")
+        if (s.running && s.phase == ClockPhase.Work)
         {
             var v = ToValue(Click.factor);
             SessionMax = SessionMax is null ? v : Math.Max(SessionMax.Value, v);
@@ -478,8 +479,8 @@ public class MetronomeService : IAsyncDisposable
         }
         if (s.running) CurrentStep = Click.step;
         // keep showing where the ramp got to, as a factor only: the free metronome's saved tempo stays as you set it
-        if (s.@event is "stopped" or "finished" && Training.Enabled) Factor = Click.factor;
-        if (s.@event == "finished" && s.reason == "end") CurrentStep = 0; // played through to the end: the next run starts from the top
+        if (s.@event is ClockEvent.Stopped or ClockEvent.Finished && Training.Enabled) Factor = Click.factor;
+        if (s.@event == ClockEvent.Finished && s.reason == FinishReason.End) CurrentStep = 0; // played through to the end: the next run starts from the top
     }
 
     /// <summary>

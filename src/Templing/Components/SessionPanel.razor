@@ -38,7 +38,7 @@
     bool HasTime => Session.ActiveSec >= 1;
 
     /// <summary>Why it stopped: the page's reason, else the intervals finished, or you stopped it.</summary>
-    string Heading => EndHeading ?? (Clock.LastFinishReason == "interval" ? Strings.Session_Done : Strings.Session_Stopped);
+    string Heading => EndHeading ?? (Clock.LastFinishReason == FinishReason.Interval ? Strings.Session_Done : Strings.Session_Stopped);
 
     // the practised time ticks while playing, without any parameter changing
     protected override void OnInitialized() { Clock.Changed += OnChanged; Session.Changed += OnChanged; }

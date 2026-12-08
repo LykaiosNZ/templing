@@ -22,6 +22,7 @@
 // runs, and once on pause, stop and finish ({ phase: 'stopped', finished: reason }). The clock draws nothing itself.
 
 import * as audio from './audio.js';
+import { PHASE, EVENT, FINISH } from './contract.js';
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD = 0.12;
@@ -44,7 +45,7 @@ export function configure(json) { cfg = JSON.parse(json); }
 // ------------------------------------------------------------------ reading the run
 export function isRunning() { return !!(st && st.running); }
 // "work", "rest", "countin" (a track's lead-in), or "stopped" when no run is under way.
-export function phase() { return st && st.running ? st.phase : 'stopped'; }
+export function phase() { return st && st.running ? st.phase : PHASE.stopped; }
 export function isPaused() { return !!(st && st.running && st.paused); }
 // True while a run is playing track `t`.
 export function isPlaying(t) { return isRunning() && track === t; }
@@ -62,7 +63,7 @@ export function queueEvent(e) { queue.push(e); }
 // Changes the track's queued events in place (a new tempo: the bars waiting to be drawn show it).
 export function retag(fn) { for (const e of queue) fn(e); }
 // Sends the state to .NET now (the track changed something it shows).
-export function emitState() { emit('state'); }
+export function emitState() { emit(EVENT.state); }
 
 // The track jumped somewhere else (another section): what's queued to be drawn is stale, and if it was about to hold
 // at its end, it plays on instead.
@@ -80,12 +81,12 @@ export function restartWork(lead) {
     if (!st || !st.running) return false;
     st.pauseAt = null;
     queue.length = 0;
-    if (st.phase === 'rest') { resume(); return false; }
+    if (st.phase === PHASE.rest) { resume(); return false; }
     resumeRun(false);
-    if (lead && st.phase !== 'countin') { // (already counting in: the work time kept is still the one to come)
+    if (lead && st.phase !== PHASE.countin) { // (already counting in: the work time kept is still the one to come)
         accumulateActive();
         st.pausedPhaseRemain = st.phaseEnd === Infinity ? Infinity : st.phaseEnd - audio.now();
-        st.phase = 'countin';
+        st.phase = PHASE.countin;
     }
     return true;
 }
@@ -102,7 +103,7 @@ export function start(t) {
     const at = ctx.currentTime + 0.08;
     st = {
         running: true,
-        phase: 'work',
+        phase: PHASE.work,
         phaseEnd: Infinity,
         round: 1,
         active: 0,             // seconds of active playing (work phase, not count-in)
@@ -114,20 +115,20 @@ export function start(t) {
     track?.start(at);
     if (cfg.restFirstSec > 0) {
         // a rest before working, or a rest-only countdown
-        st.phase = 'rest';
+        st.phase = PHASE.rest;
         st.restStart = at;
         st.restEnd = at + cfg.restFirstSec;
         st.cuesDone = {};
     } else beginWork(at);
     audio.startTicker(scheduler, LOOKAHEAD_MS);
     raf = requestAnimationFrame(drawLoop);
-    emit('started');
+    emit(EVENT.started);
 }
 
 function beginWork(t) {
     const lead = track ? track.begin(t) : false;
     st.phaseEnd = Infinity; // set when the lead-in completes
-    st.phase = lead ? 'countin' : 'work';
+    st.phase = lead ? PHASE.countin : PHASE.work;
     if (!lead) startWorkClock(t);
 }
 
@@ -141,7 +142,7 @@ function startWorkClock(t) {
 
 // the track's lead-in is over: work starts at t
 function workBegins(t) {
-    st.phase = 'work';
+    st.phase = PHASE.work;
     st.activeFrom = t;
     if (st.pausedPhaseRemain !== undefined) {
         // carrying on after a restart: keep the remaining work time
@@ -157,8 +158,8 @@ function stopInternal(notify) {
     raf = null;
     queue.length = 0;
     if (st) { accumulateActive(); st.running = false; }
-    frameDisplays({ phase: 'stopped' });
-    if (notify) emit('stopped');
+    frameDisplays({ phase: PHASE.stopped });
+    if (notify) emit(EVENT.stopped);
 }
 
 // Stops the run (a run that has just finished reports its finish instead: it's over already). Nothing if neither.
@@ -167,13 +168,13 @@ export function stop() { if (!flushFinish() && st && st.running) stopInternal(tr
 // Ends a rest now: the next round starts as if the rest had run out (a rest-only countdown finishes).
 // Its 3-2-1 pips are skipped (they'd fall before the new start), the start cue still plays.
 export function skipRest() {
-    if (!st || !st.running || st.phase !== 'rest') return;
+    if (!st || !st.running || st.phase !== PHASE.rest) return;
     resume();
     const t = audio.now();
     st.restStart = t;
     st.restEnd = t + 0.05;
     scheduler();
-    emit('state');
+    emit(EVENT.state);
 }
 
 // Pausing freezes the run where it is: the clock stops, so the work or rest countdown, the speed trainer and the
@@ -195,7 +196,7 @@ export function pause(at) {
     raf = null;
     while (queue.length) consume(queue.shift(), false); // what's queued is as good as heard
     frameDisplays(displayState());
-    emit('state');
+    emit(EVENT.state);
 }
 
 // Carries on from a pause: every time still ahead moves on by the length of the pause, and the next click plays
@@ -220,7 +221,7 @@ function resumeRun(schedule) {
     raf = requestAnimationFrame(drawLoop);
     if (!schedule) return;
     scheduler();
-    emit('state');
+    emit(EVENT.state);
 }
 
 // Banks the active time up to `at`: now, or when work ends. The end of work is scheduled up to SCHEDULE_AHEAD early,
@@ -260,7 +261,7 @@ function scheduler() {
         if (st.pauseAt <= t) {
             pause(st.pauseAt);
             track?.heldAtEnd(); // show where resuming carries on (the top), not the last beat heard
-            emit('state');
+            emit(EVENT.state);
         }
         return;
     }
@@ -268,7 +269,7 @@ function scheduler() {
     const iv = cfg.interval;
 
     // rest phase: wait, play cues, then start the next round
-    if (st.phase === 'rest') {
+    if (st.phase === PHASE.rest) {
         if (iv.cues) {
             for (const n of [3, 2, 1]) {
                 const c = st.restEnd - n;
@@ -276,7 +277,7 @@ function scheduler() {
             }
         }
         if (st.restEnd <= horizon) {
-            if (cfg.restOnly) { finish(st.restEnd, 'rest'); return; }
+            if (cfg.restOnly) { finish(st.restEnd, FINISH.rest); return; }
             if (st.worked) st.round++;
             if (iv.cues) audio.cue(st.restEnd, 'cue-hi');
             beginWork(st.restEnd + (iv.cues ? 0.35 : 0));
@@ -286,15 +287,15 @@ function scheduler() {
     }
 
     // lead-in and work: the track schedules its clicks (a lead-in ending moves on to work in the same tick)
-    for (let k = 0; k < 4 && st.running && st.phase !== 'rest'; k++) {
-        if (st.phase === 'work' && st.lastActiveStamp == null) st.lastActiveStamp = Math.max(t, st.activeFrom);
+    for (let k = 0; k < 4 && st.running && st.phase !== PHASE.rest; k++) {
+        if (st.phase === PHASE.work && st.lastActiveStamp == null) st.lastActiveStamp = Math.max(t, st.activeFrom);
         if (!track) break;
-        const r = track.schedule(horizon, st.phase === 'work' ? st.phaseEnd : Infinity);
+        const r = track.schedule(horizon, st.phase === PHASE.work ? st.phaseEnd : Infinity);
         if (!r) break;
         if (r.work != null) { workBegins(r.work); continue; }
         if (r.end != null) {
-            if (cfg.holdAtEnd) { track.rewind(); st.pauseAt = r.end; emit('state'); }
-            else finish(r.end, 'end');
+            if (cfg.holdAtEnd) { track.rewind(); st.pauseAt = r.end; emit(EVENT.state); }
+            else finish(r.end, FINISH.end);
             return;
         }
         if (r.finish) { finish(r.at, r.finish); return; }
@@ -303,7 +304,7 @@ function scheduler() {
     // The 3-2-1 pips and the end of work are timed in seconds, not beats, so check them on every tick.
     // (Checked only when a beat was scheduled, a pip between beats came due after its time and played
     // late by a different amount each, so the pips sounded uneven at slow tempos.)
-    if (st.running && st.phase === 'work' && iv.enabled && st.phaseEnd !== Infinity) {
+    if (st.running && st.phase === PHASE.work && iv.enabled && st.phaseEnd !== Infinity) {
         if (iv.cues) {
             for (const n of [3, 2, 1]) {
                 const c = st.phaseEnd - n;
@@ -318,9 +319,9 @@ function scheduler() {
 function enterRestOrFinish(t) {
     accumulateActive(t);
     const iv = cfg.interval;
-    if (iv.rounds > 0 && st.round >= iv.rounds) { finish(t, 'interval'); return; }
+    if (iv.rounds > 0 && st.round >= iv.rounds) { finish(t, FINISH.interval); return; }
     if (iv.restSec <= 0) { st.round++; beginWork(t); return; }
-    st.phase = 'rest';
+    st.phase = PHASE.rest;
     st.restStart = t;
     st.restEnd = t + iv.restSec;
     st.cuesDone = {};
@@ -330,14 +331,14 @@ function enterRestOrFinish(t) {
 
 function finish(t, reason) {
     const at = Math.max(t, audio.now());
-    if (cfg.interval.cues || reason !== 'end') audio.cue(at, reason === 'rest' ? 'cue-hi' : 'cue-end');
+    if (cfg.interval.cues || reason !== FINISH.end) audio.cue(at, reason === FINISH.rest ? 'cue-hi' : 'cue-end');
     accumulateActive(at);
     st.finished = reason;
     st.running = false;
     audio.stopTicker();
     // wound down once the last sound has played; a start or stop before then does it at once (flushFinish), so it
     // can't stop the next run or report twice
-    const done = () => { pendingFinish = null; stopInternal(false); frameDisplays({ phase: 'stopped', finished: reason }); emit('finished', reason); };
+    const done = () => { pendingFinish = null; stopInternal(false); frameDisplays({ phase: PHASE.stopped, finished: reason }); emit(EVENT.finished, reason); };
     pendingFinish = { done, timer: setTimeout(done, Math.max(0, (t - audio.now()) * 1000) + 50) };
 }
 
@@ -358,7 +359,7 @@ function drawLoop() {
     frameDisplays(displayState());
     const ms = performance.now(), sec = shownSecond();
     // as the clock the pages show turns over, so it counts in even seconds (every 500 ms alone made the gaps uneven)
-    if (changed || sec !== lastSecond || ms - lastEmit > 500) { emit('state'); lastEmit = ms; lastSecond = sec; }
+    if (changed || sec !== lastSecond || ms - lastEmit > 500) { emit(EVENT.state); lastEmit = ms; lastSecond = sec; }
     if (st && ((st.running && !st.paused) || queue.length)) raf = requestAnimationFrame(drawLoop);
 }
 
@@ -370,7 +371,7 @@ function consume(e, visual) {
 
 // What the displays (the beat display, the Timer's ring) need from the run, on each frame
 function displayState() {
-    if (!st || !st.running) return { phase: 'stopped' };
+    if (!st || !st.running) return { phase: PHASE.stopped };
     return { phase: st.phase, now: now(), restStart: st.restStart, restEnd: st.restEnd,
         workStart: st.workStart, phaseEnd: st.phaseEnd === Infinity ? null : st.phaseEnd };
 }
@@ -380,21 +381,21 @@ function frameDisplays(s) {
 }
 
 function snapshot() {
-    if (!st) return { running: false, phase: 'stopped' };
+    if (!st) return { running: false, phase: PHASE.stopped };
     const t = now();
     let remaining = null;
     // measured from the block's start if that's still ahead: starts are scheduled a moment into the future
     // (a short lead so the first click isn't late), and counting that lead showed a 2:00 rest as 2:01
-    if (st.phase === 'rest') remaining = st.restEnd - Math.max(t, st.restStart ?? t);
-    else if (st.phase === 'work' && st.phaseEnd !== Infinity) remaining = st.phaseEnd - Math.max(t, st.workStart ?? t);
+    if (st.phase === PHASE.rest) remaining = st.restEnd - Math.max(t, st.restStart ?? t);
+    else if (st.phase === PHASE.work && st.phaseEnd !== Infinity) remaining = st.phaseEnd - Math.max(t, st.workStart ?? t);
     return {
         running: st.running,
         paused: !!(st.running && st.paused),
-        phase: st.running ? st.phase : 'stopped',
+        phase: st.running ? st.phase : PHASE.stopped,
         active: activeNow(),
         remaining,
         round: st.round,
-        workElapsed: st.phase === 'work' && st.workStart != null ? Math.max(0, t - st.workStart) : null,
+        workElapsed: st.phase === PHASE.work && st.workStart != null ? Math.max(0, t - st.workStart) : null,
         finished: st.finished || null,
         track: track ? track.snapshot(t, st.phase) : null,
     };
@@ -404,8 +405,8 @@ function snapshot() {
 function shownSecond() {
     if (!st || !st.running) return null;
     const t = now();
-    if (st.phase === 'rest') return Math.ceil(st.restEnd - Math.max(t, st.restStart ?? t));
-    if (st.phase !== 'work' || st.workStart == null) return null;
+    if (st.phase === PHASE.rest) return Math.ceil(st.restEnd - Math.max(t, st.restStart ?? t));
+    if (st.phase !== PHASE.work || st.workStart == null) return null;
     return st.phaseEnd !== Infinity ? Math.ceil(st.phaseEnd - Math.max(t, st.workStart)) : Math.floor(Math.max(0, t - st.workStart));
 }
 
