@@ -18,7 +18,7 @@ public class PracticeSession
     public PracticeSession(PracticeClock clock, DataStore store)
     {
         _clock = clock; _store = store;
-        _clock.Banked += sec => BankedSec += sec;
+        _clock.Banked += sec => { BankedSec += sec; _timeFrom = _clock.StartedBy; };
         _store.Changed += OnStoreChanged;
     }
 
@@ -37,6 +37,14 @@ public class PracticeSession
     public double BankedSec { get; private set; }
     /// <summary>Practice time so far (seconds), counting the run that's playing (a rest countdown isn't practice).</summary>
     public double ActiveSec => BankedSec + (_clock.IsRunning && !_clock.RestOnly ? _clock.State.active : 0);
+
+    /// <summary>
+    /// Who started the runs this session's practice time came from (as they told the clock), or null before any.
+    /// Only one does: switching between the Metronome and the Timer logs or discards the session first
+    /// (<c>PracticeGuard</c>). Lets each describe its own practice in the log, and leave others' alone.
+    /// </summary>
+    public object? TimeFrom => _timeFrom ?? (_clock.IsRunning && !_clock.RestOnly ? _clock.StartedBy : null);
+    private object? _timeFrom;
 
     public event Action? Changed;
     /// <summary>Something new was loaded (the session has started again). Handlers set themselves up for it.</summary>
@@ -89,6 +97,7 @@ public class PracticeSession
     public void Clear()
     {
         BankedSec = 0;
+        _timeFrom = null;
         Cleared?.Invoke();
         Changed?.Invoke();
     }

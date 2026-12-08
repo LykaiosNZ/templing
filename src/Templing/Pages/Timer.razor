@@ -14,7 +14,7 @@
 
 <PageTitle>@(Service.IsRunning ? $"{ClockText} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
 
-<PracticeGuard Route="timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" />
+<PracticeGuard Route="timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" SettleBefore="@(Runner.Active ? null : "metronome")" />
 <PracticeKeys Start="StartTimer" />
 
 <div class="page-head practice-head">
@@ -200,14 +200,14 @@
 
     protected override void OnInitialized()
     {
-        Clock.Changed += OnChanged;
-        Session.Changed += OnRunnerChanged;
-        Runner.Changed += OnRunnerChanged;
+        Clock.Changed += OnClockChanged;
+        Session.Changed += OnChanged;
+        Runner.Changed += OnChanged;
     }
 
-    void OnRunnerChanged() => InvokeAsync(StateHasChanged);
+    void OnChanged() => InvokeAsync(StateHasChanged);
 
-    void OnChanged()
+    void OnClockChanged()
     {
         var phase = Service.IsRunning ? Clock.State.phase : "stopped";
         if (phase != _lastPhase)
@@ -231,8 +231,8 @@
 
     public void Dispose()
     {
-        Clock.Changed -= OnChanged;
-        Session.Changed -= OnRunnerChanged;
-        Runner.Changed -= OnRunnerChanged;
+        Clock.Changed -= OnClockChanged;
+        Session.Changed -= OnChanged;
+        Runner.Changed -= OnChanged;
     }
 }

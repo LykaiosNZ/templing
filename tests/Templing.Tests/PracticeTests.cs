@@ -96,28 +96,49 @@ public class PracticeTests
     }
 
     [Fact]
-    public async Task A_session_with_the_click_logs_its_tempo_and_one_without_doesn_t()
+    public async Task A_metronome_session_logs_its_tempo_and_a_timer_session_doesn_t()
     {
-        var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Sections = [new Section { Bpm = 120 }] };
+        var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Sections = [new Section { Bpm = 120 }, new Section { Bpm = 100 }] };
         var (p, store, _) = await Init(piece);
         await p.Metro.LoadPieceAsync(store.GetPiece("a")!);
 
+        // nothing played yet (a quick log): the tempo it opens at
+        var log = p.Session.BuildLog();
+        Assert.Equal(90, log.Value);
+
+        // practised on the Timer: no click, so no tempo
         await p.Timer.StartAsync();
         p.Playing(30);
         p.Stopped(30);
-        var log = p.Session.BuildLog();
+        Assert.Same(p.Timer, p.Session.TimeFrom);
+        log = p.Session.BuildLog();
         Assert.Equal("a", log.PieceId);
         Assert.Equal(30, log.DurationSec);
         Assert.Null(log.Value);
 
+        // logged (the switch asks first); then on the metronome: the range heard
+        p.Session.Clear();
+        Assert.Null(p.Session.TimeFrom);
         await p.Metro.StartAsync();
         p.Clock.OnClockEvent("""{"running":true,"phase":"work","active":10,"track":{"factor":0.75}}""");
+        Assert.Same(p.Metro, p.Session.TimeFrom); // while it plays, too
         p.Clock.OnClockEvent("""{"running":true,"phase":"work","active":20,"track":{"factor":0.8}}""");
         p.Stopped(20);
         log = p.Session.BuildLog();
-        Assert.Equal(50, log.DurationSec);
+        Assert.Equal(20, log.DurationSec);
         Assert.Equal(96, log.Value);
         Assert.Equal(90, log.ValueMin);
+    }
+
+    [Fact]
+    public async Task Starting_over_a_run_stops_it_first_so_its_time_is_banked()
+    {
+        var (p, _, js) = await Init();
+        await p.Timer.StartAsync();
+        p.Playing(30);
+        await p.Metro.StartAsync();
+        var calls = Clock(js).Calls.Select(c => c.fn).ToList();
+        Assert.Equal(["stop", "start"], calls.Where(f => f is "stop" or "start").TakeLast(2));
     }
 
     [Fact]

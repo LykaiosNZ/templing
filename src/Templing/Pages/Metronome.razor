@@ -15,7 +15,7 @@
 
 <PageTitle>@(Session.Source == PracticeSource.Free ? Strings.Metronome_Free : $"{Session.Title} · {Strings.Nav_Metronome}") · Templing</PageTitle>
 
-<PracticeGuard Route="metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" />
+<PracticeGuard Route="metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" SettleBefore="@(Runner.Active ? null : "timer")" />
 <PracticeKeys Start="Metro.StartAsync" />
 <MetronomeKeys />
 
@@ -436,8 +436,8 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) _displayDrawn = false;
-        // the beat display (the metronome's) and the rest's countdown ring (the clock's)
-        if (!_displayDrawn && await Metro.RefreshDisplayAsync() && await Clock.RefreshDisplayAsync()) _displayDrawn = true;
+        // the beat display (its rests' countdown ring included)
+        if (!_displayDrawn && await Metro.RefreshDisplayAsync()) _displayDrawn = true;
     }
     static string Flag(bool on) => on ? "1" : "0";
 

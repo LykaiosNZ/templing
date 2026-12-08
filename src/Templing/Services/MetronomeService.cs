@@ -462,7 +462,6 @@ public class MetronomeService : IAsyncDisposable
     public async Task PreviewSoundAsync(string? id = null)
     {
         if (_mod == null) return;
-        await PushConfig();
         await _mod.InvokeVoidAsync("previewSound", ClickSounds.Resolve(id ?? Sound));
     }
 
@@ -490,12 +489,15 @@ public class MetronomeService : IAsyncDisposable
         if (s.@event == "finished" && s.reason == "end") CurrentStep = 0; // played through to the end: the next run starts from the top
     }
 
-    /// <summary>A log of the session is being built: if the click played in it, the tempo range heard, and the section.</summary>
+    /// <summary>
+    /// A log of the session is being built: the tempo (the range heard, else the tempo it's set to) and the section.
+    /// Not when the session's time came from someone else's runs (the Timer: no click, so no tempo to record).
+    /// </summary>
     private void DescribeLog(PracticeLog log)
     {
-        // no click, no tempo to record (practising on the Timer, say: type it in if you know it)
-        if (SessionMax is not { } max) return;
+        if (session.TimeFrom is { } from && from != this) return;
         var piece = session.Source == PracticeSource.Piece ? session.Piece : null;
+        var max = SessionMax ?? Value;
         var min = SessionMin;
         log.Unit = Unit;
         log.SectionId = piece != null && piece.Sections.Count > 1 && !PlayThrough ? RefSection.Id : null;
