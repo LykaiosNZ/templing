@@ -1,8 +1,8 @@
 // Beat display on the Metronome page (#metro-beats): a strip and/or a ring of segments, one per click (or per beat),
 // with a wider gap between beats. Segments fill as the bar plays and reset when the next bar starts.
 //
-// metronome.js drives it: click(e) as each click is heard, frame(state) on every animation frame while running (and
-// once on pause / stop), shift(d) when a pause ends. The host's data-* attributes, rendered by Metronome.razor, carry
+// metronome.js drives it (as the clock's click track): click(e) as each click is heard, frame(state) on every animation
+// frame while running (and once on pause / stop), shift(d) when a pause ends. The host's data-* attributes, rendered by Metronome.razor, carry
 // the user's Settings > Metronome choices and the meter to show while stopped; a change to them redraws.
 //
 // host data: style strip|ring|both · fill click|sweep · newbar clear|fade|empty · pulse 0|subtle|medium|strong · mark, subsShow, thin, paused 0|1

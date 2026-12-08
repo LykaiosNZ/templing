@@ -3,6 +3,7 @@
    running (then the running metronome is the preview). With DefaultOption, the first option is "Default (…)", value null. *@
 @implements IDisposable
 @inject MetronomeService Metro
+@inject PracticeClock Clock
 
 <div class="click-sound-picker">
     <MudSelect T="string" Value="Key" ValueChanged="Pick" ToStringFunc="Text" Label="@Label" aria-label="@(Label ?? Strings.Sound_Label)"
@@ -28,7 +29,7 @@
     <MudTooltip Text="@Strings.Sound_Next">
         <MudIconButton Icon="@Icons.Material.Rounded.ChevronRight" Size="Size.Small" aria-label="@Strings.Sound_Next" OnClick="() => Step(1)" />
     </MudTooltip>
-    @if (!Metro.IsRunning)
+    @if (!Clock.IsRunning)
     {
         <MudTooltip Text="@Strings.Sound_Play">
             <MudIconButton Icon="@Icons.Material.Rounded.PlayArrow" Size="Size.Small" aria-label="@string.Format(Strings.Sound_PlayName, ClickSounds.NameOf(Effective))" OnClick="Preview" />
@@ -72,5 +73,5 @@
         await Pick(all[(i + by + all.Count) % all.Count].Id);
     }
 
-    Task Preview() => Metro.IsRunning ? Task.CompletedTask : Metro.PreviewSoundAsync(Effective);
+    Task Preview() => Clock.IsRunning ? Task.CompletedTask : Metro.PreviewSoundAsync(Effective);
 }

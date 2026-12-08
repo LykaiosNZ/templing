@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject DataStore Store
 @inject MetronomeService Metro
+@inject PracticeSession Session
 @inject Shortcuts Keys
 @inject NavigationManager Nav
 @inject IDialogService Dialogs
@@ -216,7 +217,7 @@ else
     private async Task QuickLog()
     {
         var log = new PracticeLog { Date = DateTime.Today };
-        if (Metro.Source == MetronomeSource.Piece && Metro.Piece != null) { log = Metro.BuildSessionLog(); }
+        if (Session.Source == PracticeSource.Piece && Session.Piece != null) { log = Session.BuildLog(); }
         if (await LogDialog.ShowAsync(Dialogs, log, isNew: true)) Snackbar.Add(Strings.Log_Logged, Severity.Success);
     }
 

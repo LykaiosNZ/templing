@@ -1,10 +1,10 @@
 // The Timer page's ring (#timer-ring): the block's remaining time, drawn with the same countdown ring as the
 // Metronome's rest (shapes.js), so the two look the same. It drains clockwise from 12 o'clock as the block runs.
 //
-// metronome.js drives it: frame(state) on every animation frame while running, and once on pause / stop.
+// clock.js drives it: frame(state) on every animation frame while running, and once on pause / stop.
 // host data: full 1|0, what to show with no countdown running (a full ring before a timed block, else empty)
 //
-// When a block ends (work turns to rest or back, or the run finishes: metronome.js calls pulse()), two echoes ripple
+// When a block ends (work turns to rest or back, or the run finishes: clock.js calls pulse()), two echoes ripple
 // out from the ring, as the beat display's bar pulse does, in the colour of what comes next. Never on opening the page.
 
 import { svgEl, countdownRing, RING } from './shapes.js';

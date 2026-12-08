@@ -1,7 +1,8 @@
 @* What's been practised this session and what to do with it. Shared by the Metronome and the Timer, inside their stage.
    Nothing shows until there's practice time. While playing it's one line; once stopped (Ended) it offers Log and Discard. Hidden while a plan runs, because the plan bar handles logging then. *@
 @implements IDisposable
-@inject MetronomeService Metro
+@inject PracticeClock Clock
+@inject PracticeSession Session
 @inject PlanRunner Runner
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -10,12 +11,12 @@
 {
     <div class="session-end" role="region" aria-label="@Strings.Session_Label">
         <div class="session-end-title">
-            <span>@((Detail is null ? Strings.Session_Ended : Strings.Session_EndedDetail).Html(Heading, TextExtensions.Strong(Stats.Clock(Metro.SessionActiveSec)), Detail))</span>
+            <span>@((Detail is null ? Strings.Session_Ended : Strings.Session_EndedDetail).Html(Heading, TextExtensions.Strong(Stats.Clock(Session.ActiveSec)), Detail))</span>
         </div>
         <div class="session-end-actions">
             @if (HasTime)
             {
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Log">@string.Format(Strings.Session_Log, Stats.Clock(Metro.SessionActiveSec))</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Log">@string.Format(Strings.Session_Log, Stats.Clock(Session.ActiveSec))</MudButton>
             }
             @if (HasTime)
             {
@@ -26,7 +27,7 @@
 }
 else if (HasTime && !Runner.Active)
 {
-    <div class="session-line muted">@((Detail is null ? Strings.Session_Line : Strings.Session_LineDetail).Html(TextExtensions.Strong(Stats.Clock(Metro.SessionActiveSec)), Detail))</div>
+    <div class="session-line muted">@((Detail is null ? Strings.Session_Line : Strings.Session_LineDetail).Html(TextExtensions.Strong(Stats.Clock(Session.ActiveSec)), Detail))</div>
 }
 
 @code {
@@ -37,10 +38,10 @@ else if (HasTime && !Runner.Active)
     /// <summary>After the session was logged or discarded.</summary>
     [Parameter] public EventCallback OnClosed { get; set; }
 
-    bool HasTime => Metro.SessionActiveSec >= 1;
+    bool HasTime => Session.ActiveSec >= 1;
 
     /// <summary>Why it stopped: the intervals finished, the speed trainer hit its target, or you stopped it.</summary>
-    string Heading => Metro.LastFinishReason switch
+    string Heading => Clock.LastFinishReason switch
     {
         "interval" => Strings.Session_Done,
         "training" => Strings.Session_TargetReached,
@@ -48,28 +49,28 @@ else if (HasTime && !Runner.Active)
     };
 
     // the practised time ticks while playing, without any parameter changing
-    protected override void OnInitialized() => Metro.Changed += OnChanged;
+    protected override void OnInitialized() { Clock.Changed += OnChanged; Session.Changed += OnChanged; }
     void OnChanged() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Metro.Changed -= OnChanged;
+    public void Dispose() { Clock.Changed -= OnChanged; Session.Changed -= OnChanged; }
 
     async Task Log()
     {
-        if (await LogAsync(Metro, Dialogs, Snackbar)) await OnClosed.InvokeAsync();
+        if (await LogAsync(Clock, Session, Dialogs, Snackbar)) await OnClosed.InvokeAsync();
     }
 
     /// <summary>Stops, then logs the session through the log dialog (the panel's Log, the L key, the "Log it" snackbar).</summary>
-    public static async Task<bool> LogAsync(MetronomeService metro, IDialogService dialogs, ISnackbar snackbar)
+    public static async Task<bool> LogAsync(PracticeClock clock, PracticeSession session, IDialogService dialogs, ISnackbar snackbar)
     {
-        await metro.StopAsync();
-        if (!await LogDialog.ShowAsync(dialogs, metro.BuildSessionLog(), isNew: true)) return false;
-        metro.ResetSession();
+        await clock.StopAsync();
+        if (!await LogDialog.ShowAsync(dialogs, session.BuildLog(), isNew: true)) return false;
+        session.Clear();
         snackbar.Add(Strings.Session_Logged, Severity.Success);
         return true;
     }
 
     async Task Discard()
     {
-        Metro.ResetSession();
+        Session.Clear();
         await OnClosed.InvokeAsync();
     }
 }

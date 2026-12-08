@@ -1,5 +1,7 @@
 @* Work / rest interval settings, shared by the Metronome (its Intervals section) and the Timer (its Countdown). *@
 @inject MetronomeService Metro
+@inject TimerService TimerService
+@inject PracticeClock Clock
 @inject DataStore Store
 
 @if (Pinned)
@@ -46,11 +48,11 @@
 
     [Parameter, EditorRequired] public IntervalSettings Settings { get; set; } = default!;
 
-    /// <summary>A plan step sets the intervals right now.</summary>
-    bool Pinned => Metro.StepPinned;
+    /// <summary>Something (a plan step) pins the intervals right now.</summary>
+    bool Pinned => Clock.IntervalsPinned;
 
     /// <summary>What the fields show: the plan step's intervals while it sets them (a copy, never saved), else the user's.</summary>
-    IntervalSettings Shown => Pinned && Metro.EffectiveIntervals is var e
+    IntervalSettings Shown => Clock.Pinned is { } e
         ? new IntervalSettings { Enabled = true, WorkMin = e.WorkSec / 60, RestMin = e.RestSec / 60, Rounds = e.Rounds, VoiceCues = Settings.VoiceCues }
         : Settings;
     /// <summary>The Timer's countdown (its own presets) rather than the Metronome's intervals.</summary>
@@ -77,5 +79,5 @@
         await Apply();
     }
 
-    Task Apply() => Metro.ApplyAsync();
+    Task Apply() => Timer ? TimerService.ApplyAsync() : Metro.ApplyAsync();
 }

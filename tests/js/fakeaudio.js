@@ -1,10 +1,10 @@
-// A Web Audio stand-in for metronome.js: a clock the test moves by hand, and a record of every sound started on it.
+// A Web Audio stand-in for audio.js (the clock's cues and the metronome's clicks): a clock the test moves by hand, and a record of every sound started on it.
 //
-//   const audio = installFakeAudio();   // before importing metronome.js
+//   const audio = installFakeAudio();   // before importing clock.js / metronome.js
 //   audio.time                          // AudioContext.currentTime, in seconds
 //   audio.sounds                        // [{ time, kind }] in the order they were scheduled
 //
-// kind is what metronome.js asked for, read back from what it built: 'accent' (the hi sample), 'beat' (the
+// kind is what audio.js was asked for, read back from what it built: 'accent' (the hi sample), 'beat' (the
 // lo sample at 0.8: beats and the count-in), 'sub' (the lo sample at 0.4), or a cue: 'cue-hi', 'cue-lo', 'cue-end' (sine tones).
 
 const param = (value = 0) => ({ value, setValueAtTime() { }, exponentialRampToValueAtTime() { }, linearRampToValueAtTime() { } });

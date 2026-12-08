@@ -19,7 +19,11 @@ builder.Services.AddMudServices(c =>
 // MudBlazor's own text from Strings (Mud_ keys), so a translation covers it too
 builder.Services.AddTransient<MudLocalizer, AppMudLocalizer>();
 builder.Services.AddSingleton<DataStore>();
+// practice: the clock (work / rest, practice time), what's being practised, and what runs the clock
+builder.Services.AddSingleton<PracticeClock>();
+builder.Services.AddSingleton<PracticeSession>();
 builder.Services.AddSingleton<MetronomeService>();
+builder.Services.AddSingleton<TimerService>();
 builder.Services.AddSingleton<Shortcuts>();
 builder.Services.AddSingleton<ScoreImport>();
 builder.Services.AddSingleton<PlanRunner>();

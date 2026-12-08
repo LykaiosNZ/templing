@@ -1,16 +1,18 @@
-// The metronome engine, run on a fake audio clock: what it plays, when, and what it reports to .NET.
+// The practice clock (clock.js) and the metronome's click track (metronome.js), run on a fake audio clock: what they
+// play, when, and what they report to .NET.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { installFakeAudio } from './fakeaudio.js';
 import { installFakeWorker, throttlePageTimers } from './fakeworker.js';
 
-let m, audio, events;
+let m, audio, events, clock, metro, track;
 
-// what MetronomeService.PushConfig sends, at 120 bpm in 4/4 with everything off
+// what PracticeClock and MetronomeService send between them, at 120 bpm in 4/4 with everything off.
+// `silent: true` runs the clock without the click track (the Timer); `pauseAtEnd` is the clock's holdAtEnd.
 function config(o = {}) {
     return {
         steps: [{ bpm: 120, beatsPerBar: 4, beatUnit: 4, subdivision: 1, bars: 0 }],
         playThrough: false, loop: false, step: 0, factor: 1,
-        volume: 0.8, sound: 'test', accentFirst: true, silent: false, restFirstSec: 0, restOnly: false,
+        volume: 0.8, sound: 'test', accentFirst: true, silent: false, restFirstSec: 0, restOnly: false, pauseAtEnd: false,
         ...o,
         countIn: { enabled: false, bars: 1, ...o.countIn },
         training: { enabled: false, startFactor: 1, endFactor: 1, mode: 'time', durationSec: 60, everyBars: 4, levels: [1, 1], stopAtEnd: false, ...o.training },
@@ -18,8 +20,16 @@ function config(o = {}) {
     };
 }
 
+// one config, split between the two modules
+function send(c) {
+    const { interval, restFirstSec, restOnly, pauseAtEnd, silent, ...click } = c;
+    clock.configure(JSON.stringify({ interval, restFirstSec, restOnly, holdAtEnd: pauseAtEnd }));
+    metro.configure(JSON.stringify(click));
+    track = silent ? null : 'metronome';
+}
+
 async function configure(o) {
-    m.configure(JSON.stringify(config(o)));
+    send(config(o));
     await m.loadSound('test'); // the click samples, so clicks aren't the stand-in tick
 }
 
@@ -45,9 +55,17 @@ beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'Date'] });
     vi.resetModules();
     audio = installFakeAudio();
-    m = await import('../../src/Templing/wwwroot/js/metronome.js');
+    clock = await import('../../src/Templing/wwwroot/js/clock.js');
+    metro = await import('../../src/Templing/wwwroot/js/metronome.js');
+    track = 'metronome';
+    m = {
+        start: () => clock.start(track), stop: clock.stop, pause: clock.pause, resume: clock.resume, skipRest: clock.skipRest,
+        isRunning: clock.isRunning, restartSection: metro.restartSection, setStep: metro.setStep, loadSound: metro.loadSound,
+        configure: json => send(JSON.parse(json)),
+    };
     events = [];
-    m.init({ invokeMethodAsync: (name, json) => { events.push({ name, ...JSON.parse(json) }); return Promise.resolve(); } });
+    // the click track's part of each report is read alongside the clock's
+    clock.init({ invokeMethodAsync: (name, json) => { const s = JSON.parse(json); events.push({ name, ...s, ...s.track }); return Promise.resolve(); } });
 });
 
 afterEach(() => {
@@ -115,7 +133,7 @@ describe('clicks', () => {
         expect(warn).toHaveBeenCalled();
     });
 
-    it('silent runs make no sound and skip the count-in, but still count practice time', async () => {
+    it('the clock on its own (the Timer) makes no sound and has no count-in, but still counts practice time', async () => {
         await configure({ silent: true, countIn: { enabled: true, bars: 1 } });
         m.start();
         expect(last('started').phase).toBe('work');
@@ -332,7 +350,7 @@ describe('sections', () => {
         expect(last('finished').reason).toBe('end');
     });
 
-    it('pauses at the end in a plan step, holding its countdown, and carries on from the top', async () => {
+    it('holds at the end when the run lasts its intervals (a plan step), keeping its countdown, and carries on from the top', async () => {
         await configure({ steps: two, playThrough: true, pauseAtEnd: true, interval: { enabled: true, workSec: 60, restSec: 0, rounds: 1 } });
         m.start();
         advance(4);
@@ -459,7 +477,7 @@ describe('events to .NET', () => {
         const stops = vi.fn();
         window.addEventListener('templing-stop', stops);
         m.start();
-        expect(last('started')).toMatchObject({ name: 'OnEngineEvent', running: true, phase: 'work', step: 0 });
+        expect(last('started')).toMatchObject({ name: 'OnClockEvent', running: true, phase: 'work', step: 0 });
         m.stop();
         expect(last('stopped')).toMatchObject({ running: false, phase: 'stopped' });
         expect(stops).toHaveBeenCalled();

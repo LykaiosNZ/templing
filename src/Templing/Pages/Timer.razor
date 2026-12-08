@@ -2,14 +2,17 @@
 @page "/timer/free"
 @page "/timer/piece/{PieceId}"
 @implements IDisposable
-@inject MetronomeService Metro
+@inject PracticeClock Clock
+@inject PracticeSession Session
+@* the page's class is Timer, so the service goes by Service here *@
+@inject TimerService Service
 @inject DataStore Store
 @inject NavigationManager Nav
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject PlanRunner Runner
 
-<PageTitle>@(Metro.IsRunning ? $"{Clock} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
+<PageTitle>@(Service.IsRunning ? $"{ClockText} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
 
 <PracticeGuard Route="timer" />
 <PracticeKeys Timer="true" Start="StartTimer" />
@@ -31,7 +34,7 @@
                 <MudText Typo="Typo.body2" Class="muted">@string.Format(Strings.Timer_LastStepOf, Runner.Plan?.Name)</MudText>
             }
         }
-        else if (Metro.Piece is { } it && Metro.Source == MetronomeSource.Piece)
+        else if (Session.Piece is { } it && Session.Source == PracticeSource.Piece)
         {
             <MudText Typo="Typo.overline" Class="muted hide-phone">@it.Type.Label()</MudText>
             <h1 class="page-title" tabindex="-1">@it.Name</h1>
@@ -55,18 +58,18 @@
         <div class="ring-box">
             <div class="timer-ring">
                 @* drawn by countdown.js, with the same ring as the Metronome's rest *@
-                <div id="timer-ring" class="countdown" data-full="@(RingFull ? "1" : "0")" data-paused="@(Metro.IsPaused ? "1" : "0")"></div>
+                <div id="timer-ring" class="countdown" data-full="@(RingFull ? "1" : "0")" data-paused="@(Clock.IsPaused ? "1" : "0")"></div>
                 <div class="timer-center" role="timer" aria-live="off">
                     <div class="timer-phase" aria-live="polite">@PhaseLabel</div>
                     @if (CanSetTime)
                     {
                         <MudTooltip Text="@Strings.Timer_SetTime">
-                            <button type="button" class="timer-clock" aria-label="@string.Format(Strings.Timer_SetTimeNow, Clock)" @onclick="SetTimeAsync">@Clock</button>
+                            <button type="button" class="timer-clock" aria-label="@string.Format(Strings.Timer_SetTimeNow, ClockText)" @onclick="SetTimeAsync">@ClockText</button>
                         </MudTooltip>
                     }
                     else
                     {
-                        <div class="timer-clock">@Clock</div>
+                        <div class="timer-clock">@ClockText</div>
                     }
                     <div class="timer-sub">@SubLabel</div>
                 </div>
@@ -76,21 +79,21 @@
         <div class="transport">
             <div class="transport-side start">
                 <span class="transport-slot">
-                    @if (Metro.IsRunning)
+                    @if (Service.IsRunning)
                     {
                         <MudTooltip Text="@Strings.Key_Stop">
-                            <MudIconButton Icon="@Icons.Material.Rounded.Stop" aria-label="@Strings.Key_Stop" OnClick="() => Metro.StopAsync()" />
+                            <MudIconButton Icon="@Icons.Material.Rounded.Stop" aria-label="@Strings.Key_Stop" OnClick="() => Clock.StopAsync()" />
                         </MudTooltip>
                     }
                 </span>
             </div>
-            <PlayButton Start="StartTimer" />
+            <PlayButton Owner="Service" Start="StartTimer" />
             <div class="transport-side">
                 <span class="transport-slot">
                     @if (Rest)
                     {
                         <MudTooltip Text="@Strings.Key_SkipRest">
-                            <MudIconButton Icon="@Icons.Material.Rounded.SkipNext" aria-label="@Strings.Key_SkipRest" OnClick="() => Metro.SkipRestAsync()" />
+                            <MudIconButton Icon="@Icons.Material.Rounded.SkipNext" aria-label="@Strings.Key_SkipRest" OnClick="() => Clock.SkipRestAsync()" />
                         </MudTooltip>
                     }
                 </span>
@@ -103,11 +106,11 @@
 
 <OptionsRail @ref="_rail">
     <Strip>
-        <RailToggle Title="@Strings.Intervals_AudioCues" Icon="@Icons.Material.Rounded.Campaign" On="Metro.Settings.Timer.VoiceCues" OnToggle="ToggleCues" />
+        <RailToggle Title="@Strings.Intervals_AudioCues" Icon="@Icons.Material.Rounded.Campaign" On="Service.Settings.VoiceCues" OnToggle="ToggleCues" />
     </Strip>
     <ChildContent>
         <RailSection Title="@Strings.Timer_Countdown" Icon="@Icons.Material.Rounded.Timelapse">
-            <IntervalsEditor Settings="Metro.Settings.Timer" Timer="true" />
+            <IntervalsEditor Settings="Service.Settings" Timer="true" />
         </RailSection>
     </ChildContent>
 </OptionsRail>
@@ -117,43 +120,40 @@
     string? _lastPhase;
     bool _dismissed;
 
-    bool Rest => Metro.IsRunning && Metro.State.phase == "rest";
+    bool Rest => Service.IsRunning && Clock.State.phase == "rest";
     /// <summary>On a running plan's rest step.</summary>
     bool PlanRest => Runner.Active && Runner.Current is { Kind: PlanStepKind.Rest };
-    bool Work => Metro.IsRunning && Metro.State.phase == "work";
-    bool ShowEndPanel => !Runner.Active && !Metro.IsRunning && !_dismissed && Metro.SessionActiveSec >= 1;
+    bool Work => Service.IsRunning && Clock.State.phase == "work";
+    bool ShowEndPanel => !Runner.Active && !Service.IsRunning && !_dismissed && Session.ActiveSec >= 1;
 
     /// <summary>Ready, outside a plan: clicking the clock sets the time (one block of it).</summary>
-    bool CanSetTime => !Metro.IsRunning && !ShowEndPanel && !Runner.Active && !Metro.StepPinned;
+    bool CanSetTime => !Service.IsRunning && !ShowEndPanel && !Runner.Active && !Clock.IntervalsPinned;
 
     async Task SetTimeAsync()
     {
-        if (await TimeDialog.ShowAsync(Dialogs, Metro.EffectiveIntervals.WorkSec) is not { } sec) return;
-        var iv = Metro.Settings.Timer;
-        iv.WorkMin = sec / 60;
-        iv.Rounds = 1;
-        await Metro.ApplyAsync();
+        if (await TimeDialog.ShowAsync(Dialogs, Service.EffectiveIntervals.WorkSec) is not { } sec) return;
+        await Service.SetTimeAsync(sec);
     }
 
-    string PhaseClass => (!Metro.IsRunning ? (ShowEndPanel ? "phase-done" : "phase-idle") : Rest ? "phase-rest" : "phase-work")
-        + (Metro.IsPaused ? " paused" : "");
+    string PhaseClass => (!Service.IsRunning ? (ShowEndPanel ? "phase-done" : "phase-idle") : Rest ? "phase-rest" : "phase-work")
+        + (Clock.IsPaused ? " paused" : "");
 
-    string PhaseLabel => !Metro.IsRunning ? (ShowEndPanel ? "" : Strings.Timer_Ready)
-        : Metro.IsPaused ? Strings.Status_Paused
-        : Metro.RestOnlyRunning || Rest ? Strings.Intervals_Rest
+    string PhaseLabel => !Service.IsRunning ? (ShowEndPanel ? "" : Strings.Timer_Ready)
+        : Clock.IsPaused ? Strings.Status_Paused
+        : Service.RestOnlyRunning || Rest ? Strings.Intervals_Rest
         : Strings.Timer_Practise;
 
-    string Clock
+    string ClockText
     {
         get
         {
-            if (!Metro.IsRunning)
+            if (!Service.IsRunning)
             {
-                if (ShowEndPanel && Metro.SessionActiveSec >= 1) return Stats.Clock(Metro.SessionActiveSec);
-                return Stats.Clock(Metro.EffectiveIntervals.WorkSec);
+                if (ShowEndPanel && Session.ActiveSec >= 1) return Stats.Clock(Session.ActiveSec);
+                return Stats.Clock(Service.EffectiveIntervals.WorkSec);
             }
-            if (Metro.State.remaining is { } rem) return Stats.Clock(Math.Ceiling(rem));
-            return Stats.Clock(Metro.State.workElapsed ?? 0);
+            if (Clock.State.remaining is { } rem) return Stats.Clock(Math.Ceiling(rem));
+            return Stats.Clock(Clock.State.workElapsed ?? 0);
         }
     }
 
@@ -161,28 +161,28 @@
     {
         get
         {
-            var iv = Metro.EffectiveIntervals;
-            if (!Metro.IsRunning)
+            var iv = Service.EffectiveIntervals;
+            if (!Service.IsRunning)
             {
-                if (ShowEndPanel && Metro.SessionActiveSec >= 1) return Strings.Timer_PractisedSession;
+                if (ShowEndPanel && Session.ActiveSec >= 1) return Strings.Timer_PractisedSession;
                 if (iv.Rounds == 1) return "";
                 var rounds = iv.Rounds == 0 ? Strings.Timer_Endless : Strings.Timer_Rounds.Plural(iv.Rounds);
                 return iv.RestSec > 0 ? $"{rounds} · {string.Format(Strings.Timer_Rests, Stats.Clock(iv.RestSec))}" : rounds;
             }
-            if (Metro.RestOnlyRunning) return Strings.Timer_Remaining;
-            if (Metro.State.remaining is null) return Strings.Timer_Elapsed;
-            return iv.Rounds > 1 ? string.Format(Strings.Timer_RoundOf, Metro.State.round, iv.Rounds) : Rest ? Strings.Timer_UntilWork : Strings.Timer_Remaining;
+            if (Service.RestOnlyRunning) return Strings.Timer_Remaining;
+            if (Clock.State.remaining is null) return Strings.Timer_Elapsed;
+            return iv.Rounds > 1 ? string.Format(Strings.Timer_RoundOf, Clock.State.round, iv.Rounds) : Rest ? Strings.Timer_UntilWork : Strings.Timer_Remaining;
         }
     }
 
     // the ring with no countdown running: full before a timed block, empty once it's over (or counting up)
-    bool RingFull => Metro.IsRunning ? Metro.State.remaining is not null : !ShowEndPanel && Metro.EffectiveIntervals.WorkSec > 0;
+    bool RingFull => Service.IsRunning ? Clock.State.remaining is not null : !ShowEndPanel && Service.EffectiveIntervals.WorkSec > 0;
 
     bool _ringDrawn;
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) _ringDrawn = false;
-        if (!_ringDrawn && await Metro.RefreshDisplayAsync()) _ringDrawn = true;
+        if (!_ringDrawn && await Clock.RefreshDisplayAsync()) _ringDrawn = true;
     }
 
 
@@ -192,15 +192,16 @@
         {
             var piece = Store.GetPiece(PieceId);
             if (piece == null) { Nav.NavigateTo("timer"); return; }
-            if (!Metro.IsRunning) await Metro.LoadPieceAsync(piece);
+            if (!Clock.IsRunning) await Session.LoadPieceAsync(piece);
         }
-        else if (Nav.Uri.EndsWith("/timer/free") && !Metro.IsRunning) await Metro.LoadFreeAsync();
-        if (!Metro.IsRunning) await Metro.SetSilentAsync(true);
+        else if (Nav.Uri.EndsWith("/timer/free") && !Clock.IsRunning) await Session.LoadFreeAsync();
+        await Service.UseAsync();
     }
 
     protected override void OnInitialized()
     {
-        Metro.Changed += OnChanged;
+        Clock.Changed += OnChanged;
+        Session.Changed += OnRunnerChanged;
         Runner.Changed += OnRunnerChanged;
     }
 
@@ -208,10 +209,10 @@
 
     void OnChanged()
     {
-        var phase = Metro.IsRunning ? Metro.State.phase : "stopped";
+        var phase = Service.IsRunning ? Clock.State.phase : "stopped";
         if (phase != _lastPhase)
         {
-            if (Metro.IsRunning) _dismissed = false;
+            if (Service.IsRunning) _dismissed = false;
             _lastPhase = phase;
         }
         InvokeAsync(StateHasChanged);
@@ -220,17 +221,18 @@
     Task StartTimer()
     {
         _dismissed = false;
-        return Metro.StartTimerAsync();
+        return Service.StartAsync();
     }
 
-    Task Apply() => Metro.ApplyAsync();
+    Task Apply() => Service.ApplyAsync();
     OptionsRail? _rail;
-    Task ToggleCues() { Metro.Settings.Timer.VoiceCues = !Metro.Settings.Timer.VoiceCues; return Metro.ApplyAsync(); }
+    Task ToggleCues() { Service.Settings.VoiceCues = !Service.Settings.VoiceCues; return Service.ApplyAsync(); }
 
 
     public void Dispose()
     {
-        Metro.Changed -= OnChanged;
+        Clock.Changed -= OnChanged;
+        Session.Changed -= OnRunnerChanged;
         Runner.Changed -= OnRunnerChanged;
     }
 }

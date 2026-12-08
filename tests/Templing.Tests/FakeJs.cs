@@ -7,7 +7,7 @@ namespace Templing.Tests;
 /// <summary>
 /// A stand-in for the browser: <c>import("./js/db.js")</c> gives an in-memory IndexedDB (stores of JSON rows keyed by Id),
 /// any other module records its calls and returns defaults. Enough to run <see cref="DataStore"/>, <see cref="Backup"/>
-/// and the C# side of <see cref="MetronomeService"/> without a browser.
+/// and the C# side of the practice services (<see cref="PracticeClock"/>, <see cref="MetronomeService"/>…) without a browser.
 /// </summary>
 public sealed class FakeJs : IJSRuntime
 {

@@ -1,4 +1,4 @@
-// A Worker stand-in that runs the real script a page hands it, so a test can drive metronome.js's tick worker.
+// A Worker stand-in that runs the real script a page hands it, so a test can drive audio.js's tick worker.
 //
 //   const workers = installFakeWorker();   // after vi.useFakeTimers(), before the code under test makes one
 //   workers                                // every Worker made, each with .messages (what the page posted) and .terminated

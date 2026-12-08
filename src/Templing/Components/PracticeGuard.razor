@@ -2,11 +2,11 @@
    the browser warns too on reload or close. Moving within the page (another piece or section) doesn't ask, and
    plans stop the engine themselves before changing step, so they never hit this. *@
 @implements IDisposable
-@inject MetronomeService Metro
+@inject PracticeClock Clock
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
 
-<NavigationLock OnBeforeInternalNavigation="Confirm" ConfirmExternalNavigation="Metro.IsRunning" />
+<NavigationLock OnBeforeInternalNavigation="Confirm" ConfirmExternalNavigation="Clock.IsRunning" />
 
 @code {
     /// <summary>This page's routes ("metronome", "timer"): navigating among them isn't leaving.</summary>
@@ -14,18 +14,18 @@
 
     async Task Confirm(LocationChangingContext ctx)
     {
-        if (!Metro.IsRunning) return;
+        if (!Clock.IsRunning) return;
         var path = Nav.ToBaseRelativePath(ctx.TargetLocation);
         if (path.Equals(Route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Route + "/", StringComparison.OrdinalIgnoreCase)) return;
-        var ok = Metro.Silent
+        var ok = Clock.Owner is TimerService
             ? await ConfirmDialog.ShowAsync(Dialogs, Strings.Guard_StopTimer, Strings.Guard_StopsTimer, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing)
             : await ConfirmDialog.ShowAsync(Dialogs, Strings.Guard_StopMetronome, Strings.Guard_StopsMetronome, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing);
-        if (ok == true) await Metro.StopAsync();
+        if (ok == true) await Clock.StopAsync();
         else ctx.PreventNavigation();
     }
 
     // ConfirmExternalNavigation follows the running state
-    protected override void OnInitialized() => Metro.Changed += OnChanged;
+    protected override void OnInitialized() => Clock.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Metro.Changed -= OnChanged;
+    public void Dispose() => Clock.Changed -= OnChanged;
 }
