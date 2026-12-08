@@ -20,6 +20,7 @@ builder.Services.AddMudServices(c =>
 builder.Services.AddTransient<MudLocalizer, AppMudLocalizer>();
 builder.Services.AddSingleton<DataStore>();
 // practice: the clock (work / rest, practice time), what's being practised, and what runs the clock
+builder.Services.AddSingleton<SoundOutput>();
 builder.Services.AddSingleton<PracticeClock>();
 builder.Services.AddSingleton<PracticeSession>();
 builder.Services.AddSingleton<MetronomeService>();

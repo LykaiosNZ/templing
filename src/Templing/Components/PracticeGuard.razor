@@ -11,15 +11,16 @@
 @code {
     /// <summary>This page's routes ("metronome", "timer"): navigating among them isn't leaving.</summary>
     [Parameter, EditorRequired] public string Route { get; set; } = "";
+    /// <summary>The question ("Stop the metronome?") and what it means, when leaving while practice runs.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
 
     async Task Confirm(LocationChangingContext ctx)
     {
         if (!Clock.IsRunning) return;
         var path = Nav.ToBaseRelativePath(ctx.TargetLocation);
         if (path.Equals(Route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Route + "/", StringComparison.OrdinalIgnoreCase)) return;
-        var ok = Clock.Owner is TimerService
-            ? await ConfirmDialog.ShowAsync(Dialogs, Strings.Guard_StopTimer, Strings.Guard_StopsTimer, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing)
-            : await ConfirmDialog.ShowAsync(Dialogs, Strings.Guard_StopMetronome, Strings.Guard_StopsMetronome, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing);
+        var ok = await ConfirmDialog.ShowAsync(Dialogs, Title, Text, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing);
         if (ok == true) await Clock.StopAsync();
         else ctx.PreventNavigation();
     }

@@ -487,9 +487,9 @@ public class AppSettings
     public bool LibraryList { get; set; }
     /// <summary>Plans shows plans as a list (rows) instead of cards.</summary>
     public bool PlansList { get; set; }
-    /// <summary>The Metronome's interval presets; null = the built-in ones (IntervalsEditor.MetronomeDefaults).</summary>
+    /// <summary>The Metronome's interval presets; null = the built-in ones (IntervalPresets.Metronome).</summary>
     public List<IntervalPreset>? MetronomeIntervalPresets { get; set; }
-    /// <summary>The Timer's countdown presets; null = the built-in ones (IntervalsEditor.TimerDefaults).</summary>
+    /// <summary>The Timer's countdown presets; null = the built-in ones (IntervalPresets.Timer).</summary>
     public List<IntervalPreset>? TimerIntervalPresets { get; set; }
     /// <summary>Plans: save each step's log automatically when it finishes instead of asking.</summary>
     public bool AutoLogPlanSteps { get; set; }

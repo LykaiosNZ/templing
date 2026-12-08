@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject DataStore Store
 @inject MetronomeService Metro
+@inject SoundOutput Sound
 @inject PracticeSession Session
 @inject Shortcuts Keys
 @inject NavigationManager Nav
@@ -131,6 +132,7 @@ else
         ApplyColours();
         Store.Changed += OnStoreChanged;
         await Keys.InitAsync();
+        await Sound.InitAsync();
         await Metro.InitAsync();
         await Runner.RestoreAsync(); // resume a plan that was running before a refresh
         RegisterGlobalKeys();

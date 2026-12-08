@@ -94,12 +94,17 @@ public class MetronomeServiceTests
     }
 
     [Fact]
-    public async Task Muting_sends_zero_volume()
+    public async Task Muting_sends_zero_volume_and_a_new_volume_unmutes()
     {
-        var piece = new Piece();
-        var (metro, js) = await Init(piece);
-        await metro.SetMutedAsync(true);
-        Assert.Equal(0, Config(js).GetProperty("volume").GetDouble());
+        var (store, js) = await FakeJs.StoreAsync();
+        var sound = new SoundOutput(js, store);
+        await sound.InitAsync();
+        await sound.SetMutedAsync(true);
+        Assert.Equal(0.0, js.Modules["./js/audio.js"].Calls.Last(c => c.fn == "setVolume").args[0]);
+        await sound.SetVolumeAsync(0.5);
+        Assert.False(sound.Muted);
+        Assert.Equal(0.5, js.Modules["./js/audio.js"].Calls.Last(c => c.fn == "setVolume").args[0]);
+        Assert.Equal(0.5, store.Settings.Metronome.Volume);
     }
 
     /// <summary>An edited copy, as the piece dialog saves it.</summary>

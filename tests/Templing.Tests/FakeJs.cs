@@ -47,6 +47,8 @@ public class FakeModule : IJSObjectReference
     public virtual ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
     {
         Calls.Add((identifier, args ?? []));
+        // a function returning a JS object (metronome.js's clickTrack): a module of its own, to be passed back
+        if (typeof(TValue) == typeof(IJSObjectReference)) return ValueTask.FromResult((TValue)(object)new FakeModule());
         return ValueTask.FromResult(default(TValue)!);
     }
 

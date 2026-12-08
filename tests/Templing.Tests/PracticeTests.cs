@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Templing.Tests;
 
-/// <summary>The practice clock, the session, and the Metronome and Timer that run the clock.</summary>
+/// <summary>The practice clock, the session, and the Metronome and Timer that start the clock.</summary>
 public class PracticeTests
 {
     static async Task<(Practice p, DataStore store, FakeJs js)> Init(params Piece[] pieces)
@@ -20,15 +20,16 @@ public class PracticeTests
     static object? LastStart(FakeJs js) => Clock(js).Calls.Last(c => c.fn == "start").args[0];
 
     [Fact]
-    public async Task The_metronome_runs_the_clock_with_its_click_and_the_timer_without()
+    public async Task Starting_the_metronome_starts_the_clock_with_its_click_and_the_timer_without()
     {
         var (p, store, js) = await Init();
         store.Settings.Metronome.Interval = new IntervalSettings { Enabled = false, WorkMin = 3 };
         store.Settings.Metronome.Timer = new IntervalSettings { WorkMin = 20, Rounds = 1, VoiceCues = true };
 
         await p.Metro.StartAsync();
-        Assert.Equal("metronome", LastStart(js));
+        Assert.IsType<FakeModule>(LastStart(js)); // the click track
         Assert.False(ClockConfig(js).GetProperty("interval").GetProperty("enabled").GetBoolean());
+        Assert.Same(p.Metro, p.Clock.StartedBy);
 
         await p.Timer.StartAsync();
         Assert.Null(LastStart(js));
@@ -36,12 +37,14 @@ public class PracticeTests
         Assert.True(iv.GetProperty("enabled").GetBoolean()); // the Timer is its countdown
         Assert.Equal(1200, iv.GetProperty("workSec").GetDouble());
         Assert.True(iv.GetProperty("cues").GetBoolean());
+        Assert.Same(p.Timer, p.Clock.StartedBy);
     }
 
     [Fact]
     public async Task The_click_track_knows_nothing_of_intervals_and_the_clock_nothing_of_tempo()
     {
-        var (_, _, js) = await Init();
+        var (p, _, js) = await Init();
+        await p.Metro.StartAsync();
         var click = ClickConfig(js);
         Assert.False(click.TryGetProperty("interval", out _));
         Assert.False(click.TryGetProperty("silent", out _));
@@ -54,6 +57,7 @@ public class PracticeTests
     public async Task Pinned_intervals_apply_to_either_and_hold_at_the_end()
     {
         var (p, _, js) = await Init();
+        await p.Timer.StartAsync();
         await p.Clock.PinAsync(new Intervals(true, 300, 60, 2));
         Assert.Equal(new Intervals(true, 300, 60, 2), p.Metro.EffectiveIntervals);
         Assert.Equal(new Intervals(true, 300, 60, 2), p.Timer.EffectiveIntervals);
@@ -92,23 +96,28 @@ public class PracticeTests
     }
 
     [Fact]
-    public async Task A_metronome_session_logs_its_tempo_and_a_timer_session_doesn_t()
+    public async Task A_session_with_the_click_logs_its_tempo_and_one_without_doesn_t()
     {
         var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Sections = [new Section { Bpm = 120 }] };
         var (p, store, _) = await Init(piece);
         await p.Metro.LoadPieceAsync(store.GetPiece("a")!);
-        await p.Metro.StartAsync();
-        p.Stopped(60);
 
+        await p.Timer.StartAsync();
+        p.Playing(30);
+        p.Stopped(30);
         var log = p.Session.BuildLog();
         Assert.Equal("a", log.PieceId);
-        Assert.Equal(60, log.DurationSec);
-        Assert.Equal(90, log.Value);
-
-        await p.Timer.UseAsync();
-        log = p.Session.BuildLog();
-        Assert.Equal("a", log.PieceId);
+        Assert.Equal(30, log.DurationSec);
         Assert.Null(log.Value);
+
+        await p.Metro.StartAsync();
+        p.Clock.OnClockEvent("""{"running":true,"phase":"work","active":10,"track":{"factor":0.75}}""");
+        p.Clock.OnClockEvent("""{"running":true,"phase":"work","active":20,"track":{"factor":0.8}}""");
+        p.Stopped(20);
+        log = p.Session.BuildLog();
+        Assert.Equal(50, log.DurationSec);
+        Assert.Equal(96, log.Value);
+        Assert.Equal(90, log.ValueMin);
     }
 
     [Fact]
@@ -136,18 +145,30 @@ public class PracticeTests
     }
 
     [Fact]
-    public async Task The_page_that_s_open_runs_the_clock_but_not_mid_run()
+    public async Task Each_is_running_only_when_it_started_the_clock()
     {
         var (p, _, _) = await Init();
-        Assert.Same(p.Metro, p.Clock.Owner);
-        await p.Timer.UseAsync();
-        Assert.Same(p.Timer, p.Clock.Owner);
-
         await p.Timer.StartAsync();
         p.Playing(1);
-        await p.Metro.UseAsync();
-        Assert.Same(p.Timer, p.Clock.Owner);
-        Assert.False(p.Metro.IsRunning);
         Assert.True(p.Timer.IsRunning);
+        Assert.False(p.Metro.IsRunning);
+
+        await p.Metro.StartAsync();
+        p.Playing(1);
+        Assert.True(p.Metro.IsRunning);
+        Assert.False(p.Timer.IsRunning);
+    }
+
+    [Fact]
+    public async Task Intervals_edited_mid_run_reach_the_run_that_s_playing_only()
+    {
+        var (p, store, js) = await Init();
+        await p.Timer.StartAsync();
+        p.Playing(1);
+        store.Settings.Metronome.Interval.WorkMin = 7;
+        await p.Metro.ApplyAsync(); // the metronome's intervals: not the Timer's run
+        Assert.Equal(store.Settings.Metronome.Timer.WorkMin * 60, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
+        await p.Timer.SetTimeAsync(600);
+        Assert.Equal(600, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
     }
 }

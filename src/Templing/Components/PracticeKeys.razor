@@ -1,64 +1,32 @@
-@* The practice shortcuts (Hotkeys' "Metronome" group), live only on the Metronome and Timer pages: practice stays on
-   its page, so Space on the Library never starts a click you can't see. The Timer gets the keys that mean something there. *@
+@* The practice shortcuts every practice page has (play/pause, stop, skip rest, sound, log), live only on the Metronome
+   and Timer pages: practice stays on its page, so Space on the Library never starts something you can't see. What Space
+   starts is the page's to say. The Metronome adds its own keys (MetronomeKeys). *@
 @implements IDisposable
 @inject Shortcuts Keys
-@inject MetronomeService Metro
-@inject TimerService TimerService
 @inject PracticeClock Clock
 @inject PracticeSession Session
+@inject SoundOutput Sound
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
 @code {
-    /// <summary>The Timer page: play/pause, stop, skip rest, sound and log only (no tempo, sections or metronome options).</summary>
-    [Parameter] public bool Timer { get; set; }
-    /// <summary>How Space starts a run when nothing is running (the Timer starts its countdown rather than the click).</summary>
-    [Parameter] public Func<Task>? Start { get; set; }
+    /// <summary>How Space starts a run when nothing is running.</summary>
+    [Parameter, EditorRequired] public Func<Task> Start { get; set; } = default!;
 
     readonly List<IDisposable> _keys = new();
 
     protected override void OnInitialized()
     {
         void Key(Hotkey k, Func<Task> run) => _keys.Add(Keys.Register(this, k, run));
-        async Task Toggle(string name, Func<bool> flip)
-        {
-            var on = flip();
-            await Metro.ApplyAsync();
-            Snackbar.Add(string.Format(on ? Strings.Common_SwitchedOn : Strings.Common_SwitchedOff, name), Severity.Normal);
-        }
-
-        IClockOwner owner = Timer ? TimerService : Metro;
-        Key(Hotkeys.PlayPause, () => Clock.PlayPauseAsync(owner, Start));
+        Key(Hotkeys.PlayPause, () => Clock.PlayPauseAsync(Start));
         Key(Hotkeys.Stop, () => Clock.StopAsync());
         Key(Hotkeys.SkipRest, () => Clock.SkipRestAsync());
         Key(Hotkeys.Mute, async () =>
         {
-            await Metro.SetMutedAsync(!Metro.Muted);
-            Snackbar.Add(string.Format(Metro.Muted ? Strings.Common_SwitchedOff : Strings.Common_SwitchedOn, Strings.Keys_Sound), Severity.Normal);
+            await Sound.SetMutedAsync(!Sound.Muted);
+            Snackbar.Add(string.Format(Sound.Muted ? Strings.Common_SwitchedOff : Strings.Common_SwitchedOn, Strings.Keys_Sound), Severity.Normal);
         });
         Key(Hotkeys.LogSession, () => SessionPanel.LogAsync(Clock, Session, Dialogs, Snackbar));
-        if (Timer) return;
-
-        Key(Hotkeys.RestartSection, () => Metro.RestartSectionAsync());
-        Key(Hotkeys.TempoUp, () => Metro.NudgeAsync(1));
-        Key(Hotkeys.TempoDown, () => Metro.NudgeAsync(-1));
-        Key(Hotkeys.TempoUp5, () => Metro.NudgeAsync(5));
-        Key(Hotkeys.TempoDown5, () => Metro.NudgeAsync(-5));
-        Key(Hotkeys.NextSection, () => Metro.NextStepAsync());
-        Key(Hotkeys.PrevSection, () => Metro.PrevStepAsync());
-        Key(Hotkeys.Tap, () => Metro.TapAsync());
-        Key(Hotkeys.CountIn, () => Toggle(Strings.CountIn_Name, () => Metro.Settings.CountIn = !Metro.Settings.CountIn));
-        Key(Hotkeys.SpeedTrainer, async () =>
-        {
-            if (Metro.TrainingPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return; }
-            await Metro.SetTrainingEnabledAsync(!Metro.Training.Enabled);
-            Snackbar.Add(string.Format(Metro.Training.Enabled ? Strings.Common_SwitchedOn : Strings.Common_SwitchedOff, Strings.Trainer_Name), Severity.Normal);
-        });
-        Key(Hotkeys.IntervalTrainer, () =>
-        {
-            if (Clock.IntervalsPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return Task.CompletedTask; }
-            return Toggle(Strings.Intervals_TrainerName, () => Metro.Settings.Interval.Enabled = !Metro.Settings.Interval.Enabled);
-        });
     }
 
     public void Dispose() { foreach (var k in _keys) k.Dispose(); }

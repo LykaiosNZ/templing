@@ -12,7 +12,7 @@ function config(o = {}) {
     return {
         steps: [{ bpm: 120, beatsPerBar: 4, beatUnit: 4, subdivision: 1, bars: 0 }],
         playThrough: false, loop: false, step: 0, factor: 1,
-        volume: 0.8, sound: 'test', accentFirst: true, silent: false, restFirstSec: 0, restOnly: false, pauseAtEnd: false,
+        sound: 'test', accentFirst: true, silent: false, restFirstSec: 0, restOnly: false, pauseAtEnd: false,
         ...o,
         countIn: { enabled: false, bars: 1, ...o.countIn },
         training: { enabled: false, startFactor: 1, endFactor: 1, mode: 'time', durationSec: 60, everyBars: 4, levels: [1, 1], stopAtEnd: false, ...o.training },
@@ -25,7 +25,7 @@ function send(c) {
     const { interval, restFirstSec, restOnly, pauseAtEnd, silent, ...click } = c;
     clock.configure(JSON.stringify({ interval, restFirstSec, restOnly, holdAtEnd: pauseAtEnd }));
     metro.configure(JSON.stringify(click));
-    track = silent ? null : 'metronome';
+    track = !silent;
 }
 
 async function configure(o) {
@@ -57,10 +57,10 @@ beforeEach(async () => {
     audio = installFakeAudio();
     clock = await import('../../src/Templing/wwwroot/js/clock.js');
     metro = await import('../../src/Templing/wwwroot/js/metronome.js');
-    track = 'metronome';
+    track = true;
     m = {
-        start: () => clock.start(track), stop: clock.stop, pause: clock.pause, resume: clock.resume, skipRest: clock.skipRest,
-        isRunning: clock.isRunning, restartSection: metro.restartSection, setStep: metro.setStep, loadSound: metro.loadSound,
+        start: () => clock.start(track ? metro.clickTrack() : null), stop: clock.stop, pause: clock.pause, resume: clock.resume, skipRest: clock.skipRest,
+        isRunning: clock.isRunning, restartSection: () => metro.restartSection(), setStep: metro.setStep, loadSound: metro.loadSound,
         configure: json => send(JSON.parse(json)),
     };
     events = [];

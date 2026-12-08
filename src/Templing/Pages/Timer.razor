@@ -14,8 +14,8 @@
 
 <PageTitle>@(Service.IsRunning ? $"{ClockText} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
 
-<PracticeGuard Route="timer" />
-<PracticeKeys Timer="true" Start="StartTimer" />
+<PracticeGuard Route="timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" />
+<PracticeKeys Start="StartTimer" />
 
 <div class="page-head practice-head">
     <div>
@@ -87,7 +87,7 @@
                     }
                 </span>
             </div>
-            <PlayButton Owner="Service" Start="StartTimer" />
+            <PlayButton Start="StartTimer" />
             <div class="transport-side">
                 <span class="transport-slot">
                     @if (Rest)
@@ -110,7 +110,8 @@
     </Strip>
     <ChildContent>
         <RailSection Title="@Strings.Timer_Countdown" Icon="@Icons.Material.Rounded.Timelapse">
-            <IntervalsEditor Settings="Service.Settings" Timer="true" />
+            <IntervalsEditor Settings="Service.Settings" Presets="Store.Settings.TimerIntervalPresets ?? IntervalPresets.Timer" Changed="Apply"
+                             Locked="Clock.Pinned" LockedNote="@Strings.Plan_SetByStep" />
         </RailSection>
     </ChildContent>
 </OptionsRail>
@@ -195,7 +196,6 @@
             if (!Clock.IsRunning) await Session.LoadPieceAsync(piece);
         }
         else if (Nav.Uri.EndsWith("/timer/free") && !Clock.IsRunning) await Session.LoadFreeAsync();
-        await Service.UseAsync();
     }
 
     protected override void OnInitialized()
