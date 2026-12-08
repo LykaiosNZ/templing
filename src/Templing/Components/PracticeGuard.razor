@@ -1,8 +1,9 @@
-@* Practice stays on its page, and so does its session. Leaving the Metronome or the Timer for any other page with
-   practice time not yet logged asks to log or discard it first (stopping the clock); with none, leaving while it runs
-   asks to stop it. The browser warns too on reload or close. Moving within the page (another piece or section)
-   doesn't ask, and while a plan runs (Settle off) it logs its own steps and stops the clock itself before changing
-   step, so leaving only asks to stop. *@
+@* Practice stays on its page, and so does its session. Leaving the Metronome or the Timer for any other page, or
+   opening something else on it (another piece, custom metronome or the free one), with practice time not yet logged
+   asks to log or discard it first (stopping the clock); with none, leaving while it runs asks to stop it. The browser
+   warns too on reload or close. Moving to another section of the same piece doesn't ask. While a plan runs (Settle
+   off) it logs its own steps and stops the clock itself before changing step, so leaving only asks to stop.
+   Either question pauses the clock while it's open, and Keep going carries on. *@
 @implements IDisposable
 @inject PracticeClock Clock
 @inject PracticeSession Session
@@ -23,10 +24,27 @@
 
     bool Unlogged => Session.ActiveSec >= 1;
 
+    /// <summary>Opening this part of the page ("/piece/{id}", "/preset/{id}", "/free", "") loads something else in.</summary>
+    bool Replaces(string rest)
+    {
+        var parts = rest.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return false; // the page as it is
+        return parts[0].ToLowerInvariant() switch
+        {
+            "piece" when parts.Length > 1 => Session.WouldReplace(PracticeSource.Piece, Uri.UnescapeDataString(parts[1])),
+            "preset" when parts.Length > 1 => Session.WouldReplace(PracticeSource.Preset, Uri.UnescapeDataString(parts[1])),
+            "free" => Session.WouldReplace(PracticeSource.Free, null),
+            _ => false,
+        };
+    }
+
     async Task Confirm(LocationChangingContext ctx)
     {
-        var path = Nav.ToBaseRelativePath(ctx.TargetLocation);
-        if (path.Equals(Route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Route + "/", StringComparison.OrdinalIgnoreCase)) return;
+        var path = Nav.ToBaseRelativePath(ctx.TargetLocation).Split('?', '#')[0];
+        var staying = path.Equals(Route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Route + "/", StringComparison.OrdinalIgnoreCase);
+        if (staying && (!Settle || !Replaces(path[Route.Length..]))) return; // the same thing, or a plan's step (the plan logs it)
+        // pause first: that also brings the session's time up to date, which decides the question
+        var playing = await PauseWhileAskingAsync();
         if (Settle && Unlogged)
         {
             var time = Stats.Clock(Session.ActiveSec);
@@ -40,14 +58,28 @@
                 Session.Clear();
                 return;
             }
-            ctx.PreventNavigation(); // kept going, or the log was cancelled
+            ctx.PreventNavigation();
+            if (answer == null && playing) await Clock.ResumeAsync(); // kept going (a cancelled log stays paused, as it was)
             return;
         }
-        if (!Clock.IsRunning) return;
+        if (staying || !Clock.IsRunning)
+        {
+            if (playing) await Clock.ResumeAsync(); // under a second: nothing to ask
+            return;
+        }
         var ok = await ConfirmDialog.ShowAsync(Dialogs, Title, Text, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing);
         if (ctx.CancellationToken.IsCancellationRequested) return;
-        if (ok == true) await Clock.StopAsync();
-        else ctx.PreventNavigation();
+        if (ok == true) { await Clock.StopAsync(); return; }
+        ctx.PreventNavigation();
+        if (playing) await Clock.ResumeAsync();
+    }
+
+    /// <summary>Pauses a run that's playing while the question is open. True if it was playing (to carry on after).</summary>
+    async Task<bool> PauseWhileAskingAsync()
+    {
+        var playing = Clock.IsRunning && !Clock.IsPaused;
+        if (playing) await Clock.PauseAsync();
+        return playing;
     }
 
     // ConfirmExternalNavigation follows the running state and the session's time

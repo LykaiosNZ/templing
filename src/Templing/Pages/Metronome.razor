@@ -475,6 +475,7 @@
         var preset = Metro.ToPreset(name);
         await Store.SavePresetAsync(preset);
         Snackbar.Add(string.Format(Strings.Common_Saved, name), Severity.Success);
+        Session.BecomePreset(preset); // it's what's playing: carry on as it, session and all
         Nav.NavigateTo($"metronome/preset/{preset.Id}");
     }
 

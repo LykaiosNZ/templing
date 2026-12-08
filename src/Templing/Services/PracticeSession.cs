@@ -63,6 +63,17 @@ public class PracticeSession
     public void NotifyTitleChanged() => Changed?.Invoke();
 
     // ------------------------------------------------------------ loading
+    /// <summary>
+    /// Loading this (a piece's or custom metronome's id, or null for free) would start a new session, the time so far
+    /// gone. False for what's loaded already (a piece's other section included).
+    /// </summary>
+    public bool WouldReplace(PracticeSource source, string? id) => source switch
+    {
+        PracticeSource.Piece => !(Source == PracticeSource.Piece && Piece?.Id == id),
+        PracticeSource.Preset => !(Source == PracticeSource.Preset && Preset?.Id == id),
+        _ => Source != PracticeSource.Free,
+    };
+
     public Task<bool> LoadFreeAsync() =>
         Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null, null);
 
@@ -72,6 +83,16 @@ public class PracticeSession
     /// </summary>
     public Task<bool> LoadPieceAsync(Piece piece, string? sectionId = null) =>
         Source == PracticeSource.Piece && Piece?.Id == piece.Id ? Task.FromResult(false) : LoadAsync(PracticeSource.Piece, piece, sectionId, null);
+
+    /// <summary>
+    /// What's loaded was just saved as a custom metronome (Save as): it carries on as that, the session's time and the
+    /// run included, rather than loading it again.
+    /// </summary>
+    public void BecomePreset(MetronomePreset preset)
+    {
+        Source = PracticeSource.Preset; Piece = null; SectionId = null; Preset = preset;
+        Changed?.Invoke();
+    }
 
     /// <summary>Loads a custom metronome (stopping whatever plays), even the one loaded already: it starts again as saved.</summary>
     public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(PracticeSource.Preset, null, null, preset);
