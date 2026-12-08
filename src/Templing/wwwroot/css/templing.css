@@ -108,6 +108,17 @@ kbd {
 .show-phone { display: none !important; }
 @media (max-width: 700px) { .hide-phone { display: none !important; } .show-phone { display: inline-flex !important; } }
 .appbar-log { margin: 0 6px; }
+/* the app bar's practice time (PracticeTime): today's logged time, then this session's clock while there's one */
+.appbar-time { display: flex; align-items: center; gap: 12px; margin: 0 8px; font-size: .9rem; white-space: nowrap; }
+.appbar-time-part { display: inline-flex; align-items: center; gap: 4px; }
+.appbar-time-part .mud-icon-root { opacity: .75; }
+.appbar-session { color: var(--accent-ink); font-weight: 600; }
+.appbar-session .num { font-variant-numeric: tabular-nums; }
+.appbar-session[data-paused="true"] { color: var(--muted); }
+/* phones: one part, the session's clock while there's one; the narrowest drop the icons too (the session's colour still marks it) */
+@media (max-width: 700px) { .appbar-time { margin: 0 4px; } .appbar-time:has(.appbar-session) > :has(.appbar-today) { display: none; } }
+@media (max-width: 520px) { .appbar-time .mud-icon-root { display: none; } }
+
 /* the demo build: a label next to the brand */
 .demo-chip { margin-left: 10px; }
 
@@ -888,7 +899,6 @@ button.timer-clock:focus-visible { outline: 2px solid var(--ring); outline-offse
 .beat-display[data-paused="1"], .beat-display[data-paused="1"] .bd-rest, .countdown[data-paused="1"] { --bd-on: var(--muted); --cd-on: var(--muted); }
 .beat-display[data-paused="1"] .bd-center, .timer-stage.paused .timer-clock { opacity: .45; }
 .timer-stage.paused .timer-phase { color: var(--ink-2); } /* as the Metronome's Paused chip */
-.session-line { font-size: .9rem; }
 .session-end { width: 100%; max-width: 560px; border-radius: 4px; padding: 14px 16px; background: var(--card-2); border: 1px solid var(--ring); display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .session-end-title { font-size: 1.05rem; }
 .session-end-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
