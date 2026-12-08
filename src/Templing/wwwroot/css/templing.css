@@ -110,6 +110,8 @@ kbd {
 .appbar-log { margin: 0 6px; }
 /* the app bar's practice time (PracticeTime): today's logged time, then this session's clock while there's one */
 .appbar-time { display: flex; align-items: center; gap: 12px; margin: 0 8px; font-size: .9rem; white-space: nowrap; }
+/* the tooltips' wrappers are blocks, whose line box left the text above the middle */
+.appbar-time > .mud-tooltip-root { display: flex; }
 .appbar-time-part { display: inline-flex; align-items: center; gap: 4px; }
 .appbar-time-part .mud-icon-root { opacity: .75; }
 .appbar-session { color: var(--accent-ink); font-weight: 600; }
