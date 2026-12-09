@@ -17,7 +17,7 @@
 
 <PageTitle>@(Session.Source == PracticeSource.Free ? Strings.Metronome_Free : $"{Session.Title} · {Strings.Nav_Metronome}") · Templing</PageTitle>
 
-<PracticeGuard Page="PracticePage.Metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" Settle="!Runner.Active" />
+<PracticeGuard Page="PracticePage.Metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" Settle="!Runner.Active" AskedElsewhere="Runner.WouldLeaveStep" />
 <PracticeKeys Start="Metro.StartAsync" />
 <MetronomeKeys />
 

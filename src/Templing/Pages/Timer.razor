@@ -15,7 +15,7 @@
 
 <PageTitle>@(Service.IsRunning ? $"{ClockText} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
 
-<PracticeGuard Page="PracticePage.Timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" Settle="!Runner.Active" />
+<PracticeGuard Page="PracticePage.Timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" Settle="!Runner.Active" AskedElsewhere="Runner.WouldLeaveStep" />
 <PracticeKeys Start="StartTimer" />
 
 <div class="page-head practice-head">

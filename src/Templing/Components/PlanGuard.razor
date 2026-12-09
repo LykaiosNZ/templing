@@ -1,0 +1,17 @@
+@* A running plan's practice stays on its step. Opening another piece, custom metronome or the free one on the Metronome
+   or the Timer, from anywhere (the Metronome's picker, a piece's practise buttons in the Library…), would leave the step
+   behind with its intervals still pinned, so it asks to end the plan first (PlanRunner.ConfirmOpenAsync, which decides
+   and asks). In MainLayout beside PracticePrompts, so it's always there, whichever page is open and whether or not the
+   plan bar shows. PracticeGuard stays out of the navigations this asks about (its AskedElsewhere), so only one asks. *@
+@inject PlanRunner Runner
+@inject NavigationManager Nav
+
+<NavigationLock OnBeforeInternalNavigation="KeepToStep" />
+
+@code {
+    async Task KeepToStep(LocationChangingContext ctx)
+    {
+        if (!await Runner.ConfirmOpenAsync(Routes.ParsePractice(Nav, ctx.TargetLocation)) && !ctx.CancellationToken.IsCancellationRequested)
+            ctx.PreventNavigation();
+    }
+}

@@ -161,7 +161,8 @@ public class PlanRunner
     /// shows the log dialog (auto-log is only for steps that reach their end); backing out of it stays. False to stay.
     /// </summary>
     /// <param name="verb">What's about to happen, as a button ("Leave this step"); the title asks it.</param>
-    public async Task<bool> ConfirmLeaveAsync(string verb)
+    /// <param name="why">Why it's asked, said first, if not the user's own press.</param>
+    public async Task<bool> ConfirmLeaveAsync(string verb, string? why = null)
     {
         if (Current is not { } step) return true;
         var title = string.Format(Strings.Common_Question, verb);
@@ -169,10 +170,10 @@ public class PlanRunner
         {
             var text = Free ? string.Format(Strings.PlanBar_UnloggedFree, Stats.Duration((int)UnloggedSec))
                 : string.Format(Strings.PlanBar_Unlogged, Stats.Duration((int)UnloggedSec), Describe(step));
-            return await _settler.AskAsync(title, text, Strings.Practice_LogIt, () => StepLog(step)) is Settled.Logged or Settled.Discarded;
+            return await _settler.AskAsync(title, Because(why, text), Strings.Practice_LogIt, () => StepLog(step)) is Settled.Logged or Settled.Discarded;
         }
         if (!_clock.IsRunning) return true;
-        return await _settler.ConfirmStopAsync(title, step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning, verb);
+        return await _settler.ConfirmStopAsync(title, Because(why, step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning), verb);
     }
 
     /// <summary>Move to the next step, or end. With <see cref="AppSettings.AutoStartPlanSteps"/> on, a piece step starts straight away.</summary>
@@ -281,6 +282,45 @@ public class PlanRunner
         State = StepState.Running;
         Changed?.Invoke();
     }
+
+    /// <summary>
+    /// Opening this address would practise something other than the current step (another piece, a custom metronome or
+    /// the free one), which only ending the plan allows. A piece step's own piece is fine (any section, on either page),
+    /// and so is anything on a free step, or a practice page as it is.
+    /// </summary>
+    public bool WouldLeaveStep(PracticeAddress? to) =>
+        Current is { } s && s.Kind != PlanStepKind.Free && to?.Opens is { } opens
+        && !(s.Kind == PlanStepKind.Piece && opens is OpensPiece p && p.PieceId == s.PieceId);
+
+    /// <summary>
+    /// Before opening <paramref name="to"/> (the Metronome's picker, a piece's practise buttons…): if it would leave the
+    /// step (<see cref="WouldLeaveStep"/>), with its intervals still pinned, ask to end the plan, and end it. False to stay.
+    /// </summary>
+    public async Task<bool> ConfirmOpenAsync(PracticeAddress? to)
+    {
+        if (Plan is not { } plan || !WouldLeaveStep(to)) return true;
+        var name = to!.Opens switch
+        {
+            OpensPiece p => _store.GetPiece(p.PieceId)?.Name,
+            OpensPreset p => _store.Presets.FirstOrDefault(x => x.Id == p.PresetId)?.Name,
+            _ => null,
+        };
+        var why = name != null ? string.Format(Strings.PlanBar_OpeningEnds, name, plan.Name) : string.Format(Strings.PlanBar_OtherEnds, plan.Name);
+        if (!await ConfirmEndAsync(why)) return false;
+        await EndAsync();
+        return true;
+    }
+
+    /// <summary>Before ending the plan: log or discard the step's practice time, or keep going (false).</summary>
+    /// <param name="why">What ends it, said first, if not the user's own End.</param>
+    public async Task<bool> ConfirmEndAsync(string? why = null)
+    {
+        if (HasUnlogged || _clock.IsRunning) return await ConfirmLeaveAsync(Strings.Plan_End, why);
+        return await _settler.ConfirmStopAsync(Strings.Plan_EndTitle,
+            Because(why, string.Format(Strings.PlanBar_EndMessage, Index + 1, Plan?.Steps.Count)), Strings.Plan_End);
+    }
+
+    private static string Because(string? why, string text) => why == null ? text : $"{why} {text}";
 
     private string Path => _nav.ToBaseRelativePath(_nav.Uri).Split('?', '#')[0];
     private bool OnPage(string url) => string.Equals(Path, url, StringComparison.OrdinalIgnoreCase);

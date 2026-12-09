@@ -2,7 +2,8 @@
    opening something else on it (another piece, custom metronome or the free one), with practice time not yet logged
    asks to log or discard it first (stopping the clock); with none, leaving while it runs asks to stop it. The browser
    warns too on reload or close. Moving to another section of the same piece doesn't ask. While a plan runs (Settle
-   off) it logs its own steps and stops the clock itself before changing step, so leaving only asks to stop.
+   off) it logs its own steps and stops the clock itself before changing step, so leaving only asks to stop; opening
+   something other than the step is the plan's to ask about (PlanGuard: it ends the plan), handed in as AskedElsewhere.
    Either question pauses the clock while it's open, and Keep going carries on. *@
 @implements IDisposable
 @inject PracticeClock Clock
@@ -20,6 +21,11 @@
     [Parameter, EditorRequired] public string Text { get; set; } = "";
     /// <summary>Ask to log or discard unlogged practice on leaving. Off while something else logs it (a plan).</summary>
     [Parameter] public bool Settle { get; set; } = true;
+    /// <summary>
+    /// Navigations someone else asks about, and settles (a running plan's step, which ending the plan settles): this stays
+    /// out of them, so only one question shows. Decided before anything is awaited, as every lock is asked at once.
+    /// </summary>
+    [Parameter] public Func<PracticeAddress?, bool>? AskedElsewhere { get; set; }
 
     bool Unlogged => Session.ActiveSec >= 1;
 
@@ -35,6 +41,7 @@
     async Task Confirm(LocationChangingContext ctx)
     {
         var target = Routes.ParsePractice(Nav, ctx.TargetLocation);
+        if (AskedElsewhere?.Invoke(target) == true) return;
         var staying = target?.Page == Page;
         if (staying && (!Settle || !Replaces(target!.Opens))) return; // the same thing, or a plan's step (the plan logs it)
         // pause first: that also brings the session's time up to date, which decides the question
