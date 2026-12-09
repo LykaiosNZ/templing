@@ -53,6 +53,9 @@ public class SessionSettler
 
     private IPracticePrompts Ask => Prompts ?? throw new InvalidOperationException("Nothing answers practice questions: PracticePrompts isn't in the layout.");
 
+    /// <summary>Says what was done, if anything can (a note isn't a question, so a step logged by itself never throws for want of one).</summary>
+    private void Say(string message) => Prompts?.Done(message);
+
     /// <summary>
     /// Log through the log dialog: the session's log, unless given one. Pauses while it's open and stops once it's saved,
     /// the session starting again. Backed out, the run stays paused and nothing else changes.
@@ -62,7 +65,7 @@ public class SessionSettler
         await _clock.PauseAsync();
         if (!await Ask.LogAsync(log ?? _session.BuildLog())) return false;
         await EndAsync(); // banks the run's time, which the log has: cleared next
-        Ask.Done(Strings.Session_Logged);
+        Say(Strings.Session_Logged);
         return true;
     }
 
@@ -71,7 +74,7 @@ public class SessionSettler
     {
         await _store.SaveLogAsync(log);
         await EndAsync();
-        Ask.Done(message);
+        Say(message);
     }
 
     /// <summary>Stop and throw the session's practice time away.</summary>

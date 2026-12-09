@@ -327,6 +327,7 @@ public class PlanRunnerTests
 
         Assert.Equal(["Leave this step?"], p.Prompts.Asked);
         Assert.Equal(left, p.Session.ActiveSec);
+        if (answer == null) Assert.True(p.Clock.IsRunning && !p.Clock.IsPaused, "paused while asking, and Keep going carries on");
         Assert.Equal(answer == true ? 1 : 0, store.Logs.Count);
     }
 
@@ -338,6 +339,7 @@ public class PlanRunnerTests
         p.Resting();
 
         Assert.False(await runner.ConfirmLeaveAsync("Leave this step"));
+        Assert.True(p.Clock.IsRunning && !p.Clock.IsPaused, "Keep going carries on");
         p.Prompts.Confirm = true;
         Assert.True(await runner.ConfirmLeaveAsync("Leave this step"));
         Assert.Equal(2, p.Prompts.Asked.Count);
@@ -352,6 +354,31 @@ public class PlanRunnerTests
 
         Assert.Equal("p", Assert.Single(store.Logs).PlanId);
         Assert.Equal((1, 90), (runner.Logs, runner.LoggedSec));
+    }
+
+    [Fact]
+    public async Task A_session_logged_during_a_rest_counts_for_the_plan_once()
+    {
+        var (runner, p, store) = await InitPlaying(90);
+        await runner.GoToAsync(1); // straight to the rest, the piece's time left in the session
+
+        Assert.True(await p.Settler.LogAsync());
+
+        Assert.Equal("p", Assert.Single(store.Logs).PlanId);
+        Assert.Equal((1, 90), (runner.Logs, runner.LoggedSec));
+    }
+
+    [Fact]
+    public async Task A_step_that_logs_itself_needs_nothing_to_answer_questions()
+    {
+        var (runner, p, store) = await InitPlaying(300);
+        store.Settings.AutoLogPlanSteps = true;
+        p.Settler.Prompts = null; // the note that it was logged has nowhere to go: it's dropped
+
+        p.Finished(FinishReason.Interval, 300);
+
+        Assert.Single(store.Logs);
+        Assert.Equal("s2", runner.Current!.Id);
     }
 
     [Fact]
