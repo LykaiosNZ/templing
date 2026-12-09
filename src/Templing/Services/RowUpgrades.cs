@@ -83,8 +83,8 @@ public static class RowUpgrades
                 changed = true;
             }
         // times in whole seconds
-        changed |= ToSeconds(settings["Metronome"]?["Training"] as JsonObject, "DurationMin", "DurationSec");
-        foreach (var intervals in new[] { settings["Metronome"]?["Interval"], settings["Timer"] }
+        changed |= ToSeconds((settings["Metronome"] as JsonObject)?["Training"] as JsonObject, "DurationMin", "DurationSec");
+        foreach (var intervals in new[] { (settings["Metronome"] as JsonObject)?["Interval"], settings["Timer"] }
             .Concat((settings["MetronomeIntervalPresets"] as JsonArray ?? []).Concat(settings["TimerIntervalPresets"] as JsonArray ?? []))
             .OfType<JsonObject>())
             changed |= ToSeconds(intervals, "WorkMin", "WorkSec") | ToSeconds(intervals, "RestMin", "RestSec");
