@@ -31,6 +31,9 @@ public abstract class JsView : ComponentBase, IAsyncDisposable
         try
         {
             _mod = await JS.InvokeAsync<IJSObjectReference>("import", Module);
+            // disposed while it loaded (the page was left at once): the element is gone, so there's nothing to draw in.
+            // Removing the element and disposing happen together, so past this the element is still there.
+            if (_disposed) { await _mod.DisposeAsync(); _mod = null; return; }
             var view = await _mod.InvokeAsync<IJSObjectReference>(Mount, Host);
             // disposed while mounting (the page was left at once): the view mustn't go on watching
             if (_disposed) await ReleaseAsync(view);

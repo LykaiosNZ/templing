@@ -41,13 +41,25 @@ const playing = () => !!ts && clock.isPlaying(track);
 //   shift(d)      a pause of d seconds ended: what was sounding carries on from where it stopped
 //   stop()        the click stopped (once per run that played it)
 const watchers = new Set();
-const tell = (name, ...args) => { for (const w of watchers) w[name]?.(...args); };
-const current = () => playing() ? clock.display() : { phase: PHASE.stopped };
+let heard = null; // the click sounding now (until a restart, a jump or a stop), for a watcher that starts mid-run
 
-// Watches the click: the watcher is drawn as things stand straight away. Returns what stops it.
+// Tells every watcher, each on its own: one that throws mustn't stop the others, or the clock's frames.
+function tell(name, ...args) {
+    for (const w of watchers) {
+        try { w[name]?.(...args); } catch (err) { console.error(`[metronome] a watcher's ${name} failed`, err); }
+    }
+}
+
+// Nothing sounds until the next click.
+function restartViews() { heard = null; tell('restart'); }
+
+// Watches the click: the watcher is drawn as things stand straight away (a run paused mid-bar included). Returns what
+// stops it.
 export function watchBeats(w) {
     watchers.add(w);
-    w.frame?.(current());
+    const run = playing();
+    if (run && heard) w.click?.(heard);
+    w.frame?.(run ? clock.display() : { phase: PHASE.stopped });
     return () => { watchers.delete(w); };
 }
 
@@ -56,6 +68,7 @@ let following = false; // a run has played the click since the watchers were las
 clock.watch(s => {
     if (playing()) { tell('frame', s); return; }
     if (s.phase !== PHASE.stopped) return;
+    heard = null;
     tell('frame', s);
     if (following) { following = false; tell('stop'); }
 });
@@ -217,11 +230,12 @@ const track = {
 
     // the clock holds at the end (it pauses once the last bar has sounded): resuming starts from the top
     rewind() { ts.step = 0; cfg.step = 0; },
-    heldAtEnd() { ts.heardBeat = null; tell('restart'); },
+    heldAtEnd() { ts.heardBeat = null; restartViews(); },
 
     // resuming from a pause: the next click plays at r, d after it would have
     resumeAt(r, d) {
         if (ts.lastBarTime != null) ts.lastBarTime += d;
+        if (heard) heard = { ...heard, time: heard.time + d };
         tell('shift', d);
         ts.nextTime = r;
         ts.lastPulse = null; // nothing to retime from until the next click
@@ -238,7 +252,7 @@ const track = {
         if (e.kind === 'beat') ts.heardBeat = { beat: e.beat, beats: e.beats, unit: e.unit, step: e.step, bar: e.bar };
         if (e.kind === 'count') ts.heardBeat = null; // a count-in (or a restart's) starts again from bar 1
         if (e.kind === 'bar') ts.heardBar = { factor: e.factor, trainingBars: e.trainingBars };
-        if (visual && e.kind === 'click') tell('click', e);
+        if (visual && e.kind === 'click') { heard = e; tell('click', e); }
         if (e.kind === 'bar' || e.kind === 'count') changed = true;
         if (e.kind === 'count') ts.countDisplay = e.num; else if (e.kind !== 'beat') ts.countDisplay = null;
         return changed;
@@ -355,7 +369,7 @@ export function restartSection() {
     if (!playing()) return; // nothing to restart: MetronomeService starts it instead
     const lead = countingIn();
     const working = clock.restartWork(lead); // false while resting
-    tell('restart');
+    restartViews();
     ts.bar = 0; ts.beat = 0; ts.sub = 0; ts.meter = null; ts.heardBeat = null;
     if (working) {
         ts.nextTime = audio.now() + 0.05; ts.lastPulse = null;
@@ -376,7 +390,7 @@ export function setStep(i) {
         // While paused there's nothing to move: resume() sets the next click's time.
         if (!clock.isPaused()) ts.nextTime = Math.max(ts.nextTime, audio.now() + JUMP_LEAD);
         ts.lastPulse = null;
-        tell('restart');
+        restartViews();
     }
     clock.emitState();
 }
