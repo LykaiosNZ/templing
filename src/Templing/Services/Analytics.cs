@@ -14,14 +14,14 @@ namespace Templing.Services;
 public class Analytics
 {
     private readonly IJSRuntime _js;
-    private readonly DataStore _store;
+    private readonly SettingsService _settings;
     private bool? _applied;
 
-    public Analytics(IJSRuntime js, DataStore store, PlanRunner runner, Devices devices)
+    public Analytics(IJSRuntime js, DataStore store, SettingsService settings, PlanRunner runner, Devices devices)
     {
         _js = js;
-        _store = store;
-        store.Changed += () => { if (store.Loaded) Apply(); };
+        _settings = settings;
+        settings.Changed += Apply;
         store.LogAdded += _ => Track("practice-logged");
         store.PieceAdded += p => Track("piece-added", new { source = Source(p) });
         runner.RunStarted += () => Track("plan-started");
@@ -42,11 +42,11 @@ public class Analytics
 
     /// <summary>
     /// Tells index.html whether analytics is on (loading the tracker if it wasn't): once the store has loaded (MainLayout),
-    /// then whenever the setting changes (switched in Settings, or reset by "Delete all data").
+    /// then whenever the settings change (switched in Settings).
     /// </summary>
     public void Apply()
     {
-        var on = _store.Settings.Analytics;
+        var on = _settings.Current.Analytics;
         if (_applied == on) return;
         _applied = on;
         try { _ = _js.InvokeVoidAsync("templingAnalytics", on).AsTask().ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }

@@ -10,6 +10,7 @@
 @inject ISnackbar Snackbar
 @inject PlanRunner Runner
 @inject SessionSettler Settler
+@inject SettingsService Settings
 @inject UpdateCheck Updates
 @inject Analytics Analytics
 @inject IJSRuntime JS
@@ -130,10 +131,10 @@ else
         await Store.EnsureLoadedAsync();
         Analytics.Apply();   // the boot script usually decided already; this covers an IndexedDB that didn't answer it
         await Localise();
-        _dark = Store.Settings.DarkMode;
-        _expanded = !Store.Settings.NavFolded;
+        _dark = Settings.Current.DarkMode;
+        _expanded = !Settings.Current.NavFolded;
         ApplyColours();
-        Store.Changed += OnStoreChanged;
+        Settings.Changed += OnSettingsChanged;
         await Keys.InitAsync();
         await Sound.InitAsync();
         await Metro.InitAsync();
@@ -167,8 +168,8 @@ else
         catch (JSException) { return false; }
     }
 
-    // Folds at once (no JS call first), and saves once the fold has finished: saving raises Store.Changed, and the pages
-    // that redraw on it would do so mid-animation.
+    // Folds at once (no JS call first), and saves once the fold has finished: saving raises SettingsService.Changed, and
+    // the pages that show settings redraw on it, which they'd do mid-animation.
     private void ToggleNav()
     {
         if (_narrow) { _drawer = !_drawer; return; }
@@ -179,9 +180,9 @@ else
     async Task SaveNavAsync(int save)
     {
         await Task.Delay(300); // the drawer's transition is 225 ms
-        if (save != _navSave || Store.Settings.NavFolded == !_expanded) return; // clicked again, or back where it was
-        Store.Settings.NavFolded = !_expanded;
-        await Store.SaveSettingsAsync();
+        var folded = !_expanded;
+        if (save != _navSave || Settings.Current.NavFolded == folded) return; // clicked again, or back where it was
+        await Settings.ChangeAsync(s => s.NavFolded = folded);
     }
 
     private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -233,14 +234,14 @@ else
     private async Task ToggleDark()
     {
         _dark = !_dark;
-        Store.Settings.DarkMode = _dark;
-        await Store.SaveSettingsAsync();
+        var dark = _dark;
+        await Settings.ChangeAsync(s => s.DarkMode = dark);
     }
 
-    // Rebuild the theme only when the custom colours actually changed (Store.Changed fires for every write)
+    // Rebuild the theme only when the custom colours actually changed (SettingsService.Changed fires for every setting)
     private bool ApplyColours()
     {
-        var c = Store.Settings.Colours;
+        var c = Settings.Current.Colours;
         var key = c == null ? "" : System.Text.Json.JsonSerializer.Serialize(c, DataStore.Json);
         if (key == _coloursKey) return false;
         _coloursKey = key;
@@ -249,15 +250,15 @@ else
         return true;
     }
 
-    private void OnStoreChanged()
+    private void OnSettingsChanged()
     {
-        var dark = Store.Settings.DarkMode;
+        var dark = Settings.Current.DarkMode;
         if (ApplyColours() | dark != _dark) { _dark = dark; InvokeAsync(StateHasChanged); }
     }
 
     public void Dispose()
     {
-        Store.Changed -= OnStoreChanged;
+        Settings.Changed -= OnSettingsChanged;
         Updates.Changed -= OnUpdateAvailable;
         Nav.LocationChanged -= OnLocationChanged;
         Keys.Unregister(this);

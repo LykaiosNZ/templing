@@ -229,9 +229,10 @@ public class BackupTests
     [Fact]
     public void Every_list_in_the_store_is_backed_up()
     {
+        // the store hands its lists out read only; the backup holds them as lists of the same type
         var stored = typeof(DataStore).GetProperties()
-            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(List<>))
-            .Select(p => (p.Name, p.PropertyType)).ToList();
+            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+            .Select(p => (p.Name, PropertyType: typeof(List<>).MakeGenericType(p.PropertyType.GetGenericArguments()))).ToList();
         var backedUp = typeof(Backup.BackupFile).GetProperties().ToDictionary(p => p.Name, p => p.PropertyType);
 
         Assert.NotEmpty(stored);

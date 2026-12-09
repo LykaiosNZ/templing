@@ -93,8 +93,7 @@ public class PracticeTests
         Assert.Null(LastStart(js));
         p.Playing(0);
 
-        store.Settings.Metronome.Timer.VoiceCues = !store.Settings.Metronome.Timer.VoiceCues;
-        await p.Timer.ApplyAsync();
+        await p.Timer.ChangeSettingsAsync(s => s.VoiceCues = !s.VoiceCues);
         cfg = ClockConfig(js);
         Assert.True(cfg.GetProperty("restOnly").GetBoolean()); // still the rest
         Assert.Equal(store.Settings.Metronome.Timer.VoiceCues, cfg.GetProperty("interval").GetProperty("cues").GetBoolean());

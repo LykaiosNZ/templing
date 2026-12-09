@@ -1,6 +1,7 @@
 @attribute [Route(Routes.Page.Piece)]
 @implements IDisposable
 @inject DataStore Store
+@inject SettingsService Settings
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
@@ -199,7 +200,7 @@ else
     @if (_piece.ScoreFileId != null)
     {
         <div class="mt-4">
-            <TabView Piece="_piece" Dark="Store.Settings.DarkMode" />
+            <TabView Piece="_piece" Dark="Settings.Current.DarkMode" />
         </div>
     }
 }
@@ -277,7 +278,8 @@ else
         }
     }
 
-    protected override void OnInitialized() => Store.Changed += OnChanged;
+    protected override void OnInitialized() { Store.Changed += OnChanged; Settings.Changed += OnSettingsChanged; }
+    void OnSettingsChanged() => InvokeAsync(StateHasChanged); // the score view follows the theme
     protected override void OnParametersSet() { _section = null; _sectionsOpen = null; Refresh(); }
     void OnChanged() { Refresh(); InvokeAsync(StateHasChanged); }
 
@@ -306,5 +308,5 @@ else
         await LogDialog.ShowAsync(Dialogs, PracticeLog.For(_piece, sectionId), true);
     }
 
-    public void Dispose() => Store.Changed -= OnChanged;
+    public void Dispose() { Store.Changed -= OnChanged; Settings.Changed -= OnSettingsChanged; }
 }

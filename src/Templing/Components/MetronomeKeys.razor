@@ -12,10 +12,10 @@
     protected override void OnInitialized()
     {
         void Key(Hotkey k, Func<Task> run) => _keys.Add(Keys.Register(this, k, run));
-        async Task Toggle(string name, Func<bool> flip)
+        async Task Toggle(string name, Func<MetronomeSettings, bool> flip)
         {
-            var on = flip();
-            await Metro.ApplyAsync();
+            var on = false;
+            await Metro.ChangeSettingsAsync(s => on = flip(s));
             Snackbar.Add(string.Format(on ? Strings.Common_SwitchedOn : Strings.Common_SwitchedOff, name), Severity.Normal);
         }
 
@@ -27,7 +27,7 @@
         Key(Hotkeys.NextSection, () => Metro.NextStepAsync());
         Key(Hotkeys.PrevSection, () => Metro.PrevStepAsync());
         Key(Hotkeys.Tap, () => Metro.TapAsync());
-        Key(Hotkeys.CountIn, () => Toggle(Strings.CountIn_Name, () => Metro.Settings.CountIn = !Metro.Settings.CountIn));
+        Key(Hotkeys.CountIn, () => Toggle(Strings.CountIn_Name, s => s.CountIn = !s.CountIn));
         Key(Hotkeys.SpeedTrainer, async () =>
         {
             if (Metro.TrainingPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return; }
@@ -37,7 +37,7 @@
         Key(Hotkeys.IntervalTrainer, () =>
         {
             if (Clock.IntervalsPinned) { Snackbar.Add(Strings.Plan_SetByStep, Severity.Normal); return Task.CompletedTask; }
-            return Toggle(Strings.Intervals_TrainerName, () => Metro.Settings.Interval.Enabled = !Metro.Settings.Interval.Enabled);
+            return Toggle(Strings.Intervals_TrainerName, s => s.Interval.Enabled = !s.Interval.Enabled);
         });
     }
 

@@ -1,5 +1,6 @@
 @attribute [Route(Routes.Page.Settings)]
 @inject DataStore Store
+@inject SettingsService Settings
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject MetronomeService Metro
@@ -29,7 +30,7 @@
                     <div class="setting-desc">@Strings.Settings_LanguageDesc</div>
                 </div>
                 <div class="setting-control">
-                    <MudSelect T="string" Value="@(Languages.Find(Store.Settings.Language)?.Code ?? "")" ValueChanged="SetLanguage" aria-label="@Strings.Settings_AppLanguage"
+                    <MudSelect T="string" Value="@(Languages.Find(Settings.Current.Language)?.Code ?? "")" ValueChanged="SetLanguage" aria-label="@Strings.Settings_AppLanguage"
                                Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
                         <MudSelectItem T="string" Value="@("")">@Strings.Settings_DeviceLanguage</MudSelectItem>
                         @foreach (var l in Languages.All)
@@ -47,7 +48,7 @@
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_WeeklyGoal</div></div>
             <div class="setting-control">
-                <DurationInput Seconds="Store.Settings.WeeklyGoalMin * 60.0" SecondsChanged="async v => { Store.Settings.WeeklyGoalMin = (int)Math.Round((v ?? 0) / 60); await Save(); }"
+                <DurationInput Seconds="Settings.Current.WeeklyGoalMin * 60.0" SecondsChanged="v => Change(s => s.WeeklyGoalMin = (int)Math.Round((v ?? 0) / 60))"
                                AriaLabel="@Strings.Settings_WeeklyGoal" StepSeconds="900" MaxSeconds="100 * 3600" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:140px" />
             </div>
         </div>
@@ -61,7 +62,7 @@
                 <div class="setting-desc">@Strings.Settings_AutoLogDesc</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoLogPlanSteps" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_AutoLogAria" Class="ma-0" />
+                <MudSwitch T="bool" Value="Settings.Current.AutoLogPlanSteps" ValueChanged="v => Change(s => s.AutoLogPlanSteps = v)" Color="Color.Primary" aria-label="@Strings.Settings_AutoLogAria" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
@@ -70,13 +71,13 @@
                 <div class="setting-desc">@Strings.Settings_AutoStartDesc</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoStartPlanSteps" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_AutoStartAria" Class="ma-0" />
+                <MudSwitch T="bool" Value="Settings.Current.AutoStartPlanSteps" ValueChanged="v => Change(s => s.AutoStartPlanSteps = v)" Color="Color.Primary" aria-label="@Strings.Settings_AutoStartAria" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_AutoStartSkip</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.AutoStartPlanStepsOnSkip" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_AutoStartSkipAria" Class="ma-0" />
+                <MudSwitch T="bool" Value="Settings.Current.AutoStartPlanStepsOnSkip" ValueChanged="v => Change(s => s.AutoStartPlanStepsOnSkip = v)" Color="Color.Primary" aria-label="@Strings.Settings_AutoStartSkipAria" Class="ma-0" />
             </div>
         </div>
     </section>
@@ -89,20 +90,20 @@
                 <div class="setting-desc">@Strings.Settings_ClickSoundDesc</div>
             </div>
             <div class="setting-control">
-                <ClickSoundPicker Value="@ClickSounds.Resolve(Store.Settings.Metronome.Sound)" ValueChanged="SetClickSound" Label="@null" />
+                <ClickSoundPicker Value="@ClickSounds.Resolve(Settings.Current.Metronome.Sound)" ValueChanged="SetClickSound" Label="@null" />
             </div>
         </div>
-        @{ var m = Store.Settings.Metronome; }
+        @{ var m = Settings.Current.Metronome; }
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_TempoSlider</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.TempoSlider" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_TempoSlider" Class="ma-0" />
+                <MudSwitch T="bool" Value="m.TempoSlider" ValueChanged="v => Change(s => s.Metronome.TempoSlider = v)" Color="Color.Primary" aria-label="@Strings.Settings_TempoSlider" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_BeatDisplay</div></div>
             <div class="setting-control">
-                <MudSelect T="BeatDisplayStyle" @bind-Value="m.BeatDisplay" @bind-Value:after="Save" aria-label="@Strings.Settings_BeatDisplay"
+                <MudSelect T="BeatDisplayStyle" Value="m.BeatDisplay" ValueChanged="v => Change(s => s.Metronome.BeatDisplay = v)" aria-label="@Strings.Settings_BeatDisplay"
                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
                     <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Strip">@Strings.Settings_Strip</MudSelectItem>
                     <MudSelectItem T="BeatDisplayStyle" Value="BeatDisplayStyle.Ring">@Strings.Settings_Ring</MudSelectItem>
@@ -113,7 +114,7 @@
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_Fill</div></div>
             <div class="setting-control">
-                <MudSelect T="BeatFill" @bind-Value="m.BeatFill" @bind-Value:after="Save" aria-label="@Strings.Settings_Fill"
+                <MudSelect T="BeatFill" Value="m.BeatFill" ValueChanged="v => Change(s => s.Metronome.BeatFill = v)" aria-label="@Strings.Settings_Fill"
                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
                     <MudSelectItem T="BeatFill" Value="BeatFill.OnClick">@Strings.Settings_OnTheClick</MudSelectItem>
                     <MudSelectItem T="BeatFill" Value="BeatFill.Sweep">@Strings.Settings_Sweep</MudSelectItem>
@@ -123,7 +124,7 @@
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_NewBar</div></div>
             <div class="setting-control">
-                <MudSelect T="NewBarStyle" @bind-Value="m.NewBar" @bind-Value:after="Save" aria-label="@Strings.Settings_NewBar"
+                <MudSelect T="NewBarStyle" Value="m.NewBar" ValueChanged="v => Change(s => s.Metronome.NewBar = v)" aria-label="@Strings.Settings_NewBar"
                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
                     <MudSelectItem T="NewBarStyle" Value="NewBarStyle.Clear">@Strings.Settings_Clear</MudSelectItem>
                     <MudSelectItem T="NewBarStyle" Value="NewBarStyle.Fade">@Strings.Settings_Fade</MudSelectItem>
@@ -134,7 +135,7 @@
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_Pulse</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.BarPulse" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Pulse" Class="ma-0" />
+                <MudSwitch T="bool" Value="m.BarPulse" ValueChanged="v => Change(s => s.Metronome.BarPulse = v)" Color="Color.Primary" aria-label="@Strings.Settings_Pulse" Class="ma-0" />
             </div>
         </div>
         @if (m.BarPulse)
@@ -142,7 +143,7 @@
             <div class="setting-row setting-row-sub">
                 <div class="setting-text"><div class="setting-title">@Strings.Settings_PulseIntensity</div></div>
                 <div class="setting-control">
-                    <MudSelect T="PulseIntensity" @bind-Value="m.BarPulseIntensity" @bind-Value:after="Save" aria-label="@Strings.Settings_PulseIntensity"
+                    <MudSelect T="PulseIntensity" Value="m.BarPulseIntensity" ValueChanged="v => Change(s => s.Metronome.BarPulseIntensity = v)" aria-label="@Strings.Settings_PulseIntensity"
                                Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="setting-select">
                         <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Subtle">@Strings.Settings_Subtle</MudSelectItem>
                         <MudSelectItem T="PulseIntensity" Value="PulseIntensity.Medium">@Strings.Settings_Medium</MudSelectItem>
@@ -154,19 +155,19 @@
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_Flash</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.Flash" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Flash" Class="ma-0" />
+                <MudSwitch T="bool" Value="m.Flash" ValueChanged="v => Change(s => s.Metronome.Flash = v)" Color="Color.Primary" aria-label="@Strings.Settings_Flash" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_MarkFirst</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.MarkFirstBeat" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_MarkFirst" Class="ma-0" />
+                <MudSwitch T="bool" Value="m.MarkFirstBeat" ValueChanged="v => Change(s => s.Metronome.MarkFirstBeat = v)" Color="Color.Primary" aria-label="@Strings.Settings_MarkFirst" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_ShowSubdivisions</div></div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="m.ShowSubdivisions" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_ShowSubdivisions" Class="ma-0" />
+                <MudSwitch T="bool" Value="m.ShowSubdivisions" ValueChanged="v => Change(s => s.Metronome.ShowSubdivisions = v)" Color="Color.Primary" aria-label="@Strings.Settings_ShowSubdivisions" Class="ma-0" />
             </div>
         </div>
         @if (m.ShowSubdivisions)
@@ -174,7 +175,7 @@
             <div class="setting-row setting-row-sub">
                 <div class="setting-text"><div class="setting-title">@Strings.Settings_ThinSubdivisions</div></div>
                 <div class="setting-control">
-                    <MudSwitch T="bool" @bind-Value="m.ThinSubdivisions" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_ThinSubdivisions" Class="ma-0" />
+                    <MudSwitch T="bool" Value="m.ThinSubdivisions" ValueChanged="v => Change(s => s.Metronome.ThinSubdivisions = v)" Color="Color.Primary" aria-label="@Strings.Settings_ThinSubdivisions" Class="ma-0" />
                 </div>
             </div>
         }
@@ -185,15 +186,15 @@
         <div class="setting-row setting-row-top">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_MetronomeIntervals</div></div>
             <div class="setting-control">
-                <IntervalPresetsEditor List="Store.Settings.MetronomeIntervalPresets" Defaults="IntervalPresets.Metronome" Name="@Strings.Settings_MetronomeIntervalPresets"
-                                       ListChanged="async l => { Store.Settings.MetronomeIntervalPresets = l; await Save(); }" />
+                <IntervalPresetsEditor List="Settings.Current.MetronomeIntervalPresets" Defaults="IntervalPresets.Metronome" Name="@Strings.Settings_MetronomeIntervalPresets"
+                                       ListChanged="l => Change(s => s.MetronomeIntervalPresets = l)" />
             </div>
         </div>
         <div class="setting-row setting-row-top">
             <div class="setting-text"><div class="setting-title">@Strings.Settings_TimerCountdown</div></div>
             <div class="setting-control">
-                <IntervalPresetsEditor List="Store.Settings.TimerIntervalPresets" Defaults="IntervalPresets.Timer" Name="@Strings.Settings_TimerCountdownPresets"
-                                       ListChanged="async l => { Store.Settings.TimerIntervalPresets = l; await Save(); }" />
+                <IntervalPresetsEditor List="Settings.Current.TimerIntervalPresets" Defaults="IntervalPresets.Timer" Name="@Strings.Settings_TimerCountdownPresets"
+                                       ListChanged="l => Change(s => s.TimerIntervalPresets = l)" />
             </div>
         </div>
     </section>
@@ -226,7 +227,7 @@
                 <div class="setting-desc">@Strings.Settings_CompressDesc</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.CompressBackups" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Compress" Class="ma-0" />
+                <MudSwitch T="bool" Value="Settings.Current.CompressBackups" ValueChanged="v => Change(s => s.CompressBackups = v)" Color="Color.Primary" aria-label="@Strings.Settings_Compress" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
@@ -241,7 +242,7 @@
                 <div class="setting-desc">@Strings.Settings_AnalyticsDesc.Html(new MarkupString("<a href=\"https://umami.is\" class=\"text-link\" target=\"_blank\" rel=\"noopener\">Umami</a>"))</div>
             </div>
             <div class="setting-control">
-                <MudSwitch T="bool" @bind-Value="Store.Settings.Analytics" @bind-Value:after="Save" Color="Color.Primary" aria-label="@Strings.Settings_Analytics" Class="ma-0" />
+                <MudSwitch T="bool" Value="Settings.Current.Analytics" ValueChanged="v => Change(s => s.Analytics = v)" Color="Color.Primary" aria-label="@Strings.Settings_Analytics" Class="ma-0" />
             </div>
         </div>
         <div class="setting-row">
@@ -316,22 +317,20 @@
     void OnUpdate() => InvokeAsync(StateHasChanged);
     public void Dispose() => Updates.Changed -= OnUpdate;
 
-    Task Save() => Store.SaveSettingsAsync();
+    Task Change(Action<AppSettings> change) => Settings.ChangeAsync(change);
 
     /// <summary>A new language takes a reload: Blazor starts in it (index.html), and every screen reads its text as it draws.</summary>
     async Task SetLanguage(string code)
     {
         var language = code == "" ? null : code;
-        if (language == Store.Settings.Language) return;
-        Store.Settings.Language = language;
-        await Store.SaveSettingsAsync();
+        if (language == Settings.Current.Language) return;
+        await Change(s => s.Language = language);
         Nav.NavigateTo(Nav.Uri, forceLoad: true);
     }
 
     async Task SetClickSound(string? id)
     {
-        Store.Settings.Metronome.Sound = ClickSounds.Resolve(id);
-        await Save();
+        await Change(s => s.Metronome.Sound = ClickSounds.Resolve(id));
         await Metro.ApplyAsync(persist: false);
     }
 
@@ -353,7 +352,7 @@
         try
         {
             var name = $"templing-backup-{LogCsv.FileStamp(DateTime.Now)}.json";
-            if (Store.Settings.CompressBackups) await Store.DownloadAsync(name + ".gz", Backup.ExportGzip(Store), "application/gzip");
+            if (Settings.Current.CompressBackups) await Store.DownloadAsync(name + ".gz", Backup.ExportGzip(Store), "application/gzip");
             else await Store.DownloadAsync(name, Backup.ExportUtf8(Store), "application/json");
         }
         finally { await ShowBusy(null); }

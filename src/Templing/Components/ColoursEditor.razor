@@ -2,7 +2,7 @@
    The mode toggle switches the app itself, so what you edit is what you see. *@
 @using Templing.Layout
 @using MudBlazor.Utilities
-@inject DataStore Store
+@inject SettingsService Settings
 @inject IDialogService Dialogs
 @implements IDisposable
 
@@ -19,8 +19,8 @@
 {
     var key = slot.Key;
     var label = slot.Label;
-    var value = ThemeColours.Get(Store.Settings.Colours, key, Dark);
-    var custom = ThemeColours.IsCustom(Store.Settings.Colours, key, Dark);
+    var value = ThemeColours.Get(Settings.Current.Colours, key, Dark);
+    var custom = ThemeColours.IsCustom(Settings.Current.Colours, key, Dark);
     <div class="setting-row">
         <div class="setting-text">
             <div class="setting-title">@label</div>
@@ -39,7 +39,7 @@
         </div>
     </div>
 }
-@if (ThemeColours.AnyCustom(Store.Settings.Colours))
+@if (ThemeColours.AnyCustom(Settings.Current.Colours))
 {
     <div class="setting-row">
         <div class="setting-text"><div class="setting-title">@Strings.Colours_BuiltIn</div></div>
@@ -50,47 +50,41 @@
 }
 
 @code {
-    bool Dark => Store.Settings.DarkMode;
+    bool Dark => Settings.Current.DarkMode;
 
     // the app bar's light/dark button changes the mode too
-    protected override void OnInitialized() => Store.Changed += OnChanged;
+    protected override void OnInitialized() => Settings.Changed += OnChanged;
     void OnChanged() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Store.Changed -= OnChanged;
+    public void Dispose() => Settings.Changed -= OnChanged;
 
-    async Task SetDark(bool dark)
-    {
-        Store.Settings.DarkMode = dark;
-        await Store.SaveSettingsAsync();
-    }
+    Task SetDark(bool dark) => Settings.ChangeAsync(s => s.DarkMode = dark);
 
     async Task Set(string key, MudColor colour)
     {
         var hex = colour.ToString(MudColorOutputFormats.Hex).ToLowerInvariant();
         var slot = ThemeColours.Slots.First(s => s.Key == key);
-        var map = (Store.Settings.Colours ??= new CustomColours()).For(Dark);
+        var builtIn = string.Equals(hex, Dark ? slot.Dark : slot.Light, StringComparison.OrdinalIgnoreCase);
+        if (!builtIn && Settings.Current.Colours?.For(Dark).GetValueOrDefault(key) == hex) return;
         // picking the built-in colour again is the same as resetting it
-        if (string.Equals(hex, Dark ? slot.Dark : slot.Light, StringComparison.OrdinalIgnoreCase)) map.Remove(key);
-        else if (map.TryGetValue(key, out var old) && old == hex) return;
-        else map[key] = hex;
-        await Save();
+        await Change(s =>
+        {
+            var map = (s.Colours ??= new CustomColours()).For(Dark);
+            if (builtIn) map.Remove(key); else map[key] = hex;
+        });
     }
 
-    async Task Reset(string key)
-    {
-        Store.Settings.Colours?.For(Dark).Remove(key);
-        await Save();
-    }
+    Task Reset(string key) => Change(s => s.Colours?.For(Dark).Remove(key));
 
     async Task ResetAll()
     {
         if (await ConfirmDialog.ShowAsync(Dialogs, Strings.Colours_ResetTitle, Strings.Colours_ResetMessage, Strings.Colours_Reset) != true) return;
-        Store.Settings.Colours = null;
-        await Store.SaveSettingsAsync();
+        await Settings.ChangeAsync(s => s.Colours = null);
     }
 
-    Task Save()
+    /// <summary>Changes the colours, dropping them altogether once none is left.</summary>
+    Task Change(Action<AppSettings> change) => Settings.ChangeAsync(s =>
     {
-        if (Store.Settings.Colours is { Light.Count: 0, Dark.Count: 0 }) Store.Settings.Colours = null;
-        return Store.SaveSettingsAsync();
-    }
+        change(s);
+        if (s.Colours is { Light.Count: 0, Dark.Count: 0 }) s.Colours = null;
+    });
 }

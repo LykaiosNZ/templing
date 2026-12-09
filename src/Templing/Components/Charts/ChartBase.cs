@@ -9,12 +9,13 @@ namespace Templing.Components.Charts;
 /// <summary>
 /// Base for charts drawn by Apache ECharts (wwwroot/js/charts.js). A component builds a plain spec in
 /// <see cref="BuildSpec"/> (data plus pre-formatted text), renders a div bound to <see cref="El"/>, and the spec is sent
-/// to the JS function <see cref="Kind"/> whenever it changes. The theme is part of the spec, so a theme switch redraws.
+/// to the JS function <see cref="Kind"/> whenever it changes. The theme is part of the spec, so a theme switch redraws
+/// (the chart watches the settings for it, whatever page it's on).
 /// </summary>
 public abstract class ChartBase : ComponentBase, IAsyncDisposable
 {
     [Inject] protected IJSRuntime JS { get; set; } = default!;
-    [Inject] protected DataStore Store { get; set; } = default!;
+    [Inject] SettingsService Settings { get; set; } = default!;
 
     protected ElementReference El;
     IJSObjectReference? _mod;
@@ -27,6 +28,9 @@ public abstract class ChartBase : ComponentBase, IAsyncDisposable
     /// <summary>The spec for charts.js, or null when there's nothing to draw (the component shows an empty state).</summary>
     protected abstract object? BuildSpec();
 
+    protected override void OnInitialized() => Settings.Changed += OnSettingsChanged;
+    void OnSettingsChanged() => InvokeAsync(StateHasChanged); // drawn again only if the theme changed (_drawn)
+
     protected override void OnParametersSet()
     {
         _spec = BuildSpec();
@@ -36,7 +40,7 @@ public abstract class ChartBase : ComponentBase, IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_spec is null || El.Context is null) return;
-        var json = JsonSerializer.Serialize(new { theme = Store.Settings.DarkMode, spec = _spec });
+        var json = JsonSerializer.Serialize(new { theme = Settings.Current.DarkMode, spec = _spec });
         if (json == _drawn) return;
         _drawn = json;
         // a chart that can't draw (charts.js says so in its box when the library won't load) must never stop the app:
@@ -59,6 +63,7 @@ public abstract class ChartBase : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        Settings.Changed -= OnSettingsChanged;
         if (_mod is null) return;
         try
         {

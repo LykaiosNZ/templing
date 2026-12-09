@@ -1,6 +1,7 @@
 @attribute [Route(Routes.Page.Plans)]
 @implements IDisposable
 @inject DataStore Store
+@inject SettingsService Settings
 @inject PlanRunner Runner
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -12,7 +13,7 @@
     <div class="page-head-actions">
         @if (Store.Plans.Count > 0)
         {
-            <MudToggleGroup T="bool" Value="Store.Settings.PlansList" ValueChanged="SetListView" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false"
+            <MudToggleGroup T="bool" Value="Settings.Current.PlansList" ValueChanged="SetListView" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false"
                             Class="view-toggle" aria-label="@Strings.View_Label">
                 <MudToggleItem Value="false"><MudTooltip Text="@Strings.View_Cards"><MudIcon Icon="@Icons.Material.Rounded.GridView" Size="Size.Small" aria-label="@Strings.View_Cards" /></MudTooltip></MudToggleItem>
                 <MudToggleItem Value="true"><MudTooltip Text="@Strings.View_List"><MudIcon Icon="@Icons.Material.Rounded.ViewList" Size="Size.Small" aria-label="@Strings.View_List" /></MudTooltip></MudToggleItem>
@@ -30,7 +31,7 @@
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="New" Class="mt-2">@Strings.Plans_Create</MudButton>
     </div>
 }
-else if (Store.Settings.PlansList)
+else if (Settings.Current.PlansList)
 {
     @* One row per plan, like the Library list: the row opens the plan's page, actions at the end *@
     <div class="plan-table" role="list">
@@ -136,7 +137,7 @@ else
             }
         </text>;
 
-    async Task SetListView(bool list) { Store.Settings.PlansList = list; await Store.SaveSettingsAsync(); }
+    Task SetListView(bool list) => Settings.ChangeAsync(s => s.PlansList = list);
 
     // Cards the user opened or closed this visit; anything not listed follows the default (only the running plan is open)
     readonly Dictionary<string, bool> _open = new();

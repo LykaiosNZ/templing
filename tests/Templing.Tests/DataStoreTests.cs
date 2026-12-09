@@ -234,35 +234,6 @@ public class DataStoreTests
     }
 
     [Fact]
-    public async Task Rapid_settings_changes_are_written_once()
-    {
-        var (store, js) = await FakeJs.StoreAsync();
-        var changed = 0;
-        store.Changed += () => changed++;
-        for (var i = 0; i < 20; i++) { store.Settings.WeeklyGoalMin = i; store.SaveSettingsSoon(); }
-        Assert.Equal(0, changed);
-
-        await Task.Delay(DataStore.SettingsSaveDelayMs + 300, TestContext.Current.CancellationToken);
-        await store.FlushSettingsAsync();
-        Assert.Equal(1, js.Db.Calls.Count(c => c.fn == "put"));
-        Assert.Equal(19, js.Db.Row<AppSettings>("settings", "app")!.WeeklyGoalMin);
-        Assert.Equal(1, changed);
-    }
-
-    [Fact]
-    public async Task Flushing_writes_a_pending_settings_save_straight_away()
-    {
-        var (store, js) = await FakeJs.StoreAsync();
-        store.Settings.WeeklyGoalMin = 7;
-        store.SaveSettingsSoon();
-        await store.FlushSettingsAsync();
-        Assert.Equal(7, js.Db.Row<AppSettings>("settings", "app")!.WeeklyGoalMin);
-
-        await Task.Delay(DataStore.SettingsSaveDelayMs + 300, TestContext.Current.CancellationToken);
-        Assert.Equal(1, js.Db.Calls.Count(c => c.fn == "put")); // the cancelled timer doesn't write again
-    }
-
-    [Fact]
     public async Task Importing_replaces_rows_with_the_same_id_and_adds_the_rest()
     {
         var piece = new Piece { Name = "P" };

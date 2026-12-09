@@ -8,12 +8,12 @@ namespace Templing.Services;
 /// practice clock with that countdown and nothing to play. Whatever is loaded in the <see cref="PracticeSession"/> is
 /// what's practised. Its ring (countdown.js) watches the clock.
 /// </summary>
-public class TimerService(IJSRuntime js, PracticeClock clock, DataStore store) : IAsyncDisposable
+public class TimerService(IJSRuntime js, PracticeClock clock, SettingsService settings) : IAsyncDisposable
 {
     private IJSObjectReference? _ring;
 
-    /// <summary>The Timer's countdown settings (always on: the Timer is its countdown).</summary>
-    public IntervalSettings Settings => store.Settings.Metronome.Timer;
+    /// <summary>The Timer's countdown settings (always on: the Timer is its countdown). Read only: change them with <see cref="ChangeSettingsAsync"/>.</summary>
+    public IntervalSettings Settings => settings.Current.Metronome.Timer;
 
     /// <summary>The countdown the next run uses: a pinned one (a plan step's), else the Timer's own.</summary>
     public Intervals EffectiveIntervals => clock.IntervalsFor(Own);
@@ -43,17 +43,12 @@ public class TimerService(IJSRuntime js, PracticeClock clock, DataStore store) :
     }
 
     /// <summary>Sets the countdown to one block of <paramref name="seconds"/>.</summary>
-    public Task SetTimeAsync(double seconds)
-    {
-        Settings.WorkMin = seconds / 60;
-        Settings.Rounds = 1;
-        return ApplyAsync();
-    }
+    public Task SetTimeAsync(double seconds) => ChangeSettingsAsync(s => { s.WorkMin = seconds / 60; s.Rounds = 1; });
 
-    /// <summary>The settings changed: save them, and a run of the Timer's that's going carries on with them (a rest, its cues).</summary>
-    public async Task ApplyAsync()
+    /// <summary>Changes the countdown settings (saved), and a run of the Timer's that's going carries on with them (a rest, its cues).</summary>
+    public async Task ChangeSettingsAsync(Action<IntervalSettings> change)
     {
-        store.SaveSettingsSoon();
+        settings.ChangeSoon(s => change(s.Metronome.Timer));
         if (IsRunning) await clock.UpdateAsync(Run);
     }
 

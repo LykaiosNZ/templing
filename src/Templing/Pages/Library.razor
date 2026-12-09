@@ -1,6 +1,7 @@
 @attribute [Route(Routes.Page.Library)]
 @implements IDisposable
 @inject DataStore Store
+@inject SettingsService Settings
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
 
@@ -29,7 +30,7 @@
     <MudSpacer />
     <div class="toolbar-end">
     <GroupFilter Selected="_groups" SelectedChanged="GroupsChanged" Editable="true" />
-    <MudToggleGroup T="bool" Value="Store.Settings.LibraryList" ValueChanged="SetListView" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false"
+    <MudToggleGroup T="bool" Value="Settings.Current.LibraryList" ValueChanged="SetListView" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false"
                     Class="view-toggle" aria-label="@Strings.View_Label">
         <MudToggleItem Value="false"><MudTooltip Text="@Strings.View_Cards"><MudIcon Icon="@Icons.Material.Rounded.GridView" Size="Size.Small" aria-label="@Strings.View_Cards" /></MudTooltip></MudToggleItem>
         <MudToggleItem Value="true"><MudTooltip Text="@Strings.View_List"><MudIcon Icon="@Icons.Material.Rounded.ViewList" Size="Size.Small" aria-label="@Strings.View_List" /></MudTooltip></MudToggleItem>
@@ -62,7 +63,7 @@ else if (_rows.Count == 0)
 }
 else
 {
-    @if (Store.Settings.LibraryList)
+    @if (Settings.Current.LibraryList)
     {
         <Pager Total="_rows.Count" PageSize="PageSize" Page="_page" PageChanged="GoToPage" Label="@Strings.Library_Pages">
         <div class="piece-list library-list" role="list">
@@ -182,7 +183,7 @@ else
             </div>
         </text>;
 
-    async Task SetListView(bool list) { Store.Settings.LibraryList = list; await Store.SaveSettingsAsync(); }
+    Task SetListView(bool list) => Settings.ChangeAsync(s => s.LibraryList = list);
 
     // the same buttons on cards and list rows
     RenderFragment PracticeActions(Piece piece) =>

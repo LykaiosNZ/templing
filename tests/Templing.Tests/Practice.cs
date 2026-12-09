@@ -7,14 +7,15 @@ namespace Templing.Tests;
 /// with <see cref="FakePrompts"/> answering the questions.
 /// </summary>
 public sealed record Practice(PracticeClock Clock, PracticeSession Session, MetronomeService Metro, TimerService Timer,
-    SessionSettler Settler, FakePrompts Prompts)
+    SessionSettler Settler, FakePrompts Prompts, SettingsService Settings)
 {
     public static async Task<Practice> StartAsync(FakeJs js, DataStore store)
     {
         var clock = new PracticeClock(js);
         var session = new PracticeSession(clock, store);
-        var metro = new MetronomeService(js, store, clock, session);
-        var timer = new TimerService(js, clock, store);
+        var settings = new SettingsService(store);
+        var metro = new MetronomeService(js, store, settings, clock, session);
+        var timer = new TimerService(js, clock, settings);
         var prompts = new FakePrompts(store);
         var settler = new SessionSettler(clock, session, store) { Prompts = prompts };
         await metro.InitAsync();
@@ -28,7 +29,7 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
             else if (fn is "pause" or "resume" && clock.IsRunning)
                 clock.OnClockEvent($$"""{"running":true,"paused":{{(fn == "pause" ? "true" : "false")}},"phase":"{{s.phase.ToJsonName()}}","active":{{s.active}}}""");
         };
-        return new(clock, session, metro, timer, settler, prompts);
+        return new(clock, session, metro, timer, settler, prompts, settings);
     }
 
     public PlanRunner Runner(DataStore store, NavigationManager nav) => new(Clock, Session, Metro, Timer, store, Settler, nav);

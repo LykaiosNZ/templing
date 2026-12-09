@@ -97,7 +97,7 @@ public class MetronomeServiceTests
     public async Task Muting_sends_zero_volume_and_a_new_volume_unmutes()
     {
         var (store, js) = await FakeJs.StoreAsync();
-        var sound = new SoundOutput(js, store);
+        var sound = new SoundOutput(js, store, new SettingsService(store));
         await sound.InitAsync();
         await sound.SetMutedAsync(true);
         Assert.Equal(0.0, js.Modules["./js/audio.js"].Calls.Last(c => c.fn == "setVolume").args[0]);
@@ -184,5 +184,50 @@ public class MetronomeServiceTests
         Assert.Equal(120, metro.Value);
         await metro.SetStepAsync(1);
         Assert.Equal(90, metro.Value);
+    }
+
+    [Fact]
+    public async Task The_free_metronome_plays_a_copy_and_remembers_its_tempo_in_settings()
+    {
+        var (store, js) = await FakeJs.StoreAsync();
+        var p = await Practice.StartAsync(js, store);
+        await p.Metro.LoadFreeAsync();
+        Assert.NotSame(p.Settings.Current.FreeSections[0], p.Metro.Sections[0]);
+
+        var changed = 0;
+        p.Settings.Changed += () => changed++;
+        await p.Metro.SetValueAsync(133);
+        Assert.Equal(133, p.Settings.Current.FreeSections[0].Bpm);
+        await p.Settings.FlushAsync();
+        Assert.Equal(133, js.Db.Row<AppSettings>("settings", "app")!.FreeSections[0].Bpm);
+        Assert.Equal(1, changed);
+    }
+
+    [Fact]
+    public async Task A_pieces_trainer_changes_arent_saved_but_switching_it_sets_the_users_own()
+    {
+        var piece = new Piece { StartTempo = 80, Goal = 120, Sections = [new Section { Bpm = 120 }] };
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("pieces", piece));
+        var p = await Practice.StartAsync(js, store);
+        var own = p.Settings.Current.Metronome.Training;
+        var ownEnd = own.End;
+        await p.Metro.LoadPieceAsync(piece);
+
+        await p.Metro.ChangeTrainingAsync(t => t.End = 150);
+        Assert.Equal(150, p.Metro.Training.End);
+        Assert.Equal(ownEnd, own.End);
+
+        await p.Metro.SetTrainingEnabledAsync(!own.Enabled);
+        Assert.Equal(p.Metro.Training.Enabled, own.Enabled);
+    }
+
+    [Fact]
+    public async Task Without_a_piece_the_trainer_changed_is_the_users_own()
+    {
+        var (store, js) = await FakeJs.StoreAsync();
+        var p = await Practice.StartAsync(js, store);
+        await p.Metro.LoadFreeAsync();
+        await p.Metro.ChangeTrainingAsync(t => t.End = 175);
+        Assert.Equal(175, p.Settings.Current.Metronome.Training.End);
     }
 }
