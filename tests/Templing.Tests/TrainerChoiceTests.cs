@@ -6,7 +6,7 @@ public class TrainerChoiceTests
     static async Task<(TrainerChoice trainer, SettingsService settings)> Start()
     {
         var (store, _) = await FakeJs.StoreAsync();
-        await store.ChangeSettingsAsync(s => { s.Metronome.Training.Start = 60; s.Metronome.Training.End = 90; s.Metronome.Training.EveryBars = 2; });
+        await store.ChangeSettingsAsync(s => { s.Metronome.Training.Start = 60; s.Metronome.Training.End = 90; s.Metronome.Training.EveryBars = 2; s.Metronome.Training.Enabled = true; });
         var settings = new SettingsService(store, TestFire.Throw);
         return (new TrainerChoice(settings), settings);
     }
@@ -27,13 +27,14 @@ public class TrainerChoiceTests
     }
 
     [Fact]
-    public async Task Switching_a_pieces_trainer_on_also_switches_yours()
+    public async Task Switching_a_pieces_trainer_off_also_switches_yours()
     {
         var (trainer, settings) = await Start();
         trainer.Opened(new Opening(Tempo: 100, TrainTo: 120));
-        trainer.Change(t => t.Enabled = true);
+        Assert.True(trainer.Current.Enabled);   // it follows your switch
+        trainer.Change(t => t.Enabled = false);
         await settings.FlushAsync();
-        Assert.True(settings.Current.Metronome.Training.Enabled);
+        Assert.False(settings.Current.Metronome.Training.Enabled);
     }
 
     [Fact]
@@ -48,7 +49,7 @@ public class TrainerChoiceTests
         trainer.EndRamp();
         Assert.False(trainer.Current.Enabled);
         await settings.FlushAsync();
-        Assert.False(settings.Current.Metronome.Training.Enabled);
+        Assert.True(settings.Current.Metronome.Training.Enabled); // the pinned one ended, not yours
 
         Assert.True(trainer.Unpin());
         Assert.False(trainer.Unpin());

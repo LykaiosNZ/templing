@@ -54,4 +54,6 @@ var host = builder.Build();
 // (Services subscribe to the services they depend on in their constructors, so a dependency's own handlers always run
 // before its dependents': docs/architecture.md, Events.)
 host.Services.GetRequiredService<Analytics>();
+// loaded with the app, not at the first export: after a release, an open tab's first export would ask for a script that's gone
+host.Services.GetRequiredService<Downloads>();
 await host.RunAsync();

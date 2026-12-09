@@ -2,11 +2,26 @@ using Microsoft.JSInterop;
 
 namespace Templing.Services;
 
-/// <summary>Saves a file to the user's device (<c>js/download.js</c>): backups and CSV exports.</summary>
-public sealed class Downloads(IJSRuntime js) : IAsyncDisposable
+/// <summary>
+/// Saves a file to the user's device (<c>js/download.js</c>): backups and CSV exports. Started in <c>Program.cs</c>, so
+/// the module loads with the app: a tab left open across a release would otherwise ask for a script the new release
+/// no longer has, and the user's backup would fail.
+/// </summary>
+public sealed class Downloads : IAsyncDisposable
 {
-    private Task<IJSObjectReference>? _module;
-    private Task<IJSObjectReference> Module() => _module ??= js.InvokeAsync<IJSObjectReference>("import", "./js/download.js").AsTask();
+    private readonly IJSRuntime js;
+    private Task<IJSObjectReference> _module;
+
+    public Downloads(IJSRuntime js)
+    {
+        this.js = js;
+        _module = Import();
+    }
+
+    private Task<IJSObjectReference> Import() => js.InvokeAsync<IJSObjectReference>("import", "./js/download.js").AsTask();
+
+    // a load that failed (offline at start, say) is tried again rather than kept
+    private Task<IJSObjectReference> Module() => _module.IsFaulted || _module.IsCanceled ? _module = Import() : _module;
 
     public async Task SaveAsync(string filename, string text, string mime) =>
         await (await Module()).InvokeVoidAsync("download", filename, text, mime);
@@ -17,7 +32,7 @@ public sealed class Downloads(IJSRuntime js) : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        try { if (_module is { IsCompletedSuccessfully: true }) await _module.Result.DisposeAsync(); }
+        try { if (_module.IsCompletedSuccessfully) await _module.Result.DisposeAsync(); }
         catch (JSDisconnectedException) { }
     }
 }
