@@ -23,12 +23,15 @@ public static class RowUpgrades
         return changed;
     }
 
+    /// <summary>The running plan (<see cref="PlanRunner"/>, in the session store): a plan edited for this run is kept whole.</summary>
+    public static bool PlanRun(JsonObject run) => run["Edited"] is JsonObject plan && Plan(plan);
+
     static readonly (string Old, string New)[] TrainerFields =
         [("TrainerStart", "Start"), ("TrainerEnd", "End"), ("TrainerMode", "Mode"), ("TrainerSteps", "Steps"), ("TrainerEveryBars", "EveryBars")];
 
     static bool Step(JsonObject step)
     {
-        var flat = step["Trainer"] is JsonValue || TrainerFields.Any(f => step.ContainsKey(f.Old));
+        var flat = step["Trainer"] is not JsonObject || TrainerFields.Any(f => step.ContainsKey(f.Old));
         if (!flat) return false;
         var trainer = new JsonObject { ["Enabled"] = step["Trainer"] is JsonValue on && on.TryGetValue<bool>(out var b) && b };
         foreach (var (old, name) in TrainerFields)

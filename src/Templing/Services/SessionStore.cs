@@ -6,8 +6,10 @@ namespace Templing.Services;
 /// </summary>
 public sealed class SessionStore(IndexedDb db)
 {
-    /// <summary>The row with this id, or null when there's none or it can't be read (written by an older build, say).</summary>
-    public Task<T?> GetAsync<T>(string id) where T : class => db.GetAsync<T>(DbStore.Session, id);
+    /// <summary>The row with this id, or null when there's none or it can't be read (written by an older build, say).
+    /// <paramref name="upgrade"/> brings a row an older build wrote up to the current shape (<see cref="RowUpgrades"/>).</summary>
+    public Task<T?> GetAsync<T>(string id, Func<System.Text.Json.Nodes.JsonObject, bool>? upgrade = null) where T : class =>
+        db.GetAsync<T>(DbStore.Session, id, upgrade);
 
     /// <summary>Writes a row (it carries its own <c>Id</c>).</summary>
     public Task PutAsync<T>(T value) => db.PutAsync(DbStore.Session, value);
