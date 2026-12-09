@@ -24,12 +24,11 @@ public static class Format
     }
 
     /// <summary>
-    /// A set length in minutes (plan steps, goals), to the second: "2 min 30 sec", "1 hr 5 min". Unlike
+    /// A set length in seconds (plan steps, goals), to the second: "2 min 30 sec", "1 hr 5 min". Unlike
     /// <see cref="Duration"/>, which rounds practised time down to the minute, a step set to 2:30 must not read "2 min".
     /// </summary>
-    public static string DurationMin(double min)
+    public static string SetLength(int sec)
     {
-        var sec = (int)Math.Round(min * 60);
         if (sec <= 0) return Min(0);
         var ts = TimeSpan.FromSeconds(sec);
         var parts = new List<string>(3);

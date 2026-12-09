@@ -10,9 +10,9 @@
             var p = Items[i];
             var n = i + 1;
             <div class="preset-row" role="listitem">
-                <DurationInput Seconds="p.WorkMin * 60" SecondsChanged="v => Edit(idx, x => x with { WorkMin = (v ?? 15) / 60 })" Label="@Strings.Intervals_Work" AriaLabel="@string.Format(Strings.Presets_Work, n)"
+                <DurationInput Seconds="p.WorkSec" SecondsChanged="v => Edit(idx, x => x with { WorkSec = (int)(v ?? 15) })" Label="@Strings.Intervals_Work" AriaLabel="@string.Format(Strings.Presets_Work, n)"
                                MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <DurationInput Seconds="p.RestMin * 60" SecondsChanged="v => Edit(idx, x => x with { RestMin = (v ?? 0) / 60 })" Label="@Strings.Intervals_Rest" AriaLabel="@string.Format(Strings.Presets_Rest, n)"
+                <DurationInput Seconds="p.RestSec" SecondsChanged="v => Edit(idx, x => x with { RestSec = (int)(v ?? 0) })" Label="@Strings.Intervals_Rest" AriaLabel="@string.Format(Strings.Presets_Rest, n)"
                                MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 <RoundsInput Rounds="p.Rounds" RoundsChanged="v => Edit(idx, x => x with { Rounds = v })" AriaName="@string.Format(Strings.Presets_Rounds, n)" />
                 <MudTooltip Text="@Strings.Common_Remove">
@@ -61,7 +61,7 @@
     Task Add()
     {
         var list = Own();
-        list.Add(new IntervalPreset { WorkMin = list.LastOrDefault()?.WorkMin ?? 5 });
+        list.Add(new IntervalPreset { WorkSec = list.LastOrDefault()?.WorkSec ?? 300 });
         return ListChanged.InvokeAsync(list);
     }
 }

@@ -13,7 +13,7 @@
     <section class="plan-bar @(step.Kind == PlanStepKind.Rest ? "rest" : "")" aria-label="@Strings.PlanBar_Label">
         <div class="plan-bar-main">
             <div class="plan-bar-info">
-                <span class="plan-name">@plan.Name <span class="plan-left">@string.Format(Strings.PlanBar_Where, Runner.Index + 1, plan.Steps.Count, Format.Duration((int)(Runner.MinutesLeft * 60)))</span></span>
+                <span class="plan-name">@plan.Name <span class="plan-left">@string.Format(Strings.PlanBar_Where, Runner.Index + 1, plan.Steps.Count, Format.Duration(Runner.SecondsLeft))</span></span>
                 <span class="plan-step">
                     <strong>@Runner.Describe(step)</strong>
                     <span class="muted plan-step-meta"> · @step.IntervalText@(step.Kind == PlanStepKind.Piece ? $" · {(step.Mode == StepMode.Timer ? Strings.PlanStep_ModeTimer : Strings.PlanStep_ModeMetronome)}" : "")@(step.TempoText(Store.GetPiece(step.PieceId)?.Unit ?? TempoUnit.Bpm) is { Length: > 0 } tt ? $" · {tt}" : "")</span>

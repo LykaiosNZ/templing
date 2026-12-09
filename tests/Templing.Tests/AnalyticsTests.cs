@@ -36,7 +36,7 @@ public class AnalyticsTests
     [Fact]
     public async Task A_plan_run_reports_starting_and_finishing_but_not_ending_early()
     {
-        var plan = new PracticePlan { Id = "p", Steps = [new PlanStep { Id = "s", Kind = PlanStepKind.Rest, Minutes = 1 }] };
+        var plan = new PracticePlan { Id = "p", Steps = [new PlanStep { Id = "s", Kind = PlanStepKind.Rest, WorkSec = 60 }] };
         var (store, js) = await FakeJs.StoreAsync(db => db.Seed("plans", plan));
         var runner = (await Practice.StartAsync(js, store)).Runner(store, new FakeNav());
         var events = new List<string>();

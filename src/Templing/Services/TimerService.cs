@@ -33,14 +33,14 @@ public class TimerService(PracticeClock clock, SettingsService settings)
     }
 
     /// <summary>A rest countdown between pieces. Not counted as practice.</summary>
-    public Task StartRestAsync(double minutes)
+    public Task StartRestAsync(int seconds)
     {
-        _restSec = minutes * 60;
+        _restSec = seconds;
         return clock.StartAsync(Run, this);
     }
 
     /// <summary>Sets the countdown to one block of <paramref name="seconds"/>.</summary>
-    public Task SetTimeAsync(double seconds) => ChangeSettingsAsync(s => { s.WorkMin = seconds / 60; s.Rounds = 1; });
+    public Task SetTimeAsync(double seconds) => ChangeSettingsAsync(s => { s.WorkSec = (int)Math.Round(seconds); s.Rounds = 1; });
 
     /// <summary>Changes the countdown settings (saved), and a run of the Timer's that's going carries on with them (a rest, its cues).</summary>
     public async Task ChangeSettingsAsync(Action<IntervalSettings> change)

@@ -164,7 +164,7 @@ else
     string LogsSub => Strings.PlanDetail_InLogs.Plural(_logs.Count);
     string? PiecesSub => _pieces.Count == 0 ? null : Strings.PlanDetail_PiecesInAll.Plural(_pieces.Count);
 
-    static string StepsSummary(PracticePlan p) => $"{Strings.Plans_StepCount.Plural(p.Steps.Count)} · {Format.DurationMin(p.TotalMinutes)}";
+    static string StepsSummary(PracticePlan p) => $"{Strings.Plans_StepCount.Plural(p.Steps.Count)} · {Format.SetLength(p.TotalSec)}";
 
     string Meta(PracticePlan p, bool running)
     {

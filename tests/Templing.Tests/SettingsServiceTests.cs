@@ -66,11 +66,11 @@ public class SettingsServiceTests
     [Fact]
     public async Task Saved_interval_presets_load_and_a_change_replaces_them()
     {
-        var saved = new AppSettings { MetronomeIntervalPresets = [new IntervalPreset { WorkMin = 3, RestMin = 0.5, Rounds = 4 }] };
+        var saved = new AppSettings { MetronomeIntervalPresets = [new IntervalPreset { WorkSec = 180, RestSec = 30, Rounds = 4 }] };
         var (store, js) = await FakeJs.StoreAsync(db => db.Seed("settings", saved));
         var settings = new SettingsService(store, TestFire.Throw);
         var preset = Assert.Single(settings.Current.MetronomeIntervalPresets!);
-        Assert.Equal((3.0, 0.5, 4), (preset.WorkMin, preset.RestMin, preset.Rounds));
+        Assert.Equal((180, 30, 4), (preset.WorkSec, preset.RestSec, preset.Rounds));
 
         await settings.ChangeAsync(s => s.MetronomeIntervalPresets = [preset with { Rounds = 6 }]);
         Assert.Equal(6, js.Db.Row<AppSettings>("settings", "app")!.MetronomeIntervalPresets![0].Rounds);

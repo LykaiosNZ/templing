@@ -322,11 +322,11 @@ public class PlanStep
     /// <summary>Optional part/section of the piece to practise.</summary>
     public string? SectionId { get; set; }
     public StepMode Mode { get; set; } = StepMode.Metronome;
-    /// <summary>Work minutes per round (or rest length for rest steps).</summary>
-    public double Minutes { get; set; } = 10;
+    /// <summary>Work seconds per round (or the rest's length, for rest steps).</summary>
+    public int WorkSec { get; set; } = 600;
     public int Rounds { get; set; } = 1;
-    /// <summary>Rest between rounds, in minutes.</summary>
-    public double RestMin { get; set; }
+    /// <summary>Rest between rounds, in seconds.</summary>
+    public int RestSec { get; set; }
 
     // ---- tempo (metronome steps), in the piece's unit (bpm or %)
     /// <summary>Tempo to start at. Null = where the piece opens (its Start at, else the low end of the last session).</summary>
@@ -341,12 +341,16 @@ public class PlanStep
     public TrainingSettings TrainerSettings() => new()
     {
         Enabled = Trainer.Enabled, Start = Trainer.Start, End = Trainer.End, Mode = Trainer.Mode, Steps = Trainer.Steps,
-        EveryBars = Trainer.EveryBars, Increment = Trainer.Increment, DurationMin = WorkMinutes, StopAtEnd = false,
+        EveryBars = Trainer.EveryBars, Increment = Trainer.Increment, DurationSec = TotalWorkSec, StopAtEnd = false,
     };
 
-    public double WorkMinutes => Minutes * Math.Max(1, Rounds);
+    /// <summary>The work time over every round, in seconds.</summary>
+    [JsonIgnore]
+    public int TotalWorkSec => WorkSec * Math.Max(1, Rounds);
 
-    public double TotalMinutes => Kind == PlanStepKind.Rest ? Minutes : Minutes * Math.Max(1, Rounds) + RestMin * Math.Max(0, Rounds - 1);
+    /// <summary>How long the step takes, rests between rounds included, in seconds.</summary>
+    [JsonIgnore]
+    public int TotalSec => Kind == PlanStepKind.Rest ? WorkSec : TotalWorkSec + RestSec * Math.Max(0, Rounds - 1);
 }
 
 /// <summary>An ordered practice routine (warm-up, exercises, songs…).</summary>
@@ -359,7 +363,9 @@ public class PracticePlan
     public DateTime? LastRun { get; set; }
     /// <summary>Starred: shown under Favourites on the Dashboard.</summary>
     public bool Favourite { get; set; }
-    public double TotalMinutes => Steps.Sum(s => s.TotalMinutes);
+    /// <summary>How long the plan takes, in seconds.</summary>
+    [JsonIgnore]
+    public int TotalSec => Steps.Sum(s => s.TotalSec);
 }
 
 /// <summary>A saved custom metronome (tempo map) that isn't tied to a library piece.</summary>
@@ -402,7 +408,7 @@ public interface ITrainingSettings
     double Start { get; }
     double End { get; }
     RampMode Mode { get; }
-    double DurationMin { get; }
+    int DurationSec { get; }
     int EveryBars { get; }
     double Increment { get; }
     int? Steps { get; }
@@ -416,8 +422,8 @@ public interface ITrainingSettings
 public interface IIntervalSettings
 {
     bool Enabled { get; }
-    double WorkMin { get; }
-    double RestMin { get; }
+    int WorkSec { get; }
+    int RestSec { get; }
     int Rounds { get; }
     bool VoiceCues { get; }
 }
@@ -484,7 +490,8 @@ public class TrainingSettings : ITrainingSettings
     public double Start { get; set; } = 80;
     public double End { get; set; } = 120;
     public RampMode Mode { get; set; } = RampMode.OverTime;
-    public double DurationMin { get; set; } = 5;
+    /// <summary>Over time: how long the ramp takes, in seconds.</summary>
+    public int DurationSec { get; set; } = 300;
     public int EveryBars { get; set; } = 4;
     /// <summary>Before Steps existed: "Change by" for Every N bars. Only used to derive <see cref="StepCount"/> for old settings.</summary>
     public double Increment { get; set; } = 2;
@@ -521,20 +528,22 @@ public class TrainingSettings : ITrainingSettings
 public class IntervalSettings : IIntervalSettings
 {
     public bool Enabled { get; set; }
-    public double WorkMin { get; set; } = 5;
-    public double RestMin { get; set; } = 1;
+    /// <summary>Seconds.</summary>
+    public int WorkSec { get; set; } = 300;
+    /// <summary>Seconds.</summary>
+    public int RestSec { get; set; } = 60;
     public int Rounds { get; set; } = 2;
     public bool VoiceCues { get; set; } = true;
 }
 
 /// <summary>
-/// A "Load preset" choice for intervals (Settings > Interval presets): work / rest minutes, rounds (0 = endless).
+/// A "Load preset" choice for intervals (Settings > Interval presets): work / rest seconds, rounds (0 = endless).
 /// Immutable: an edit is a new preset (<c>with</c>), in a new list given to SettingsService.
 /// </summary>
 public record IntervalPreset
 {
-    public double WorkMin { get; init; } = 5;
-    public double RestMin { get; init; }
+    public int WorkSec { get; init; } = 300;
+    public int RestSec { get; init; }
     public int Rounds { get; init; } = 1;
 }
 
@@ -586,7 +595,7 @@ public class AppSettings : IAppSettings
     double _volume = 1;
     public MetronomeSettings Metronome { get; set; } = new();
     /// <summary>The Timer page's countdown (always on; separate from the metronome's intervals).</summary>
-    public IntervalSettings Timer { get; set; } = new() { Enabled = true, WorkMin = 10, RestMin = 0, Rounds = 1 };
+    public IntervalSettings Timer { get; set; } = new() { Enabled = true, WorkSec = 600, RestSec = 0, Rounds = 1 };
     /// <summary>
     /// The free metronome's tempo map: one section, empty until it's first changed (FreeSource starts it). Its click:
     /// null = <see cref="MetronomeSettings.Sound"/>.

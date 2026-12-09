@@ -300,7 +300,7 @@
                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 @if (tr.Mode == RampMode.OverTime)
                 {
-                    <DurationInput Disabled="Metro.TrainingPinned" Seconds="tr.DurationMin * 60" SecondsChanged="v => Metro.ChangeTrainingAsync(t => t.DurationMin = (v ?? 300) / 60)" Label="@Strings.Trainer_Over"
+                    <DurationInput Disabled="Metro.TrainingPinned" Seconds="tr.DurationSec" SecondsChanged="v => Metro.ChangeTrainingAsync(t => t.DurationSec = (int)(v ?? 300))" Label="@Strings.Trainer_Over"
                                    MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 }
                 else

@@ -14,7 +14,7 @@
                 <MudText Typo="Typo.body2" Class="muted">@Strings.PlanDialog_Running</MudText>
             }
             <div class="d-flex justify-space-between align-center flex-wrap gap-2">
-                <MudText Typo="Typo.subtitle2">@string.Format(Strings.PlanDialog_StepsTotal, _m.Steps.Count, Format.DurationMin(_m.TotalMinutes))</MudText>
+                <MudText Typo="Typo.subtitle2">@string.Format(Strings.PlanDialog_StepsTotal, _m.Steps.Count, Format.SetLength(_m.TotalSec))</MudText>
                 <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" OverrideStyles="true" Class="split-button" aria-label="@Strings.PlanDialog_AddStep">
                     <MudButton StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece">@Strings.Library_AddPiece</MudButton>
                     <MoreMenu Tooltip="@Strings.PlanDialog_MoreSteps" Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Dense="true">
@@ -66,7 +66,7 @@
                             <div class="er-body" id="@($"er-body-{s.Id}")">
                                 @if (s.Kind == PlanStepKind.Rest)
                                 {
-                                    <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 120) / 60" Label="@Strings.PlanDialog_Length" MinSeconds="15" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+                                    <DurationInput Seconds="s.WorkSec" SecondsChanged="v => s.WorkSec = (int)(v ?? 120)" Label="@Strings.PlanDialog_Length" MinSeconds="15" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
                                 }
                                 else if (s.Kind == PlanStepKind.Free)
                                 {
@@ -236,7 +236,7 @@
         var key = await SourcePickerDialog.ShowAsync(Dialogs, Strings.PlanDialog_AddPieceTitle, "free", presets: false, sections: true);
         if (key is null) return;
         var last = _m.Steps.LastOrDefault(s => s.Kind == PlanStepKind.Piece);
-        var step = new PlanStep { Kind = PlanStepKind.Piece, Mode = last?.Mode ?? StepMode.Metronome, Minutes = last?.Minutes ?? 10, Rounds = last?.Rounds ?? 1, RestMin = last?.RestMin ?? 0 };
+        var step = new PlanStep { Kind = PlanStepKind.Piece, Mode = last?.Mode ?? StepMode.Metronome, WorkSec = last?.WorkSec ?? 600, Rounds = last?.Rounds ?? 1, RestSec = last?.RestSec ?? 0 };
         PickPiece(step, key);
         if (step.PieceId is null) return;
         _m.Steps.Add(step);
@@ -255,11 +255,11 @@
     /// <summary>A practice or free practice step's intervals: work, rounds and the rest between them.</summary>
     RenderFragment Intervals(PlanStep s) => __builder =>
     {
-        <DurationInput Seconds="s.Minutes * 60" SecondsChanged="v => s.Minutes = (v ?? 600) / 60" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+        <DurationInput Seconds="s.WorkSec" SecondsChanged="v => s.WorkSec = (int)(v ?? 600)" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
         <MudNumericField T="int" @bind-Value="s.Rounds" Label="@Strings.Intervals_Rounds" Min="1" Max="20" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-num-field" />
         @if (s.Rounds > 1)
         {
-            <DurationInput Seconds="s.RestMin * 60" SecondsChanged="v => s.RestMin = (v ?? 0) / 60" Label="@Strings.Intervals_Rest" MaxSeconds="1800" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
+            <DurationInput Seconds="s.RestSec" SecondsChanged="v => s.RestSec = (int)(v ?? 0)" Label="@Strings.Intervals_Rest" MaxSeconds="1800" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ps-dur-field" />
         }
     };
 
@@ -267,14 +267,14 @@
     void AddFree()
     {
         var last = _m.Steps.LastOrDefault(s => s.Kind != PlanStepKind.Rest);
-        var step = new PlanStep { Kind = PlanStepKind.Free, Minutes = last?.Minutes ?? 10, Rounds = last?.Rounds ?? 1, RestMin = last?.RestMin ?? 0 };
+        var step = new PlanStep { Kind = PlanStepKind.Free, WorkSec = last?.WorkSec ?? 600, Rounds = last?.Rounds ?? 1, RestSec = last?.RestSec ?? 0 };
         _m.Steps.Add(step);
         OpenOnly(step);
     }
 
     void AddRest()
     {
-        var step = new PlanStep { Kind = PlanStepKind.Rest, Minutes = 2 };
+        var step = new PlanStep { Kind = PlanStepKind.Rest, WorkSec = 120 };
         _m.Steps.Add(step);
         OpenOnly(step);
     }
@@ -290,7 +290,7 @@
         var s = _m.Steps[i];
         var copy = new PlanStep
         {
-            Kind = s.Kind, PieceId = s.PieceId, SectionId = s.SectionId, Mode = s.Mode, Minutes = s.Minutes, Rounds = s.Rounds, RestMin = s.RestMin,
+            Kind = s.Kind, PieceId = s.PieceId, SectionId = s.SectionId, Mode = s.Mode, WorkSec = s.WorkSec, Rounds = s.Rounds, RestSec = s.RestSec,
             StartTempo = s.StartTempo, Trainer = s.Trainer.Clone(),
         };
         _m.Steps.Insert(i + 1, copy);

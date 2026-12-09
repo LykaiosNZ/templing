@@ -41,7 +41,7 @@ public sealed class TrainerChoice(SettingsService settings)
         _source = at is { Tempo: { } from, TrainTo: { } to }
             ? new TrainingSettings
             {
-                Enabled = own.Enabled, Mode = own.Mode, DurationMin = own.DurationMin, EveryBars = own.EveryBars, StopAtEnd = own.StopAtEnd,
+                Enabled = own.Enabled, Mode = own.Mode, DurationSec = own.DurationSec, EveryBars = own.EveryBars, StopAtEnd = own.StopAtEnd,
                 Start = Math.Round(from), End = Math.Round(to),
             }
             : null;

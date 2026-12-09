@@ -11,5 +11,6 @@ public static class IntervalPresets
     /// <summary>The Timer's countdown.</summary>
     public static IReadOnlyList<IntervalPreset> Timer { get; } = [P(5, 0, 1), P(10, 0, 1), P(15, 0, 1), P(20, 0, 1), P(10, 2, 3), P(2, 0.5, 4)];
 
-    static IntervalPreset P(double work, double rest, int rounds) => new() { WorkMin = work, RestMin = rest, Rounds = rounds };
+    /// <summary>Work and rest in minutes, as people think of them.</summary>
+    static IntervalPreset P(double work, double rest, int rounds) => new() { WorkSec = (int)Math.Round(work * 60), RestSec = (int)Math.Round(rest * 60), Rounds = rounds };
 }

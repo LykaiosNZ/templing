@@ -23,7 +23,7 @@
         <div class="dash-strip" role="group" aria-label="@Strings.Stats_ThisWeek">
             <div class="dash-week">
                 <div class="stat-label">@Strings.Stats_ThisWeek</div>
-                <div class="dash-week-value">@Strings.Home_WeekOf.Html(TextExtensions.Strong(Format.Duration(_weekSec)), Format.DurationMin(Settings.Current.WeeklyGoalMin))</div>
+                <div class="dash-week-value">@Strings.Home_WeekOf.Html(TextExtensions.Strong(Format.Duration(_weekSec)), Format.SetLength(Settings.Current.WeeklyGoalMin * 60))</div>
                 <GoalBar Progress="_weekPct" AriaLabel="@Strings.Home_WeeklyGoal" />
             </div>
             <div class="dash-streak" title="@Strings.Home_LongestStreak.Plural(_streak.longest)">
@@ -201,7 +201,7 @@ else
 
     // when first, as a piece's line ("Today · 132"): "3 days ago · 6 steps · 53 min"
     string PlanMeta(PracticePlan p) =>
-        $"{(p.LastRun is { } lr ? Ago(lr) : Strings.Plans_NotRun)} · {Strings.Plans_StepCount.Plural(p.Steps.Count)} · {Format.DurationMin(p.TotalMinutes)}";
+        $"{(p.LastRun is { } lr ? Ago(lr) : Strings.Plans_NotRun)} · {Strings.Plans_StepCount.Plural(p.Steps.Count)} · {Format.SetLength(p.TotalSec)}";
 
     RenderFragment Card(DashCard c) => c.Plan is { } plan ? PlanCardView(plan, c.Meta) : PieceCardView(c.Piece!, c.Stats!, c.Meta);
 

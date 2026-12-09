@@ -1,10 +1,10 @@
 {
   "Format": 7,
-  "AppVersion": "0.1.0\u002Ba4e9b2eb85b2fc00ab1eccdcda08681ee52a1467",
+  "AppVersion": "0.1.0\u002B573a63d5de38c921e1a03b4c09c6ac7133748d3d",
   "Exported": "2026-12-10T09:00:00+13:00",
   "Pieces": [
     {
-      "Id": "2e91244ab315471980940c411e2005ad",
+      "Id": "2847783d2d42412db61fccce052e373f",
       "Name": "Spain",
       "Type": "Exercise",
       "Unit": "Bpm",
@@ -13,7 +13,7 @@
       "Map": {
         "Sections": [
           {
-            "Id": "0f4bc206",
+            "Id": "dee49d25",
             "Name": "Intro",
             "Bpm": 90,
             "BeatsPerBar": 4,
@@ -49,15 +49,15 @@
       "ScoreStave": "tab",
       "Archived": false,
       "Favourite": false,
-      "GroupId": "769ba29972664c51aa0845652b85f9d1",
-      "Created": "2026-12-10T09:44:36.1537345+13:00"
+      "GroupId": "90ab93faccc64a809f6808b1ae8ac0bb",
+      "Created": "2026-12-10T10:06:43.9214453+13:00"
     }
   ],
   "Logs": [
     {
-      "Id": "4cf24f591dbb4aa2b9d4be2a22980d3f",
+      "Id": "7ee561d0702c451e8706760012b777a1",
       "Date": "2026-12-10T00:00:00+13:00",
-      "PieceId": "2e91244ab315471980940c411e2005ad",
+      "PieceId": "2847783d2d42412db61fccce052e373f",
       "PieceName": "Spain",
       "SectionId": null,
       "Unit": "Bpm",
@@ -74,12 +74,12 @@
   ],
   "Presets": [
     {
-      "Id": "f049015727a24b8a9b0a3d669d219853",
+      "Id": "25ae96f227f0405897b858f09bdd5256",
       "Name": "Odd",
       "Map": {
         "Sections": [
           {
-            "Id": "6b884a95",
+            "Id": "e22d8af2",
             "Name": "",
             "Bpm": 120,
             "BeatsPerBar": 4,
@@ -96,7 +96,7 @@
         "Loop": false,
         "Sound": null
       },
-      "Created": "2026-12-10T09:44:36.2604227+13:00",
+      "Created": "2026-12-10T10:06:44.0289374+13:00",
       "Favourite": false
     }
   ],
@@ -125,7 +125,7 @@
         "Start": 80,
         "End": 120,
         "Mode": "OverTime",
-        "DurationMin": 5,
+        "DurationSec": 300,
         "EveryBars": 4,
         "Increment": 2,
         "Steps": null,
@@ -133,16 +133,16 @@
       },
       "Interval": {
         "Enabled": false,
-        "WorkMin": 5,
-        "RestMin": 1,
+        "WorkSec": 300,
+        "RestSec": 60,
         "Rounds": 2,
         "VoiceCues": true
       }
     },
     "Timer": {
       "Enabled": true,
-      "WorkMin": 10,
-      "RestMin": 0,
+      "WorkSec": 600,
+      "RestSec": 0,
       "Rounds": 1,
       "VoiceCues": true
     },
@@ -167,43 +167,40 @@
   },
   "Plans": [
     {
-      "Id": "3a15291bd416484495bc0fc563ea7dc8",
+      "Id": "10506bce8f8b452aaa4cfc695c98b75d",
       "Name": "",
       "Steps": [
         {
-          "Id": "3de487fa",
+          "Id": "c96987dc",
           "Kind": "Piece",
-          "PieceId": "2e91244ab315471980940c411e2005ad",
+          "PieceId": "2847783d2d42412db61fccce052e373f",
           "SectionId": null,
           "Mode": "Metronome",
-          "Minutes": 10,
+          "WorkSec": 600,
           "Rounds": 1,
-          "RestMin": 0,
+          "RestSec": 0,
           "StartTempo": null,
           "Trainer": {
             "Enabled": true,
             "Start": 90,
             "End": 130,
             "Mode": "OverTime",
-            "DurationMin": 5,
+            "DurationSec": 300,
             "EveryBars": 4,
             "Increment": 2,
             "Steps": null,
             "StopAtEnd": false
-          },
-          "WorkMinutes": 10,
-          "TotalMinutes": 10
+          }
         }
       ],
-      "Created": "2026-12-10T09:44:36.2617913+13:00",
+      "Created": "2026-12-10T10:06:44.0301425+13:00",
       "LastRun": null,
-      "Favourite": false,
-      "TotalMinutes": 10
+      "Favourite": false
     }
   ],
   "Groups": [
     {
-      "Id": "769ba29972664c51aa0845652b85f9d1",
+      "Id": "90ab93faccc64a809f6808b1ae8ac0bb",
       "Name": "Chick Corea",
       "Colour": "teal"
     }

@@ -77,9 +77,9 @@ public class PlanRunner
     public double FreeUnloggedSec => Math.Max(0, FreeElapsedSec - FreeLoggedSec);
     private double FreeBankedSec, FreeLoggedSec;
 
-    /// <summary>Planned minutes left: the current step and every later step not yet done.</summary>
-    public double MinutesLeft => Plan == null ? 0
-        : Plan.Steps.Skip(Index).Where(s => !Completed.Contains(s.Id)).Sum(s => s.TotalMinutes);
+    /// <summary>Planned seconds left: the current step and every later step not yet done.</summary>
+    public int SecondsLeft => Plan == null ? 0
+        : Plan.Steps.Skip(Index).Where(s => !Completed.Contains(s.Id)).Sum(s => s.TotalSec);
 
     private bool Free => Current is { Kind: PlanStepKind.Free };
     /// <summary>The step's practice time so far: a free step's own count (it spans pieces), else the practice session's.</summary>
@@ -281,7 +281,7 @@ public class PlanRunner
         }
         var url = StepUrl(s);
         if (!OnPage(url)) _nav.NavigateTo(url);
-        if (s.Kind == PlanStepKind.Rest) await _timer.StartRestAsync(s.Minutes);
+        if (s.Kind == PlanStepKind.Rest) await _timer.StartRestAsync(s.WorkSec);
         else if (s.Mode == StepMode.Timer) await _timer.StartAsync();
         else await _metro.StartAsync();
         State = StepState.Running;
@@ -336,7 +336,7 @@ public class PlanRunner
     private bool OnPracticePage(PracticePage page) => Routes.ParsePractice(Path)?.Page == page;
 
     /// <summary>The step's intervals, pinned on the clock: the step lasts exactly that long, on the Metronome or the Timer.</summary>
-    private Task PinIntervalsAsync(PlanStep s) => _clock.PinAsync(new Intervals(true, s.Minutes * 60, s.RestMin * 60, s.Rounds));
+    private Task PinIntervalsAsync(PlanStep s) => _clock.PinAsync(new Intervals(true, s.WorkSec, s.RestSec, s.Rounds));
 
     private async Task UnpinAsync()
     {
