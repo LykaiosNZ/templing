@@ -5,6 +5,7 @@
 @attribute [Route(Routes.Page.MetronomePreset)]
 @implements IDisposable
 @inject MetronomeService Metro
+@inject MetronomePresets Presets
 @inject PracticeClock Clock
 @inject PracticeSession Session
 @inject DataStore Store
@@ -366,28 +367,7 @@
         }
     }
 
-    string? TrainingNextText
-    {
-        get
-        {
-            var n = Metro.IsRunning ? Metro.Click.trainingNext : null;
-            if (n is null) return null;
-            var tr = Metro.Training; var u = Metro.Unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
-            var dir = tr.End >= tr.Start ? "+" : "−";
-            // steps are whole numbers but not all the same size (+5, +6, +5…), and over time a bar line can take
-            // several at once when they're shorter than a bar: the engine says which level comes next
-            var cur = Math.Round(Metro.Value);
-            var up = tr.End >= tr.Start;
-            var levels = tr.Levels();
-            var nextLevel = n.level is int li && li >= 0 && li < levels.Count ? levels[li]
-                          : levels.FirstOrDefault(l => up ? l > cur : l < cur, cur);
-            var step = $"{dir}{Math.Abs(nextLevel - cur):0}{u}";
-            string when = n.bars is int b && b > 1 ? Strings.Common_Bars.Plural(b)
-                        : n.beats is int bt ? Strings.Trainer_Beats.Plural(bt)
-                        : Stats.Clock(Math.Ceiling(n.sec ?? 0));
-            return string.Format(Strings.Trainer_Next, step, when);
-        }
-    }
+    string? TrainingNextText => Metro.IsRunning && Metro.Click.trainingNext is { } next ? next.Describe(Metro.Training, Metro.Unit, Metro.Value) : null;
 
     async Task EditTempoAsync()
     {
@@ -466,19 +446,15 @@
     {
         if (Session.Source == PracticeSource.Preset && Session.Preset is { } p)
         {
-            p.Sections = Metro.Sections.Select(s => s.Clone()).ToList();
-            p.PlayThrough = Metro.PlayThrough; p.Loop = Metro.Loop;
-            await Store.SavePresetAsync(p);
+            await Presets.SaveChangesAsync(p);
             Snackbar.Add(string.Format(Strings.Common_Saved, p.Name), Severity.Success);
             return;
         }
         var name = await PromptDialog.ShowAsync(Dialogs, Strings.Metronome_SaveAs, Strings.Common_Name,
-            placeholder: SuggestedName(), taken: Store.Presets.Select(x => x.Name));
+            placeholder: Presets.SuggestedName(), taken: Presets.NamesTaken());
         if (name == null) return;
-        var preset = Metro.ToPreset(name);
-        await Store.SavePresetAsync(preset);
+        var preset = await Presets.SaveAsAsync(name);
         Snackbar.Add(string.Format(Strings.Common_Saved, name), Severity.Success);
-        Session.BecomePreset(preset); // it's what's playing: carry on as it, session and all
         Nav.NavigateTo(Routes.MetronomePreset(preset.Id));
     }
 
@@ -486,22 +462,11 @@
     {
         if (Session.Preset is not { } p) return;
         var name = await PromptDialog.ShowAsync(Dialogs, Strings.Metronome_RenameTitle, Strings.Common_Name, p.Name, Strings.Common_Rename,
-            taken: Store.Presets.Where(x => x.Id != p.Id).Select(x => x.Name));
+            taken: Presets.NamesTaken(except: p));
         if (name == null || name == p.Name) return;
-        p.Name = name;
-        await Store.SavePresetAsync(p);
-        Session.NotifyTitleChanged();
+        await Presets.RenameAsync(p, name);
         StateHasChanged();
         Snackbar.Add(string.Format(Strings.Common_Renamed, name), Severity.Success);
-    }
-
-    /// <summary>What's set up now, as a name: "128 bpm · 4/4", or "3 sections · 128 bpm".</summary>
-    string SuggestedName()
-    {
-        var first = Metro.Sections.FirstOrDefault();
-        if (first is null) return Strings.Metronome_MyMetronome;
-        var bpm = first.Bpm.ToString("0") + Strings.Unit_BpmSuffix;
-        return Metro.Sections.Count == 1 ? $"{bpm} · {first.Meter}" : $"{Strings.Metronome_Sections.Plural(Metro.Sections.Count)} · {bpm}";
     }
 
     /// <summary>The source picker's key for what's loaded.</summary>
@@ -532,14 +497,14 @@
     {
         if (Session.Preset is not { } p) return;
         if (!await ConfirmDialog.DeleteAsync(Dialogs, Strings.Metronome_DeleteTitle, p.Name)) return;
-        await Store.DeletePresetAsync(p);
+        await Presets.DeleteAsync(p);
         Snackbar.Add(string.Format(Strings.Common_Deleted, p.Name), Severity.Info);
         Nav.NavigateTo(Routes.MetronomeFree);
     }
 
     async Task EditPresetSections()
     {
-        var r = await SectionsDialog.ShowAsync(Dialogs, Metro.Sections, Metro.PlayThrough, Metro.Loop);
+        var r = await SectionsDialog.ShowAsync(Dialogs, Metro.Sections.ToList(), Metro.PlayThrough, Metro.Loop);
         if (r == null) return;
         await Metro.ReplaceSectionsAsync(r.Sections, r.PlayThrough, r.Loop);
     }
