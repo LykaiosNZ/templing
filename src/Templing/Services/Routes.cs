@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+
 namespace Templing.Services;
 
 // The app's addresses, in one place. Pages take their templates from Routes.Page (@attribute [Route(...)], never a
@@ -78,6 +80,14 @@ public static class Routes
     public static string MetronomePiece(string pieceId, string? sectionId = null) => Practice(PracticePage.Metronome, new OpensPiece(pieceId, sectionId));
     public static string MetronomePreset(string presetId) => Practice(PracticePage.Metronome, new OpensPreset(presetId));
     public static string TimerPiece(string pieceId) => Practice(PracticePage.Timer, new OpensPiece(pieceId, null));
+
+    /// <summary>
+    /// Reads where a navigation is going (<c>LocationChangingContext.TargetLocation</c>) as a practice page's address.
+    /// That's the address as given to <c>NavigateTo</c>, so it's relative ("timer") when the app navigates, and absolute
+    /// for a link: <see cref="NavigationManager.ToBaseRelativePath"/> throws on a relative one, so it's made absolute first.
+    /// </summary>
+    public static PracticeAddress? ParsePractice(NavigationManager nav, string location) =>
+        ParsePractice(nav.ToBaseRelativePath(nav.ToAbsoluteUri(location).AbsoluteUri));
 
     /// <summary>
     /// Reads a base-relative path (no query or fragment) as a practice page's address, or null if it isn't one. A part

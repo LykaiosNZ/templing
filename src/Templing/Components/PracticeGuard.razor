@@ -34,7 +34,7 @@
 
     async Task Confirm(LocationChangingContext ctx)
     {
-        var target = Routes.ParsePractice(Nav.ToBaseRelativePath(ctx.TargetLocation));
+        var target = Routes.ParsePractice(Nav, ctx.TargetLocation);
         var staying = target?.Page == Page;
         if (staying && (!Settle || !Replaces(target!.Opens))) return; // the same thing, or a plan's step (the plan logs it)
         // pause first: that also brings the session's time up to date, which decides the question
