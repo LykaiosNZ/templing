@@ -10,7 +10,7 @@ namespace Templing.Services;
 /// this fetches it past the browser cache at start and every few minutes, and raises <see cref="Changed"/> once it
 /// differs from the running build. Builds without the file (the dev server) never report an update.
 /// </summary>
-public sealed class UpdateCheck(HttpClient http, IJSRuntime js, SettingsService settings) : IAsyncDisposable
+public sealed class UpdateCheck(HttpClient http, IJSRuntime js, SettingsService settings, FireAndForget fire) : IAsyncDisposable
 {
     private static readonly TimeSpan FirstCheck = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan Every = TimeSpan.FromMinutes(15);
@@ -30,7 +30,7 @@ public sealed class UpdateCheck(HttpClient http, IJSRuntime js, SettingsService 
     {
         if (_started) return;
         _started = true;
-        _ = RunAsync(_stop.Token);
+        fire.Run(() => RunAsync(_stop.Token));
     }
 
     private async Task RunAsync(CancellationToken ct)

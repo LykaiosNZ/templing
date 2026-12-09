@@ -6,7 +6,7 @@ namespace Templing.Services;
 /// Global keyboard shortcut registry. Components register handlers for <see cref="Hotkeys"/> entries (scoped by an
 /// owner object) and remove them on dispose. The most recently registered handler for a combo wins.
 /// </summary>
-public class Shortcuts(IJSRuntime js) : IAsyncDisposable
+public class Shortcuts(IJSRuntime js, FireAndForget fire) : IAsyncDisposable
 {
     private IJSObjectReference? _mod;
     private DotNetObjectReference<Shortcuts>? _ref;
@@ -26,7 +26,7 @@ public class Shortcuts(IJSRuntime js) : IAsyncDisposable
     public IDisposable Register(object owner, Hotkey key, Func<Task> handler)
     {
         foreach (var c in key.Combos) _handlers.Add((owner, c, handler));
-        _ = Sync();
+        fire.Run(Sync);
         return new Unreg(this, owner);
     }
 
@@ -36,7 +36,7 @@ public class Shortcuts(IJSRuntime js) : IAsyncDisposable
     public void Unregister(object owner)
     {
         _handlers.RemoveAll(h => ReferenceEquals(h.owner, owner));
-        _ = Sync();
+        fire.Run(Sync);
     }
 
     private async Task Sync()

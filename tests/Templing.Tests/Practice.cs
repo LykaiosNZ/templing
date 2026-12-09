@@ -68,7 +68,7 @@ public sealed class FakePrompts(DataStore store) : IPracticePrompts
     public void Done(string message) => Said.Add(message);
 }
 
-/// <summary>Work nobody awaits fails the test: its exception is thrown where it was caught (usually still inside the call the test made, since FakeJs answers at once).</summary>
+/// <summary>Work nobody awaits fails the test: <see cref="FireAndForget.Run"/> reports work that has already finished before it returns, which with FakeJs's immediate answers is all of it, so the throw reaches the call the test made.</summary>
 public static class TestFire
 {
     public static readonly FireAndForget Throw = new(e => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e));
