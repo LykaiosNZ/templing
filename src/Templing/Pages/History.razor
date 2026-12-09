@@ -86,7 +86,7 @@ else
     async Task Add()
     {
         var piece = Store.GetPiece(_piece);
-        await LogDialog.ShowAsync(Dialogs, new PracticeLog { PieceId = piece?.Id, PieceName = piece?.Name ?? "", Unit = piece?.Unit ?? TempoUnit.Bpm }, true);
+        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(piece), true);
     }
 
     public void Dispose() => Store.Changed -= OnChanged;

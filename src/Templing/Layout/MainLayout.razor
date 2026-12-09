@@ -9,6 +9,7 @@
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject PlanRunner Runner
+@inject SessionSettler Settler
 @inject UpdateCheck Updates
 @inject Analytics Analytics
 @inject IJSRuntime JS
@@ -22,6 +23,7 @@
 <MudPopoverProvider />
 <MudDialogProvider CloseOnEscapeKey="true" BackdropClick="true" />
 <MudSnackbarProvider />
+<PracticePrompts />
 
 <a class="skip-link" href="#main">@Strings.Nav_SkipToContent</a>
 
@@ -217,10 +219,11 @@ else
         // the practice keys (Space, tempo…) belong to the Metronome and Timer pages: see PracticeKeys
     }
 
+    /// <summary>Log practice: the session's, if it has practice time (which starts it again), else a log of the loaded piece.</summary>
     private async Task QuickLog()
     {
-        var log = new PracticeLog { Date = DateTime.Today };
-        if (Session.Source == PracticeSource.Piece && Session.Piece != null) { log = Session.BuildLog(); }
+        if (Session.ActiveSec >= 1) { await Settler.LogAsync(); return; }
+        var log = PracticeLog.For(Session.Source == PracticeSource.Piece ? Session.Piece : null);
         if (await LogDialog.ShowAsync(Dialogs, log, isNew: true)) Snackbar.Add(Strings.Log_Logged, Severity.Success);
     }
 

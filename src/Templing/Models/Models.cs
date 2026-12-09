@@ -204,6 +204,15 @@ public static class GroupColours
 
 public class PracticeLog
 {
+    /// <summary>A new log of <paramref name="piece"/> (on <paramref name="sectionId"/>), or of nothing yet, to fill in by hand.</summary>
+    public static PracticeLog For(Piece? piece, string? sectionId = null) => new()
+    {
+        PieceId = piece?.Id,
+        PieceName = piece?.Name ?? "",
+        Unit = piece?.Unit ?? TempoUnit.Bpm,
+        SectionId = piece != null ? sectionId : null,
+    };
+
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public DateTime Date { get; set; } = DateTime.Today;
     public string? PieceId { get; set; }

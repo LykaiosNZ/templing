@@ -231,21 +231,137 @@ public class PlanRunnerTests
     }
 
     [Fact]
-    public async Task A_free_step_finishes_when_its_intervals_do()
+    public async Task A_free_step_finishes_when_its_intervals_do_and_always_asks()
     {
-        var (runner, p, _, _, _) = await InitFree();
-        PlanStep? finished = null;
-        runner.StepFinished += s => { finished = s; return Task.CompletedTask; };
+        var (runner, p, store, _, _) = await InitFree();
+        store.Settings.AutoLogPlanSteps = true; // only you know what a free step was spent on
+        p.Prompts.SaveLogs = false;
 
         p.Playing(100);
         p.Finished(FinishReason.Training, 100); // the user's own trainer reached its target: not the step's end
-        Assert.Null(finished);
+        Assert.Empty(p.Prompts.Logs);
+        Assert.Equal(StepState.Ready, runner.State);
 
         p.Playing(600);
         p.Finished(FinishReason.Interval, 600);
-        Assert.Equal("free", finished?.Id);
-        Assert.Equal(StepState.Finished, runner.State);
-        Assert.Equal(700, runner.FreeUnloggedSec);
+        var offered = Assert.Single(p.Prompts.Logs);
+        Assert.Equal(700, offered.DurationSec); // all of the step's time, across both runs
+        Assert.Equal(LogSource.Plan, offered.Source);
+        Assert.Empty(store.Logs); // backed out: discarded
+        Assert.NotNull(runner.Summary); // and on: it was the last step
+    }
+
+    // ---- logging steps ----
+
+    /// <summary>The first step (piece A, 5 min) running, with <paramref name="sec"/> practised.</summary>
+    static async Task<(PlanRunner runner, Practice p, DataStore store)> InitPlaying(double sec)
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", NewPlan()); });
+        var p = await Practice.StartAsync(js, store);
+        var runner = p.Runner(store, new FakeNav());
+        await runner.StartAsync(store.GetPlan("p")!);
+        p.Playing(sec);
+        return (runner, p, store);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_piece_step_that_reaches_its_end_is_logged_once_and_the_plan_moves_on(bool autoLog)
+    {
+        var (runner, p, store) = await InitPlaying(300);
+        store.Settings.AutoLogPlanSteps = autoLog;
+
+        p.Finished(FinishReason.Interval, 300);
+
+        var log = Assert.Single(store.Logs);
+        Assert.Equal((LogSource.Plan, "p", (int?)300), (log.Source, log.PlanId, log.DurationSec));
+        Assert.Equal(autoLog ? 0 : 1, p.Prompts.Logs.Count); // auto-log saves it without asking
+        Assert.Equal((1, 300), (runner.Logs, runner.LoggedSec)); // counted once
+        Assert.Equal(0, p.Session.ActiveSec);
+        Assert.Contains("s1", runner.Completed);
+        Assert.Equal("s2", runner.Current!.Id);
+    }
+
+    [Fact]
+    public async Task Backing_out_of_a_finished_step_s_log_discards_it_and_moves_on()
+    {
+        var (runner, p, store) = await InitPlaying(300);
+        p.Prompts.SaveLogs = false;
+
+        p.Finished(FinishReason.Interval, 300);
+
+        Assert.Empty(store.Logs);
+        Assert.Equal(0, p.Session.ActiveSec);
+        Assert.Equal("s2", runner.Current!.Id);
+    }
+
+    [Fact]
+    public async Task Finishing_a_step_early_asks_even_with_auto_log_on_and_backing_out_stays()
+    {
+        var (runner, p, store) = await InitPlaying(120);
+        store.Settings.AutoLogPlanSteps = true;
+        p.Stopped(120);
+        p.Prompts.SaveLogs = false;
+
+        await runner.FinishStepAsync();
+        Assert.Single(p.Prompts.Logs);
+        Assert.Equal("s1", runner.Current!.Id);
+
+        p.Prompts.SaveLogs = true;
+        await runner.FinishStepAsync();
+        Assert.Equal(120, Assert.Single(store.Logs).DurationSec);
+        Assert.Equal("s2", runner.Current!.Id);
+    }
+
+    [Theory]
+    [InlineData(null, false, 120)] // keep going: stays, time kept
+    [InlineData(false, true, 0)]   // discard
+    [InlineData(true, true, 0)]    // log (through the dialog)
+    public async Task Leaving_a_step_with_practice_time_asks_to_log_or_discard_it(bool? answer, bool leaves, double left)
+    {
+        var (runner, p, store) = await InitPlaying(120);
+        p.Prompts.LogOrDiscard = answer;
+
+        Assert.Equal(leaves, await runner.ConfirmLeaveAsync("Leave this step"));
+
+        Assert.Equal(["Leave this step?"], p.Prompts.Asked);
+        Assert.Equal(left, p.Session.ActiveSec);
+        Assert.Equal(answer == true ? 1 : 0, store.Logs.Count);
+    }
+
+    [Fact]
+    public async Task Leaving_a_running_rest_asks_to_stop_it()
+    {
+        var (runner, p, _) = await InitPlaying(0);
+        await runner.GoToAsync(1);
+        p.Resting();
+
+        Assert.False(await runner.ConfirmLeaveAsync("Leave this step"));
+        p.Prompts.Confirm = true;
+        Assert.True(await runner.ConfirmLeaveAsync("Leave this step"));
+        Assert.Equal(2, p.Prompts.Asked.Count);
+    }
+
+    [Fact]
+    public async Task A_session_logged_on_its_own_during_a_piece_step_counts_for_the_plan()
+    {
+        var (runner, p, store) = await InitPlaying(90);
+
+        Assert.True(await p.Settler.LogAsync()); // the L key, or the app bar's Log practice
+
+        Assert.Equal("p", Assert.Single(store.Logs).PlanId);
+        Assert.Equal((1, 90), (runner.Logs, runner.LoggedSec));
+    }
+
+    [Fact]
+    public async Task A_log_of_something_else_during_a_piece_step_isn_t_the_plan_s()
+    {
+        var (runner, _, store) = await InitPlaying(90);
+
+        await store.SaveLogAsync(PracticeLog.For(PieceB)); // from the Library, say
+
+        Assert.Equal((0, 0), (runner.Logs, runner.LoggedSec));
     }
 
     [Fact]

@@ -2,8 +2,12 @@ using Microsoft.AspNetCore.Components;
 
 namespace Templing.Tests;
 
-/// <summary>The practice services (clock, session, metronome, timer), wired as the app wires them, on a <see cref="FakeJs"/>.</summary>
-public sealed record Practice(PracticeClock Clock, PracticeSession Session, MetronomeService Metro, TimerService Timer)
+/// <summary>
+/// The practice services (clock, session, metronome, timer, settling), wired as the app wires them, on a <see cref="FakeJs"/>,
+/// with <see cref="FakePrompts"/> answering the questions.
+/// </summary>
+public sealed record Practice(PracticeClock Clock, PracticeSession Session, MetronomeService Metro, TimerService Timer,
+    SessionSettler Settler, FakePrompts Prompts)
 {
     public static async Task<Practice> StartAsync(FakeJs js, DataStore store)
     {
@@ -11,15 +15,50 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
         var session = new PracticeSession(clock, store);
         var metro = new MetronomeService(js, store, clock, session);
         var timer = new TimerService(js, clock, store);
+        var prompts = new FakePrompts(store);
+        var settler = new SessionSettler(clock, session, store) { Prompts = prompts };
         await metro.InitAsync();
-        return new(clock, session, metro, timer);
+        // clock.js reports a stop before stop() returns, so whoever stops a run sees its time banked straight after
+        js.Modules["./js/clock.js"].Called = fn =>
+        {
+            if (fn == "stop" && clock.IsRunning)
+                clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"stopped","active":{{clock.State.active}}}""");
+        };
+        return new(clock, session, metro, timer, settler, prompts);
     }
 
-    public PlanRunner Runner(DataStore store, NavigationManager nav) => new(Clock, Session, Metro, Timer, store, nav);
+    public PlanRunner Runner(DataStore store, NavigationManager nav) => new(Clock, Session, Metro, Timer, store, Settler, nav);
 
     // what clock.js reports
     public void Playing(double active) => Clock.OnClockEvent($$"""{"running":true,"phase":"work","active":{{active}}}""");
+    public void Resting() => Clock.OnClockEvent("""{"running":true,"phase":"rest","active":0}""");
     public void Stopped(double active) => Clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"stopped","active":{{active}}}""");
     public void Finished(FinishReason reason, double active) =>
         Clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"finished","reason":"{{reason.ToJsonName()}}","active":{{active}}}""");
+}
+
+/// <summary>Answers <see cref="SessionSettler"/>'s questions as told, and keeps what was asked and said.</summary>
+public sealed class FakePrompts(DataStore store) : IPracticePrompts
+{
+    /// <summary>The log dialog saves what it's shown (as the real one does), or is backed out of.</summary>
+    public bool SaveLogs { get; set; } = true;
+    /// <summary>Log (true), discard (false) or keep going (null).</summary>
+    public bool? LogOrDiscard { get; set; }
+    public bool Confirm { get; set; }
+
+    /// <summary>Every log the log dialog was shown, every question's title, and everything said.</summary>
+    public List<PracticeLog> Logs { get; } = [];
+    public List<string> Asked { get; } = [];
+    public List<string> Said { get; } = [];
+
+    public async Task<bool> LogAsync(PracticeLog log)
+    {
+        Logs.Add(log);
+        if (SaveLogs) await store.SaveLogAsync(log);
+        return SaveLogs;
+    }
+
+    public Task<bool?> LogOrDiscardAsync(string title, string text, string log) { Asked.Add(title); return Task.FromResult(LogOrDiscard); }
+    public Task<bool> ConfirmAsync(string title, string text, string yes) { Asked.Add(title); return Task.FromResult(Confirm); }
+    public void Done(string message) => Said.Add(message);
 }

@@ -1,0 +1,27 @@
+@* Answers the questions settling practice asks (SessionSettler: the log dialog, log or discard, stop or keep going),
+   for the services that ask them: the settler itself and the plan runner. In MainLayout, so it's always there; without
+   it, settling throws rather than waiting on a question nobody shows. *@
+@implements IPracticePrompts
+@implements IDisposable
+@inject SessionSettler Settler
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+
+@code {
+    protected override void OnInitialized() => Settler.Prompts = this;
+
+    public void Dispose()
+    {
+        if (ReferenceEquals(Settler.Prompts, this)) Settler.Prompts = null;
+    }
+
+    public Task<bool> LogAsync(PracticeLog log) => LogDialog.ShowAsync(Dialogs, log, isNew: true);
+
+    public Task<bool?> LogOrDiscardAsync(string title, string text, string log) =>
+        ConfirmDialog.ShowAsync(Dialogs, title, text, log, cancel: Strings.Practice_KeepGoing, alt: Strings.Practice_Discard, altDestructive: true);
+
+    public async Task<bool> ConfirmAsync(string title, string text, string yes) =>
+        await ConfirmDialog.ShowAsync(Dialogs, title, text, yes, cancel: Strings.Practice_KeepGoing) == true;
+
+    public void Done(string message) => Snackbar.Add(message, Severity.Success);
+}

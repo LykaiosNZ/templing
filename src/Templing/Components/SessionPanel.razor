@@ -3,8 +3,7 @@
 @implements IDisposable
 @inject PracticeClock Clock
 @inject PracticeSession Session
-@inject IDialogService Dialogs
-@inject ISnackbar Snackbar
+@inject SessionSettler Settler
 
 @if (Ended)
 {
@@ -47,26 +46,12 @@
 
     async Task Log()
     {
-        if (await LogAsync(Clock, Session, Dialogs, Snackbar)) await OnClosed.InvokeAsync();
-    }
-
-    /// <summary>
-    /// Logs the session through the log dialog (the panel's Log, the L key, leaving the page): pauses while it's open,
-    /// and stops once it's saved. Cancelled, the run stays paused and nothing else changes.
-    /// </summary>
-    public static async Task<bool> LogAsync(PracticeClock clock, PracticeSession session, IDialogService dialogs, ISnackbar snackbar)
-    {
-        await clock.PauseAsync();
-        if (!await LogDialog.ShowAsync(dialogs, session.BuildLog(), isNew: true)) return false;
-        await clock.StopAsync(); // banks the run's time, which the log has: cleared next
-        session.Clear();
-        snackbar.Add(Strings.Session_Logged, Severity.Success);
-        return true;
+        if (await Settler.LogAsync()) await OnClosed.InvokeAsync();
     }
 
     async Task Discard()
     {
-        Session.Clear();
+        await Settler.DiscardAsync();
         await OnClosed.InvokeAsync();
     }
 }

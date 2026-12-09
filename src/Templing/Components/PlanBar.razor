@@ -1,12 +1,11 @@
-@* Sticky banner for a running practice plan: where you are, what's next, and step controls.
-   Also owns logging when a step finishes (ask by default, or auto-log per settings). *@
+@* Sticky banner for a running practice plan: where you are, what's next, and step controls. The runner logs its steps
+   and asks before leaving one (PlanRunner.ConfirmLeaveAsync); this only shows the bar and opens the plan's editor. *@
 @implements IDisposable
 @inject PlanRunner Runner
 @inject PracticeClock Clock
 @inject PracticeSession Session
 @inject DataStore Store
 @inject IDialogService Dialogs
-@inject ISnackbar Snackbar
 @inject Shortcuts Keys
 
 @if (Runner.Active && Runner.Plan is { } plan && Runner.Current is { } step)
@@ -25,11 +24,11 @@
                 @if (Runner.State == StepState.Ready)
                 {
                     <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Runner.StartStepAsync()">
-                        @(step.Kind == PlanStepKind.Rest ? Strings.PlanBar_StartRest : StepTimeSec >= 1 ? Strings.PlanBar_Resume : Strings.PlanBar_StartStep)
+                        @(step.Kind == PlanStepKind.Rest ? Strings.PlanBar_StartRest : Runner.StepTimeSec >= 1 ? Strings.PlanBar_Resume : Strings.PlanBar_StartStep)
                     </MudButton>
-                    @if (step.Kind != PlanStepKind.Rest && StepTimeSec >= 1)
+                    @if (step.Kind != PlanStepKind.Rest && Runner.StepTimeSec >= 1)
                     {
-                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Done" OnClick="FinishEarly">@Strings.PlanBar_FinishStep</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Done" OnClick="() => Runner.FinishStepAsync()">@Strings.PlanBar_FinishStep</MudButton>
                     }
                 }
                 <span class="plan-nav" role="group" aria-label="@Strings.PlanBar_Navigation">
@@ -91,15 +90,12 @@ else if (Runner.Summary is { } sum)
         Runner.Changed += OnChanged;
         Clock.Changed += OnChanged;
         Session.Changed += OnChanged;
-        Runner.StepFinished += OnStepFinished;
         Runner.EditRequested += OnEditRequested;
         Keys.Register(this, Hotkeys.PrevPlanStep, async () => { if (Runner.Active && Runner.Index > 0) await Back(); });
         Keys.Register(this, Hotkeys.NextPlanStep, async () => { if (Runner.Active) await Skip(); });
     }
 
     void OnChanged() => InvokeAsync(StateHasChanged);
-
-    async Task OnStepFinished(PlanStep step) => await InvokeAsync(() => LogAndAdvance(step));
 
     Task OnEditRequested() => InvokeAsync(EditPlan);
 
@@ -113,124 +109,36 @@ else if (Runner.Summary is { } sum)
     /// <summary>A changed current step starts again, so its practice time is logged or discarded first (backing out keeps the editor open).</summary>
     async Task<bool> ApplyEdit(PracticePlan edited, bool toPlan)
     {
-        if (Runner.ChangesCurrentStep(edited) && !await ConfirmLeave(Strings.PlanBar_ChangeStep)) return false;
+        if (Runner.ChangesCurrentStep(edited) && !await Runner.ConfirmLeaveAsync(Strings.PlanBar_ChangeStep)) return false;
         await Runner.ApplyEditAsync(edited, toPlan);
-        return true;
-    }
-
-    bool Free => Runner.Current is { Kind: PlanStepKind.Free };
-    /// <summary>The step's practice time so far: a free step's own count (it spans pieces), else the practice session's.</summary>
-    double StepTimeSec => Free ? Runner.FreeElapsedSec : Session.ActiveSec;
-    /// <summary>Practice time on this step that hasn't been logged.</summary>
-    double UnloggedSec => Free ? Runner.FreeUnloggedSec : Session.ActiveSec;
-    bool HasUnlogged => UnloggedSec >= 1 && Runner.Current is { Kind: PlanStepKind.Piece or PlanStepKind.Free };
-
-    /// <summary>
-    /// Logs the current step's session (auto or via the dialog). Returns false if the user backed out of the dialog.
-    /// A free step logs all its unlogged time to whatever is loaded, and the piece is picked in the dialog; the runner
-    /// counts it (<see cref="PlanRunner"/> sees every log made during a free step).
-    /// </summary>
-    async Task<bool> LogCurrent(PlanStep step, bool ask)
-    {
-        var log = Session.BuildLog();
-        log.Source = LogSource.Plan;
-        if (step.SectionId != null) log.SectionId = step.SectionId;
-        if (step.Kind == PlanStepKind.Free)
-        {
-            log.DurationSec = (int)Math.Round(Runner.FreeUnloggedSec);
-            if (!await LogDialog.ShowAsync(Dialogs, log, isNew: true)) return false;
-            Session.Clear();
-            return true;
-        }
-        bool saved;
-        if (!ask)
-        {
-            await Store.SaveLogAsync(log);
-            Snackbar.Add(string.Format(Strings.Practice_LoggedOf, Stats.Clock(Session.ActiveSec), Runner.Describe(step)), Severity.Success);
-            saved = true;
-        }
-        else saved = await LogDialog.ShowAsync(Dialogs, log, isNew: true);
-        if (saved)
-        {
-            await Runner.RecordLoggedAsync(log.DurationSec);
-            Session.Clear();
-        }
-        return saved;
-    }
-
-    /// <summary>
-    /// The step reached its end: log it (asking, unless auto-log is on) and move on. Backing out of the dialog discards it.
-    /// A free step always asks, since only you know what it was spent on.
-    /// </summary>
-    async Task LogAndAdvance(PlanStep step)
-    {
-        if (UnloggedSec >= 1 && !await LogCurrent(step, ask: !Store.Settings.AutoLogPlanSteps || step.Kind == PlanStepKind.Free)) Session.Clear();
-        await Runner.AdvanceAsync();
-    }
-
-    /// <summary>Finish step before its end: always asks, even with auto-log on, since the step didn't run its course. Backing out stays.</summary>
-    async Task FinishEarly()
-    {
-        if (Runner.Current is not { } s) return;
-        if (UnloggedSec >= 1 && !await LogCurrent(s, ask: true)) return;
-        await Runner.AdvanceAsync();
-    }
-
-    /// <summary>
-    /// Before leaving a step that's running or has practice time: log it, discard it, or keep going. Logging always
-    /// shows the log dialog (auto-log is only for steps that reach their end); backing out of it stays. Returns false to stay.
-    /// </summary>
-    /// <param name="verb">What's about to happen, as a button ("Leave this step"); the title asks it.</param>
-    async Task<bool> ConfirmLeave(string verb)
-    {
-        if (Runner.Current is not { } step) return true;
-        if (HasUnlogged)
-        {
-            var r = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Common_Question, verb),
-                Free ? string.Format(Strings.PlanBar_UnloggedFree, Stats.Duration((int)UnloggedSec))
-                    : string.Format(Strings.PlanBar_Unlogged, Stats.Duration((int)UnloggedSec), Runner.Describe(step)),
-                Strings.Practice_LogIt, cancel: Strings.Practice_KeepGoing, alt: Strings.Practice_Discard, altDestructive: true);
-            if (r == null) return false;
-            await Clock.StopAsync();
-            if (r == true) return await LogCurrent(step, ask: true);
-            Session.Clear();
-            return true;
-        }
-        if (Clock.IsRunning)
-        {
-            var ok = await ConfirmDialog.ShowAsync(Dialogs, string.Format(Strings.Common_Question, verb),
-                step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning, verb, cancel: Strings.Practice_KeepGoing);
-            if (ok != true) return false;
-            await Clock.StopAsync();
-        }
         return true;
     }
 
     async Task JumpTo(int index)
     {
         if (index == Runner.Index || index < 0) return;
-        if (!await ConfirmLeave(Strings.PlanBar_LeaveStep)) return;
+        if (!await Runner.ConfirmLeaveAsync(Strings.PlanBar_LeaveStep)) return;
         await Runner.GoToAsync(index);
     }
 
     async Task Back()
     {
-        if (Runner.Index == 0 || !await ConfirmLeave(Strings.PlanBar_LeaveStep)) return;
+        if (Runner.Index == 0 || !await Runner.ConfirmLeaveAsync(Strings.PlanBar_LeaveStep)) return;
         await Runner.BackAsync();
     }
 
     async Task Skip()
     {
-        if (!await ConfirmLeave(Runner.IsLast ? Strings.PlanBar_FinishPlan : Strings.PlanBar_SkipStep)) return;
+        if (!await Runner.ConfirmLeaveAsync(Runner.IsLast ? Strings.PlanBar_FinishPlan : Strings.PlanBar_SkipStep)) return;
         if (Runner.IsLast) await Runner.EndAsync(finished: true);
         else await Runner.SkipAsync();
     }
 
     async Task End()
     {
-        if (HasUnlogged || Clock.IsRunning)
+        if (Runner.HasUnlogged || Clock.IsRunning)
         {
-            if (!await ConfirmLeave(Strings.Plan_End)) return;
+            if (!await Runner.ConfirmLeaveAsync(Strings.Plan_End)) return;
         }
         else
         {
@@ -247,7 +155,6 @@ else if (Runner.Summary is { } sum)
         Runner.Changed -= OnChanged;
         Clock.Changed -= OnChanged;
         Session.Changed -= OnChanged;
-        Runner.StepFinished -= OnStepFinished;
         Runner.EditRequested -= OnEditRequested;
         Keys.Unregister(this);
     }
