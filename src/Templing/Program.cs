@@ -25,6 +25,7 @@ builder.Services.AddSingleton<SoundOutput>();
 builder.Services.AddSingleton<PracticeClock>();
 builder.Services.AddSingleton<PracticeSession>();
 builder.Services.AddSingleton<MetronomeService>();
+builder.Services.AddSingleton<MetronomePresets>();
 builder.Services.AddSingleton<TimerService>();
 builder.Services.AddSingleton<Shortcuts>();
 builder.Services.AddSingleton<ScoreImport>();

@@ -14,10 +14,12 @@ public class PracticeSession
 {
     private readonly PracticeClock _clock;
     private readonly DataStore _store;
+    private readonly SettingsService _settings;
 
-    public PracticeSession(PracticeClock clock, DataStore store)
+    public PracticeSession(PracticeClock clock, DataStore store, SettingsService settings)
     {
-        _clock = clock; _store = store;
+        _clock = clock; _store = store; _settings = settings;
+        Current = new FreeSource(settings);
         _clock.Banked += sec => { BankedSec += sec; _timeFrom = _clock.StartedBy; };
         _store.Changed += OnStoreChanged;
     }
@@ -27,6 +29,8 @@ public class PracticeSession
     /// <summary>The section of <see cref="Piece"/> it was loaded on, if one was asked for (a link to it, a plan step on it).</summary>
     public string? SectionId { get; private set; }
     public MetronomePreset? Preset { get; private set; }
+    /// <summary>What's loaded, as the metronome plays it: its tempo map and how it keeps it.</summary>
+    public IPracticeSource Current { get; private set; }
 
     public string Title => Source switch
     {
@@ -52,7 +56,7 @@ public class PracticeSession
     public event Action? Changed;
     /// <summary>Something new was loaded (the session has started again). Handlers set themselves up for it.</summary>
     public event Func<Task>? Loaded;
-    /// <summary>The loaded piece was edited (a new copy, as the piece dialog saves it): <see cref="Piece"/> is the new one.</summary>
+    /// <summary>The loaded piece was edited (a new copy, as the piece dialog saves it): <see cref="Piece"/> and <see cref="Current"/> are the new one.</summary>
     public event Func<Task>? PieceEdited;
     /// <summary>The session was logged or discarded: practice time starts again from nothing.</summary>
     public event Action? Cleared;
@@ -75,14 +79,15 @@ public class PracticeSession
     };
 
     public Task<bool> LoadFreeAsync() =>
-        Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null, null);
+        Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null, null, new FreeSource(_settings));
 
     /// <summary>
     /// Loads a piece (stopping whatever plays), on <paramref name="sectionId"/> if given. False if it was loaded already:
     /// nothing changes, the section included (whoever's showing it moves to the section if they want to).
     /// </summary>
     public Task<bool> LoadPieceAsync(Piece piece, string? sectionId = null) =>
-        Source == PracticeSource.Piece && Piece?.Id == piece.Id ? Task.FromResult(false) : LoadAsync(PracticeSource.Piece, piece, sectionId, null);
+        Source == PracticeSource.Piece && Piece?.Id == piece.Id ? Task.FromResult(false)
+            : LoadAsync(PracticeSource.Piece, piece, sectionId, null, new PieceSource(piece, sectionId, _store));
 
     /// <summary>
     /// What's loaded was just saved as a custom metronome (Save as): it carries on as that, the session's time and the
@@ -91,16 +96,17 @@ public class PracticeSession
     public void BecomePreset(MetronomePreset preset)
     {
         Source = PracticeSource.Preset; Piece = null; SectionId = null; Preset = preset;
+        Current = new PresetSource(preset, _store);
         Changed?.Invoke();
     }
 
     /// <summary>Loads a custom metronome (stopping whatever plays), even the one loaded already: it starts again as saved.</summary>
-    public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(PracticeSource.Preset, null, null, preset);
+    public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(PracticeSource.Preset, null, null, preset, new PresetSource(preset, _store));
 
-    private async Task<bool> LoadAsync(PracticeSource source, Piece? piece, string? sectionId, MetronomePreset? preset)
+    private async Task<bool> LoadAsync(PracticeSource source, Piece? piece, string? sectionId, MetronomePreset? preset, IPracticeSource current)
     {
         await _clock.StopAsync();
-        Source = source; Piece = piece; SectionId = sectionId; Preset = preset;
+        Source = source; Piece = piece; SectionId = sectionId; Preset = preset; Current = current;
         Clear();
         if (Loaded != null) foreach (var h in Loaded.GetInvocationList().Cast<Func<Task>>()) await h();
         Changed?.Invoke();
@@ -115,6 +121,7 @@ public class PracticeSession
     {
         if (Source != PracticeSource.Piece || Piece == null || _store.GetPiece(Piece.Id) is not { } fresh || ReferenceEquals(fresh, Piece)) return;
         Piece = fresh;
+        Current = new PieceSource(fresh, SectionId, _store);
         if (PieceEdited != null) foreach (var h in PieceEdited.GetInvocationList().Cast<Func<Task>>()) await h();
         Changed?.Invoke();
     }

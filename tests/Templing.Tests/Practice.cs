@@ -12,8 +12,8 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
     public static async Task<Practice> StartAsync(FakeJs js, DataStore store)
     {
         var clock = new PracticeClock(js);
-        var session = new PracticeSession(clock, store);
         var settings = new SettingsService(store);
+        var session = new PracticeSession(clock, store, settings);
         var metro = new MetronomeService(js, store, settings, clock, session);
         var timer = new TimerService(clock, settings);
         var prompts = new FakePrompts(store);

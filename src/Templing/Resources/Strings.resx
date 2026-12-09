@@ -2508,10 +2508,6 @@
   <data name="Metronome_SourceFree" xml:space="preserve">
     <value>Free</value>
   </data>
-  <data name="Metronome_MyMetronome" xml:space="preserve">
-    <value>My metronome</value>
-    <comment>A suggested name for a custom metronome.</comment>
-  </data>
   <data name="Metronome_Sections" xml:space="preserve">
     <value>one={0} section|other={0} sections</value>
   </data>
