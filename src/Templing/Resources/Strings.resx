@@ -1116,6 +1116,14 @@
   <data name="PlanBar_EndMessage" xml:space="preserve">
     <value>You're on step {0} of {1}. Logs already saved are kept.</value>
   </data>
+  <data name="PlanBar_OpeningEnds" xml:space="preserve">
+    <value>Opening {0} ends {1}.</value>
+    <comment>Said first when practising something else (on the Metronome or the Timer) would end a running plan. {0} = a piece or custom metronome, {1} = the plan.</comment>
+  </data>
+  <data name="PlanBar_OtherEnds" xml:space="preserve">
+    <value>Practising something outside the plan ends {0}.</value>
+    <comment>As PlanBar_OpeningEnds, for the free metronome or timer (nothing loaded). {0} = the plan.</comment>
+  </data>
   <data name="Practice_LoggedOf" xml:space="preserve">
     <value>Logged {0} of {1}</value>
     <comment>{0} = time (m:ss), {1} = what was practised.</comment>

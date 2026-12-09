@@ -462,4 +462,98 @@ public class PlanRunnerTests
         Assert.Null(store.Logs.Single(l => l.Id == "later").PlanId);
         Assert.Empty(store.LogsForPlan("p"));
     }
+    static bool Leaves(PlanRunner runner, string path) => runner.WouldLeaveStep(Routes.ParsePractice(path));
+
+    [Fact]
+    public async Task Opening_another_piece_leaves_a_piece_step()
+    {
+        var (runner, _, _, _) = await Init(); // on s1, piece a
+
+        Assert.True(Leaves(runner, "metronome/piece/b"));
+        Assert.True(Leaves(runner, "timer/piece/b"));
+        Assert.True(Leaves(runner, "metronome/preset/x"));
+        Assert.True(Leaves(runner, "metronome/free"));
+        Assert.True(Leaves(runner, "timer/free?from=library"));
+        // its own piece, on any section or page, and pages that load nothing
+        Assert.False(Leaves(runner, "metronome/piece/a"));
+        Assert.False(Leaves(runner, "Metronome/piece/a/other-section"));
+        Assert.False(Leaves(runner, "timer/piece/a"));
+        Assert.False(Leaves(runner, "metronome"));
+        Assert.False(Leaves(runner, "timer"));
+        Assert.False(Leaves(runner, "library/b"));
+    }
+
+    [Fact]
+    public async Task Opening_any_piece_leaves_a_rest_step()
+    {
+        var (runner, _, _, _) = await Init();
+        await runner.GoToAsync(1); // the rest
+
+        Assert.True(Leaves(runner, "metronome/piece/b"));
+        Assert.True(Leaves(runner, "metronome/piece/a"));
+        Assert.False(Leaves(runner, "timer"));
+    }
+
+    [Fact]
+    public async Task A_free_step_can_open_anything_and_no_run_holds_anything()
+    {
+        var (free, _, _, _, _) = await InitFree();
+        Assert.False(Leaves(free, "metronome/piece/b"));
+        Assert.False(Leaves(free, "timer/free"));
+
+        var (runner, _, _, _) = await Init();
+        await runner.EndAsync();
+        Assert.False(Leaves(runner, "metronome/piece/b"));
+    }
+
+    [Fact]
+    public async Task The_runner_s_own_moves_don_t_leave_the_step()
+    {
+        var (runner, _, _, nav) = await Init();
+        Assert.False(Leaves(runner, nav.ToBaseRelativePath(nav.Uri)));
+        await runner.GoToAsync(2);
+        Assert.False(Leaves(runner, nav.ToBaseRelativePath(nav.Uri)));
+    }
+
+    [Theory]
+    [InlineData(null, false)] // keep going: the plan carries on
+    [InlineData(false, true)] // discard, and end it
+    [InlineData(true, true)]  // log, and end it
+    public async Task Opening_another_piece_mid_step_asks_to_end_the_plan(bool? answer, bool opens)
+    {
+        var (runner, p, store) = await InitPlaying(120);
+        p.Prompts.LogOrDiscard = answer;
+
+        Assert.Equal(opens, await runner.ConfirmOpenAsync(Routes.ParsePractice("metronome/piece/b")));
+
+        Assert.Equal(["End plan?"], p.Prompts.Asked);
+        Assert.Equal(!opens, runner.Active);
+        Assert.Equal(answer == true ? 1 : 0, store.Logs.Count);
+        if (answer == null) Assert.True(p.Clock.IsRunning && !p.Clock.IsPaused, "paused while asking, and Keep going carries on");
+        else Assert.False(p.Clock.IntervalsPinned, "the step's intervals are unpinned");
+    }
+
+    [Fact]
+    public async Task Opening_another_piece_before_starting_the_step_asks_too()
+    {
+        var (runner, p, _) = await InitPlaying(0);
+        p.Stopped(0); // ready, not started
+
+        Assert.False(await runner.ConfirmOpenAsync(Routes.ParsePractice("metronome/free")));
+        Assert.True(runner.Active);
+        p.Prompts.Confirm = true;
+        Assert.True(await runner.ConfirmOpenAsync(Routes.ParsePractice("metronome/free")));
+        Assert.False(runner.Active);
+        Assert.Equal(["End plan?", "End plan?"], p.Prompts.Asked);
+    }
+
+    [Fact]
+    public async Task Opening_the_step_s_own_piece_asks_nothing()
+    {
+        var (runner, p, _) = await InitPlaying(120);
+
+        Assert.True(await runner.ConfirmOpenAsync(Routes.ParsePractice("metronome/piece/a")));
+        Assert.True(runner.Active);
+        Assert.Empty(p.Prompts.Asked);
+    }
 }

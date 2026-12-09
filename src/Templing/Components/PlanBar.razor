@@ -136,18 +136,7 @@ else if (Runner.Summary is { } sum)
 
     async Task End()
     {
-        if (Runner.HasUnlogged || Clock.IsRunning)
-        {
-            if (!await Runner.ConfirmLeaveAsync(Strings.Plan_End)) return;
-        }
-        else
-        {
-            var ok = await ConfirmDialog.ShowAsync(Dialogs, Strings.Plan_EndTitle,
-                string.Format(Strings.PlanBar_EndMessage, Runner.Index + 1, Runner.Plan?.Steps.Count),
-                Strings.Plan_End, cancel: Strings.Practice_KeepGoing);
-            if (ok != true) return;
-        }
-        await Runner.EndAsync();
+        if (await Runner.ConfirmEndAsync()) await Runner.EndAsync();
     }
 
     public void Dispose()
