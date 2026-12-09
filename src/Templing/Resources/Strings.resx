@@ -187,10 +187,6 @@
     <value>My routine</value>
     <comment>A new plan's name.</comment>
   </data>
-  <data name="Preset_DefaultName" xml:space="preserve">
-    <value>Custom</value>
-    <comment>A new custom metronome's name.</comment>
-  </data>
   <data name="Metronome_FreeSectionName" xml:space="preserve">
     <value>Click</value>
     <comment>The free metronome's section name.</comment>

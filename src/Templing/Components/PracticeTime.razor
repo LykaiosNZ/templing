@@ -11,7 +11,7 @@
         <span class="appbar-time-part appbar-today">
             <MudIcon Icon="@Icons.Material.Rounded.Today" Size="Size.Small" aria-hidden="true" />
             <span class="sr-only">@Strings.Nav_TodayTime</span>
-            <span>@Stats.Duration(TodaySec)</span>
+            <span>@Format.Duration(TodaySec)</span>
         </span>
     </MudTooltip>
     @if (Session.ActiveSec >= 1)
@@ -20,7 +20,7 @@
             <span class="appbar-time-part appbar-session" data-paused="@(Playing ? "false" : "true")">
                 <MudIcon Icon="@(Playing ? Icons.Material.Rounded.PlayArrow : Icons.Material.Rounded.Pause)" Size="Size.Small" aria-hidden="true" />
                 <span class="sr-only">@Strings.Nav_SessionTime</span>
-                <span class="num">@Stats.Clock(Session.ActiveSec)</span>
+                <span class="num">@Format.Clock(Session.ActiveSec)</span>
             </span>
         </MudTooltip>
     }

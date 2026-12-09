@@ -6,7 +6,7 @@
     <div class="stat-value">
         @if (Seconds is { } sec)
         {
-            @foreach (var part in Stats.Duration(sec).Split(' '))
+            @foreach (var part in Format.Duration(sec).Split(' '))
             {
                 if (char.IsDigit(part[0])) { @part } else { <span class="stat-unit">&nbsp;@part&nbsp;</span> }
             }

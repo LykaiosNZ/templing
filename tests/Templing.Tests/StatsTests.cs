@@ -17,10 +17,10 @@ public class StatsTests
     [InlineData(3600, "1 hr")]
     [InlineData(3900, "1 hr 5 min")]
     [InlineData(90000, "25 hr")]
-    public void Duration_reads_as_DESIGN_md_says(int sec, string expected) => Assert.Equal(expected, Stats.Duration(sec));
+    public void Duration_reads_as_DESIGN_md_says(int sec, string expected) => Assert.Equal(expected, Format.Duration(sec));
 
     [Fact]
-    public void DurationMin_rounds_to_the_second() => Assert.Equal("2 min", Stats.DurationMin(2.004));
+    public void DurationMin_rounds_to_the_second() => Assert.Equal("2 min", Format.DurationMin(2.004));
 
     [Theory]
     [InlineData(0, "0 min")]
@@ -31,7 +31,7 @@ public class StatsTests
     [InlineData(65.5, "1 hr 5 min 30 sec")]
     [InlineData(60.5, "1 hr 30 sec")]
     public void DurationMin_keeps_seconds_so_a_set_length_reads_as_set(double min, string expected) =>
-        Assert.Equal(expected, Stats.DurationMin(min));
+        Assert.Equal(expected, Format.DurationMin(min));
 
     [Theory]
     [InlineData(0, "0:00")]
@@ -39,7 +39,7 @@ public class StatsTests
     [InlineData(3599, "59:59")]
     [InlineData(3725, "1:02:05")]
     [InlineData(-3, "0:00")]
-    public void Clock_shows_hours_only_when_needed(double sec, string expected) => Assert.Equal(expected, Stats.Clock(sec));
+    public void Clock_shows_hours_only_when_needed(double sec, string expected) => Assert.Equal(expected, Format.Clock(sec));
 
     [Theory]
     [InlineData(0, "today")]
@@ -48,10 +48,10 @@ public class StatsTests
     [InlineData(7, "1w ago")]
     [InlineData(29, "4w ago")]
     public void Ago_counts_days_then_weeks(int daysAgo, string expected) =>
-        Assert.Equal(expected, Stats.Ago(Today.AddDays(-daysAgo).AddHours(15), Today));
+        Assert.Equal(expected, Format.Ago(Today.AddDays(-daysAgo).AddHours(15), Today));
 
     [Fact]
-    public void Ago_of_nothing_is_never() => Assert.Equal("never", Stats.Ago(null, Today));
+    public void Ago_of_nothing_is_never() => Assert.Equal("never", Format.Ago(null, Today));
 
     [Fact]
     public void Weeks_start_on_Monday()

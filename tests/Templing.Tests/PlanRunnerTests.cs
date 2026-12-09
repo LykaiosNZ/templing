@@ -188,7 +188,7 @@ public class PlanRunnerTests
             Id = "f", Name = "Free",
             Steps =
             [
-                new PlanStep { Id = "s1", PieceId = "a", Minutes = 5, Trainer = true },
+                new PlanStep { Id = "s1", PieceId = "a", Minutes = 5, Trainer = new() { Enabled = true } },
                 new PlanStep { Id = "free", Kind = PlanStepKind.Free, Minutes = 5, Rounds = 2, RestMin = 1 },
             ],
         };

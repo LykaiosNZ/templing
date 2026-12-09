@@ -49,7 +49,7 @@ else if (Settings.Current.PlansList)
                     <span class="plt-name">@shown.Name</span>
                     <PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" Class="slim" />
                     <span class="plt-wide plt-num mono">@shown.Steps.Count</span>
-                    <span class="plt-num mono">@Stats.DurationMin(shown.TotalMinutes)</span>
+                    <span class="plt-num mono">@Format.DurationMin(shown.TotalMinutes)</span>
                     <span class="plt-wide small @(running ? "plt-on" : "muted")">@LastRun(shown, running)</span>
                 </a>
                 @* as a Library row's: the practice button first, then the star and ⋮ *@
@@ -152,9 +152,9 @@ else
     string Meta(PracticePlan p, bool running)
     {
         var n = p.Steps.Count;
-        var parts = new List<string> { Strings.Plans_StepCount.Plural(n), Stats.DurationMin(p.TotalMinutes) };
+        var parts = new List<string> { Strings.Plans_StepCount.Plural(n), Format.DurationMin(p.TotalMinutes) };
         if (running) parts.Add(Where(n));
-        else parts.Add(p.LastRun is null ? Strings.Plans_NotRun : string.Format(Strings.Plans_LastRunAgo, Stats.Ago(p.LastRun, DateTime.Today)));
+        else parts.Add(p.LastRun is null ? Strings.Plans_NotRun : string.Format(Strings.Plans_LastRunAgo, Format.Ago(p.LastRun, DateTime.Today)));
         return string.Join(" · ", parts);
     }
 
@@ -167,7 +167,7 @@ else
 
     // the list's Last run column: the running plan shows where it is instead
     string LastRun(PracticePlan p, bool running) => running ? string.Format(Strings.Plans_StepOf, Runner.Index + 1, p.Steps.Count)
-        : p.LastRun is null ? Strings.Plans_NotRun : Stats.Ago(p.LastRun, DateTime.Today);
+        : p.LastRun is null ? Strings.Plans_NotRun : Format.Ago(p.LastRun, DateTime.Today);
 
     async Task New() => await PlanDialog.ShowAsync(Dialogs);
 

@@ -10,7 +10,7 @@ namespace Templing.Services;
 public sealed class TempoMap
 {
     /// <summary>Never empty.</summary>
-    public List<Section> Sections { get; set; } = [new Section()];
+    public List<Section> Sections { get; set; } = [new Section { Name = Strings.Section_DefaultName }];
     /// <summary>Play the sections in order rather than repeat one (only ever on with more than one).</summary>
     public bool PlayThrough { get; set; }
     /// <summary>Playing through: after the last section, start again from the first.</summary>
@@ -23,7 +23,7 @@ public sealed class TempoMap
     public static TempoMap Of(IEnumerable<Section> sections, bool playThrough, bool loop, string? sound, TempoUnit unit = TempoUnit.Bpm)
     {
         var list = sections.Select(s => s.Clone()).ToList();
-        if (list.Count == 0) list.Add(new Section());
+        if (list.Count == 0) list.Add(new Section { Name = Strings.Section_DefaultName });
         return new() { Sections = list, PlayThrough = playThrough && list.Count > 1, Loop = loop, Sound = sound, Unit = unit };
     }
 }

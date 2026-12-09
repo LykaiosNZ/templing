@@ -5,8 +5,8 @@
     <div class="feel-hint" style="--feel:@f.Color" role="note">
         <span class="feel-dot" aria-hidden="true"></span>
         <span>
-            @(l.Value is not null ? string.Format(Strings.FeelHint_LastRatedAt, Stats.Ago(l.Date, DateTime.Today), l.ValueText + (l.Unit == TempoUnit.Bpm ? Strings.Unit_BpmSuffix : ""))
-                : string.Format(Strings.FeelHint_LastRated, Stats.Ago(l.Date, DateTime.Today)))
+            @(l.Value is not null ? string.Format(Strings.FeelHint_LastRatedAt, Format.Ago(l.Date, DateTime.Today), l.ValueText + (l.Unit == TempoUnit.Bpm ? Strings.Unit_BpmSuffix : ""))
+                : string.Format(Strings.FeelHint_LastRated, Format.Ago(l.Date, DateTime.Today)))
             <strong class="feel-word">@f.Label</strong>@Strings.FeelHint_LabelEnd
         </span>
     </div>

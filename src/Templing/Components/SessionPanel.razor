@@ -9,12 +9,12 @@
 {
     <div class="session-end" role="region" aria-label="@Strings.Session_Label">
         <div class="session-end-title">
-            <span>@((Detail is null ? Strings.Session_Ended : Strings.Session_EndedDetail).Html(Heading, TextExtensions.Strong(Stats.Clock(Session.ActiveSec)), Detail))</span>
+            <span>@((Detail is null ? Strings.Session_Ended : Strings.Session_EndedDetail).Html(Heading, TextExtensions.Strong(Format.Clock(Session.ActiveSec)), Detail))</span>
         </div>
         <div class="session-end-actions">
             @if (HasTime)
             {
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Log">@string.Format(Strings.Session_Log, Stats.Clock(Session.ActiveSec))</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Log">@string.Format(Strings.Session_Log, Format.Clock(Session.ActiveSec))</MudButton>
             }
             @if (HasTime)
             {

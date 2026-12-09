@@ -104,7 +104,7 @@ public class MetronomeServiceTests
         await sound.SetVolumeAsync(0.5);
         Assert.False(sound.Muted);
         Assert.Equal(0.5, js.Modules["./js/audio.js"].Calls.Last(c => c.fn == "setVolume").args[0]);
-        Assert.Equal(0.5, store.Settings.Metronome.Volume);
+        Assert.Equal(0.5, store.Settings.Volume);
     }
 
     /// <summary>An edited copy, as the piece dialog saves it.</summary>

@@ -4,13 +4,13 @@ namespace Templing.Services;
 
 /// <summary>
 /// The app's sound output (audio.js): the volume everything plays at, the metronome's clicks and the clock's cues alike,
-/// and muting it for now. The volume is saved (Settings: <see cref="Models.MetronomeSettings.Volume"/>); muting isn't.
+/// and muting it for now. The volume is saved (Settings: <see cref="Models.AppSettings.Volume"/>); muting isn't.
 /// </summary>
 public class SoundOutput(IJSRuntime js, DataStore store, SettingsService settings)
 {
     private IJSObjectReference? _mod;
 
-    public double Volume => settings.Current.Metronome.Volume;
+    public double Volume => settings.Current.Volume;
     /// <summary>Muted for now (the M key). Not saved: the volume stays as it is.</summary>
     public bool Muted { get; private set; }
 
@@ -26,7 +26,7 @@ public class SoundOutput(IJSRuntime js, DataStore store, SettingsService setting
 
     public async Task SetVolumeAsync(double volume)
     {
-        settings.ChangeSoon(s => s.Metronome.Volume = Math.Clamp(volume, 0, 1)); // the slider calls this on every step
+        settings.ChangeSoon(s => s.Volume = Math.Clamp(volume, 0, 1)); // the slider calls this on every step
         Muted = false;
         await PushAsync();
         Changed?.Invoke();

@@ -194,10 +194,10 @@ public static class DemoData
                 Id = "demo-plan-warmup", Name = "Daily warm-up", Favourite = true, Created = On(0), LastRun = today.AddDays(-1).AddHours(18),
                 Steps =
                 [
-                    new() { Id = "w1", PieceId = chromatic.Id, Minutes = 5, Trainer = true, TrainerStart = 120, TrainerEnd = 150, TrainerSteps = 6 },
+                    new() { Id = "w1", PieceId = chromatic.Id, Minutes = 5, Trainer = new() { Enabled = true, Start = 120, End = 150, Steps = 6 } },
                     new() { Id = "w2", PieceId = alternate.Id, Minutes = 4, Rounds = 2, RestMin = 1 },
                     new() { Id = "w3", Kind = PlanStepKind.Rest, Minutes = 2 },
-                    new() { Id = "w4", PieceId = legato.Id, Minutes = 5, Trainer = true, TrainerStart = 110, TrainerEnd = 135, TrainerMode = RampMode.EveryNBars, TrainerEveryBars = 8, TrainerSteps = 5 },
+                    new() { Id = "w4", PieceId = legato.Id, Minutes = 5, Trainer = new() { Enabled = true, Start = 110, End = 135, Mode = RampMode.EveryNBars, EveryBars = 8, Steps = 5 } },
                 ],
             },
             new()
@@ -206,7 +206,7 @@ public static class DemoData
                 Steps =
                 [
                     new() { Id = "s1", PieceId = spain.Id, SectionId = "head", Minutes = 10, StartTempo = 120 },
-                    new() { Id = "s2", PieceId = spain.Id, SectionId = "solo", Minutes = 10, Trainer = true, TrainerStart = 110, TrainerEnd = 135 },
+                    new() { Id = "s2", PieceId = spain.Id, SectionId = "solo", Minutes = 10, Trainer = new() { Enabled = true, Start = 110, End = 135 } },
                     new() { Id = "s3", Kind = PlanStepKind.Rest, Minutes = 3 },
                     new() { Id = "s4", PieceId = dover.Id, Minutes = 15 },
                     new() { Id = "s5", PieceId = odd.Id, Mode = StepMode.Timer, Minutes = 5 },

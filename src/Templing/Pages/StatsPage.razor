@@ -31,7 +31,7 @@
 }
 
 <div class="tiles">
-    <StatTile Label="@Strings.Stats_PracticeTime" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@string.Format(Strings.Stats_AvgAWeek, Stats.Duration((int)(_totalSec / Math.Max(1, _spanDays / 7.0))))" />
+    <StatTile Label="@Strings.Stats_PracticeTime" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@string.Format(Strings.Stats_AvgAWeek, Format.Duration((int)(_totalSec / Math.Max(1, _spanDays / 7.0))))" />
     <StatTile Label="@Strings.Stats_DaysPractised" Value="@_days.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_spanDays > 0 ? string.Format(Strings.Stats_OfDays, (double)_days / _spanDays) : null)" />
     <StatTile Label="@Strings.Stats_AvgPerDay" Seconds="_timedDays > 0 ? _totalSec / _timedDays : 0" Icon="@Icons.Material.Rounded.AvTimer" Sub="@(_days > 0 ? PiecesADay : null)" />
     <StatTile Label="@Strings.Stats_PiecesPractised" Value="@_pieceCount.ToString()" Icon="@Icons.Material.Rounded.LibraryMusic" Sub="@Strings.Stats_Entries.Plural(_logs.Count)" />
@@ -49,7 +49,7 @@
         <section class="card">
             <h2 class="card-title">@Strings.Stats_Weekly</h2>
             <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true"
-                      Goal="Settings.Current.WeeklyGoalMin" GoalLabel="@string.Format(Strings.Stats_WeeklyGoal, Stats.DurationMin(Settings.Current.WeeklyGoalMin))" AriaLabel="@Strings.Stats_WeeklyLabel" />
+                      Goal="Settings.Current.WeeklyGoalMin" GoalLabel="@string.Format(Strings.Stats_WeeklyGoal, Format.DurationMin(Settings.Current.WeeklyGoalMin))" AriaLabel="@Strings.Stats_WeeklyLabel" />
         </section>
     </MudItem>
     <MudItem xs="12" lg="4">
@@ -125,8 +125,8 @@
         _piecesPerDay = _logs.GroupBy(l => l.Date.Date).Select(g => g.Select(l => l.PieceName).Distinct().Count()).DefaultIfEmpty(0).Average();
 
         var weeks = Stats.WeeklySeconds(_logs, today, Math.Clamp((int)Math.Ceiling(_spanDays / 7.0), 4, 104));
-        _weekLabels = Stats.WeekLabels(weeks);
-        _weekTips = Stats.WeekTips(weeks);
+        _weekLabels = Format.WeekLabels(weeks);
+        _weekTips = Format.WeekTips(weeks);
         _weekValues = weeks.Select(w => w.sec / 60.0).ToList();
 
         var order = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
@@ -136,11 +136,11 @@
         _byPiece = _logs.GroupBy(l => (l.PieceId, l.PieceName))
             .Select(g => (g.Key, sec: g.Sum(l => l.DurationSec ?? 0)))
             .Where(x => x.sec > 0).OrderByDescending(x => x.sec).Take(12)
-            .Select(x => new HBars.Row(x.Key.PieceName, x.sec, Stats.Duration(x.sec), x.Key.PieceId != null ? Routes.Piece(x.Key.PieceId) : null)).ToList();
+            .Select(x => new HBars.Row(x.Key.PieceName, x.sec, Format.Duration(x.sec), x.Key.PieceId != null ? Routes.Piece(x.Key.PieceId) : null)).ToList();
 
         _byType = _logs.GroupBy(l => Store.GetPiece(l.PieceId)?.Type.Label() ?? Strings.Log_FreePractice)
             .Select(g => (g.Key, sec: g.Sum(l => l.DurationSec ?? 0))).Where(x => x.sec > 0).OrderByDescending(x => x.sec)
-            .Select(x => new HBars.Row(x.Key, x.sec, Stats.Duration(x.sec))).ToList();
+            .Select(x => new HBars.Row(x.Key, x.sec, Format.Duration(x.sec))).ToList();
 
         _gains = new();
         _progress = new();

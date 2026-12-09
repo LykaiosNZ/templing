@@ -158,7 +158,7 @@
                         <span class="@(paused ? "muted" : "phase countin")">@string.Format(Strings.Status_CountIn, Metro.Click.count)</span>
                         break;
                     case ClockPhase.Rest:
-                        <span class="@(paused ? "muted" : "phase rest")">@string.Format(Strings.Status_Rest, Stats.Clock(Math.Ceiling(Clock.State.remaining ?? 0)))</span>
+                        <span class="@(paused ? "muted" : "phase rest")">@string.Format(Strings.Status_Rest, Format.Clock(Math.Ceiling(Clock.State.remaining ?? 0)))</span>
                         break;
                     default:
                         @if (!paused)
@@ -168,7 +168,7 @@
                         <span class="muted">@string.Format(Strings.Status_Bar, $"{Metro.Click.barInPart + 1}{(Metro.PlayingSection.Length > 0 ? $"/{Metro.PlayingSection.Length}" : "")}")</span>
                         @if (Clock.State.remaining is { } rem)
                         {
-                            <span class="muted">· @string.Format(Strings.Status_Left, Stats.Clock(Math.Ceiling(rem)))</span>
+                            <span class="muted">· @string.Format(Strings.Status_Left, Format.Clock(Math.Ceiling(rem)))</span>
                         }
                         break;
                 }

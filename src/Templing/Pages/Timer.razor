@@ -150,11 +150,11 @@
         {
             if (!Service.IsRunning)
             {
-                if (ShowEndPanel && Session.ActiveSec >= 1) return Stats.Clock(Session.ActiveSec);
-                return Stats.Clock(Service.EffectiveIntervals.WorkSec);
+                if (ShowEndPanel && Session.ActiveSec >= 1) return Format.Clock(Session.ActiveSec);
+                return Format.Clock(Service.EffectiveIntervals.WorkSec);
             }
-            if (Clock.State.remaining is { } rem) return Stats.Clock(Math.Ceiling(rem));
-            return Stats.Clock(Clock.State.workElapsed ?? 0);
+            if (Clock.State.remaining is { } rem) return Format.Clock(Math.Ceiling(rem));
+            return Format.Clock(Clock.State.workElapsed ?? 0);
         }
     }
 
@@ -168,7 +168,7 @@
                 if (ShowEndPanel && Session.ActiveSec >= 1) return Strings.Timer_PractisedSession;
                 if (iv.Rounds == 1) return "";
                 var rounds = iv.Rounds == 0 ? Strings.Timer_Endless : Strings.Timer_Rounds.Plural(iv.Rounds);
-                return iv.RestSec > 0 ? $"{rounds} · {string.Format(Strings.Timer_Rests, Stats.Clock(iv.RestSec))}" : rounds;
+                return iv.RestSec > 0 ? $"{rounds} · {string.Format(Strings.Timer_Rests, Format.Clock(iv.RestSec))}" : rounds;
             }
             if (Service.RestOnlyRunning) return Strings.Timer_Remaining;
             if (Clock.State.remaining is null) return Strings.Timer_Elapsed;

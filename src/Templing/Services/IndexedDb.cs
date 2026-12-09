@@ -1,5 +1,6 @@
 using Templing.Models;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.JSInterop;
 
 namespace Templing.Services;
@@ -29,6 +30,22 @@ public sealed class IndexedDb(IJSRuntime js) : IAsyncDisposable
     {
         var json = await (await Module()).InvokeAsync<byte[]>("getAll", store.ToJsonName()); // UTF-8 JSON (see db.js)
         return JsonSerializer.Deserialize<List<T>>(json, DataStore.Json) ?? new();
+    }
+
+    /// <summary>
+    /// Every row, each first brought up to the current shape by <paramref name="upgrade"/> (<see cref="RowUpgrades"/>).
+    /// Rows it changed are written back, so each is upgraded once.
+    /// </summary>
+    public async Task<List<T>> GetAllAsync<T>(DbStore store, Func<JsonObject, bool> upgrade)
+    {
+        var db = await Module();
+        var json = await db.InvokeAsync<byte[]>("getAll", store.ToJsonName());
+        var rows = JsonNode.Parse(json)?.AsArray() ?? new JsonArray();
+        var upgraded = new JsonArray();
+        foreach (var row in rows.OfType<JsonObject>())
+            if (upgrade(row)) upgraded.Add(row.DeepClone());
+        if (upgraded.Count > 0) await db.InvokeVoidAsync("putMany", store.ToJsonName(), JsonSerializer.SerializeToUtf8Bytes(upgraded));
+        return rows.Deserialize<List<T>>(DataStore.Json) ?? new();
     }
 
     /// <summary>One row, or null when there's none (or it isn't a <typeparamref name="T"/>).</summary>

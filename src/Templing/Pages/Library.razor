@@ -94,8 +94,8 @@ else
                                 <span class="mono small">@pr.ToString("P0")</span>
                             }
                         </span>
-                        <span class="muted small pr-wide pr-last">@(st.Sessions > 0 ? Stats.Ago(st.LastDate, DateTime.Today) : Strings.Library_NotStarted)</span>
-                        <span class="mono pr-wide pr-time" title="@Strings.Library_Sessions.Plural(st.Sessions)">@(st.Sessions > 0 ? Stats.Duration(st.TotalSec) : "")</span>
+                        <span class="muted small pr-wide pr-last">@(st.Sessions > 0 ? Format.Ago(st.LastDate, DateTime.Today) : Strings.Library_NotStarted)</span>
+                        <span class="mono pr-wide pr-time" title="@Strings.Library_Sessions.Plural(st.Sessions)">@(st.Sessions > 0 ? Format.Duration(st.TotalSec) : "")</span>
                     </a>
                     @* the Group column's menu, laid over the link on the same columns (only that cell takes clicks) *@
                     <div class="pr-cols pr-overlay"><span></span><span></span><span class="pr-group pr-wide"><GroupPicker Piece="piece" /></span></div>
@@ -135,7 +135,7 @@ else
                         <MudTooltip Text="@piece.Type.Label()"><span class="type-icon type-@piece.Type" role="img" aria-label="@piece.Type.Label()"><MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" /></span></MudTooltip>
                         @if (st.Sessions > 0)
                         {
-                            <span class="muted small">@Stats.Ago(st.LastDate, DateTime.Today)</span>
+                            <span class="muted small">@Format.Ago(st.LastDate, DateTime.Today)</span>
                         }
                     </div>
                     <h2 class="piece-name">@piece.Name</h2>

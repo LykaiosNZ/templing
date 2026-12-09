@@ -39,8 +39,10 @@ public static class Backup
     ///     records the app version that wrote it ("AppVersion") and when ("Exported").
     /// 5 = + groups (library groups; pieces carry "GroupId").
     /// 6 = plan steps can be free practice (step kind "Free"), which older builds can't read.
+    /// 7 = a plan step's speed trainer is one "Trainer" object (it was a "Trainer" bool and flat "TrainerStart",
+    ///     "TrainerEnd"… fields), and the settings' "Volume" and "Timer" moved up out of "Metronome" (RowUpgrades).
     /// </summary>
-    public const int Format = 6;
+    public const int Format = 7;
 
     /// <summary>The oldest format that still restores. Never raise it: that breaks people's backups.</summary>
     public const int OldestSupported = 3;
@@ -54,7 +56,23 @@ public static class Backup
         [3] = b => b.Remove("Version"),
         [4] = _ => { },   // groups are new: an older backup has none, and its pieces none either
         [5] = _ => { },   // a new step kind: an older backup has no free practice steps
+        [6] = b =>        // the plans' and settings' rows change shape, as IndexedDB's do
+        {
+            if (b["Plans"] is JsonArray plans) foreach (var plan in plans.OfType<JsonObject>()) RowUpgrades.Plan(plan);
+            if (b["Settings"] is JsonObject settings) RowUpgrades.Settings(settings);
+            // display text the models used to write out with the data, and now only work out as it's shown
+            foreach (var section in Rows(b["Pieces"], "Sections").Concat(Rows(b["Presets"], "Sections")).Concat(Rows(b["Settings"]?["FreeSections"])))
+            { section.Remove("Meter"); section.Remove("Division"); }
+            foreach (var log in Rows(b["Logs"])) log.Remove("ValueText");
+            foreach (var step in Rows(b["Plans"], "Steps")) step.Remove("IntervalText");
+        },
     };
+
+    /// <summary>The objects in a backup's list, or in each one's <paramref name="inner"/> list.</summary>
+    static IEnumerable<JsonObject> Rows(JsonNode? list, string? inner = null) =>
+        list is not JsonArray rows ? []
+        : inner is null ? rows.OfType<JsonObject>()
+        : rows.OfType<JsonObject>().SelectMany(r => Rows(r[inner]));
 
     /// <summary>The backup file. New fields must be nullable with a default so older files still deserialize.</summary>
     public record BackupFile(
@@ -223,9 +241,9 @@ public static class Backup
         if (b.AppVersion == null && b.Exported == null) return null;
         return (b.AppVersion, b.Exported) switch
         {
-            ({ } v, { } when) => string.Format(Strings.Backup_MadeByOn, AppInfo.Format(v), Stats.Day(when.LocalDateTime)),
+            ({ } v, { } when) => string.Format(Strings.Backup_MadeByOn, AppInfo.Format(v), Services.Format.Day(when.LocalDateTime)),
             ({ } v, null) => string.Format(Strings.Backup_MadeBy, AppInfo.Format(v)),
-            (null, { } when) => string.Format(Strings.Backup_MadeOn, Stats.Day(when.LocalDateTime)),
+            (null, { } when) => string.Format(Strings.Backup_MadeOn, Services.Format.Day(when.LocalDateTime)),
             _ => null,
         };
     }

@@ -49,7 +49,8 @@ dotnet run --project src/Templing/Templing.csproj --launch-profile http   # http
 | Path | What |
 | --- | --- |
 | `Resources/Strings.resx`, `Services/Languages.cs`, `Services/TextExtensions.cs`, `Services/AppMudLocalizer.cs` | UI text (generated `Strings` class), languages and plural rules, text helpers, MudBlazor's own text (`Mud_` keys); docs/localisation.md |
-| `Models/Models.cs` | All persisted types: `Piece`/`Section`, `PieceGroup` (+ `GroupColours`), `PracticeLog`, `MetronomePreset`, `PracticePlan`/`PlanStep`, `AppSettings` |
+| `Models/Models.cs` | All persisted types: `Piece`/`Section`, `PieceGroup` (+ `GroupColours`), `PracticeLog`, `MetronomePreset`, `PracticePlan`/`PlanStep`, `AppSettings`. Data only: no `Strings`, icons or formatting. A new thing's default name ("Main", "My routine") is set by whatever creates it |
+| `Services/ModelText.cs` | How the models read on screen: labels, icons and text as extension members (`type.Label()`, `section.Meter`, `step.IntervalText`) |
 | `Services/DataStore.cs`, `Services/StoreLookups.cs` | In-memory cache over IndexedDB: load once, write-through, `Changed` event. Its lists are read only: change them through its save / delete methods. `DbStore` names the IndexedDB stores. `StoreLookups`: logs by piece / plan, pieces by id and stats, built on demand over one state of the lists |
 | `Services/IndexedDb.cs`, `Services/SessionStore.cs`, `Services/Downloads.cs` + `wwwroot/js/download.js` | Rows in and out of `db.js` (as `DataStore.Json`); the `session` store's transient rows; saving a file to the device |
 | `Services/FireAndForget.cs` | `FireAndForget` for async work nobody awaits (services: `Run`; components: `InComponent`), and `RaiseAsync` for awaited events |
@@ -66,7 +67,7 @@ dotnet run --project src/Templing/Templing.csproj --launch-profile http   # http
 | `Services/SessionSettler.cs`, `Components/PracticePrompts.razor` | Logging or discarding the practice session, the one way (`IPracticePrompts`: the questions it asks, answered by `PracticePrompts` in MainLayout) |
 | `Services/PlanRunner.cs` | Runs practice plans step by step, logging each step as it ends |
 | `Services/ScoreImport.cs` + `wwwroot/js/score.js` | Guitar Pro/MusicXML via alphaTab (vendored in `wwwroot/lib/alphatab`, MPL-2.0) |
-| `Services/Stats.cs`, `Services/LogCsv.cs` | Stats maths, tempo parsing + CSV log export |
+| `Services/Stats.cs`, `Services/Format.cs`, `Services/LogCsv.cs` | Stats maths; times, durations and dates as text (`Format.Duration`, `Format.Clock`, `Format.Ago`…, see DESIGN.md); tempo parsing + CSV log export |
 | `Services/Routes.cs` | Every address: the pages' templates, link builders, and `ParsePractice` for what a Metronome / Timer address loads |
 | `Services/Hotkeys.cs`, `Services/Shortcuts.cs`, `wwwroot/js/keys.js` | Keyboard shortcuts: the one catalog of keys, the handler registry, the key listener |
 | `wwwroot/js/audio.js` | Sound output shared by the clock and the metronome: the AudioContext and volume, the scheduler's tick (a worker), click samples, cue tones, previews |
@@ -98,7 +99,7 @@ Every new piece of user data has to be wired through **storage, backup/restore a
 - If it's a user preference on `AppSettings`: add it to `IAppSettings` (or the view it belongs under) too, and change it only through `SettingsService` (see Gotchas). Settings are backed up as one object, and restoring them is the user's choice in `RestoreDialog` ("Songs & data only" or "Everything, including settings"). If the new setting changes what that choice means, update the dialog's description. Restoring settings reloads the app, because services hold references into the settings object.
 
 **Backups must keep restoring** (every format since `Backup.OldestSupported`, which never goes up). A backup carries `Format`, the file's layout, and `AppVersion`, the build that wrote it; only `Format` decides compatibility. Bump `Backup.Format` when a backup would otherwise be read wrongly, by this code or an older build: a new list, a field renamed, moved or removed, a value whose meaning changes, a new enum value. A new nullable field with a default doesn't need it. A bump needs three things, or `BackupTests` fails:
-- a migration in `Backup.Migrations` from the previous format, working on the raw JSON (the models only know the current shape);
+- a migration in `Backup.Migrations` from the previous format, working on the raw JSON (the models only know the current shape). A row whose shape changes (a field moved or renamed) is in IndexedDB too, written by older builds: put the change in `RowUpgrades` (safe to run on a row that's already current), run it from both the migration and `DataStore.LoadAsync` (`db.GetAllAsync(store, RowUpgrades.X)`, which writes upgraded rows back), and test both;
 - a sample `tests/Templing.Tests/Backups/format-N.json`: export the `Filled()` data in `BackupTests` with the new code. Never edit the old samples, which stand for backups people have;
 - a line in the format-history comment on `Backup.Format`.
 

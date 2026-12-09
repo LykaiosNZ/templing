@@ -48,7 +48,7 @@
         var playing = await Settler.PauseAsync();
         if (Settle && Unlogged)
         {
-            var time = Stats.Clock(Session.ActiveSec);
+            var time = Format.Clock(Session.ActiveSec);
             var settled = await Settler.AskAsync(Strings.Settle_Title, string.Format(Strings.Settle_Text, time), string.Format(Strings.Session_Log, time),
                 wasPlaying: playing, cancel: ctx.CancellationToken);
             // another navigation took over while asking; else logged or discarded goes, keep going (or a cancelled log) stays

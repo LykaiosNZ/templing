@@ -10,7 +10,7 @@ namespace Templing.Services;
 public class TimerService(PracticeClock clock, SettingsService settings)
 {
     /// <summary>The Timer's countdown settings (always on: the Timer is its countdown). Read only: change them with <see cref="ChangeSettingsAsync"/>.</summary>
-    public IIntervalSettings Settings => settings.Current.Metronome.Timer;
+    public IIntervalSettings Settings => settings.Current.Timer;
 
     /// <summary>The countdown the next run uses: a pinned one (a plan step's), else the Timer's own.</summary>
     public Intervals EffectiveIntervals => clock.IntervalsFor(Own);
@@ -45,7 +45,7 @@ public class TimerService(PracticeClock clock, SettingsService settings)
     /// <summary>Changes the countdown settings (saved), and a run of the Timer's that's going carries on with them (a rest, its cues).</summary>
     public async Task ChangeSettingsAsync(Action<IntervalSettings> change)
     {
-        settings.ChangeSoon(s => change(s.Metronome.Timer));
+        settings.ChangeSoon(s => change(s.Timer));
         if (IsRunning) await clock.UpdateAsync(Run);
     }
 }

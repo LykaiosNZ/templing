@@ -120,68 +120,10 @@ public static class Stats
             .Select(w => (w, byWeek.GetValueOrDefault(w))).ToList();
     }
 
-    /// <summary>Axis labels for <see cref="WeeklySeconds"/>; the last (current) week reads "This week".</summary>
-    public static List<string> WeekLabels(List<(DateTime week, int sec)> weeks) =>
-        weeks.Select((w, i) => i == weeks.Count - 1 && w.week == WeekStart(DateTime.Today) ? Strings.Stats_ThisWeek : w.week.ToString(Strings.Date_DayMonth)).ToList();
-
-    /// <summary>Tooltip labels for <see cref="WeeklySeconds"/>: "Week of 9 Nov", "This week so far".</summary>
-    public static List<string> WeekTips(List<(DateTime week, int sec)> weeks) =>
-        weeks.Select((w, i) => i == weeks.Count - 1 && w.week == WeekStart(DateTime.Today) ? Strings.Stats_ThisWeekSoFar : string.Format(Strings.Stats_WeekOf, Date(w.week))).ToList();
-
-    /// <summary>Durations in text: "45 sec", "10 min", "1 hr", "1 hr 5 min" (see DESIGN.md).</summary>
-    public static string Duration(int sec)
-    {
-        var ts = TimeSpan.FromSeconds(Math.Max(0, sec));
-        if (ts.TotalHours >= 1) return ts.Minutes == 0 ? Hr((int)ts.TotalHours) : Join(Hr((int)ts.TotalHours), Min(ts.Minutes));
-        if (ts.TotalMinutes >= 1) return Min((int)ts.TotalMinutes);
-        return sec <= 0 ? Min(0) : Sec(sec);
-    }
-
-    /// <summary>
-    /// A set length in minutes (plan steps, goals), to the second: "2 min 30 sec", "1 hr 5 min". Unlike
-    /// <see cref="Duration"/>, which rounds practised time down to the minute, a step set to 2:30 must not read "2 min".
-    /// </summary>
-    public static string DurationMin(double min)
-    {
-        var sec = (int)Math.Round(min * 60);
-        if (sec <= 0) return Min(0);
-        var ts = TimeSpan.FromSeconds(sec);
-        var parts = new List<string>(3);
-        if (ts.TotalHours >= 1) parts.Add(Hr((int)ts.TotalHours));
-        if (ts.Minutes > 0) parts.Add(Min(ts.Minutes));
-        if (ts.Seconds > 0) parts.Add(Sec(ts.Seconds));
-        return Join([.. parts]);
-    }
-
-    // the units of a duration ("1 hr 5 min"), and how they're put together
-    public static string Hr(int n) => string.Format(Strings.Time_Hr, n);
-    public static string Min(int n) => string.Format(Strings.Time_Min, n);
-    public static string Sec(int n) => string.Format(Strings.Time_Sec, n);
-    static string Join(params string[] parts) => string.Join(Strings.Time_Join, parts);
-
     /// <summary>
     /// Elapsed time in whole seconds, as a clock shows it: the seconds that have passed, the part-second not yet.
     /// <see cref="Clock"/> shows this, and a log of practice time saves it, so the two always agree.
     /// (The tiny allowance keeps sums of reports like 0.1 + 0.2 from losing a second.)
     /// </summary>
     public static int WholeSeconds(double sec) => (int)Math.Floor(Math.Max(0, sec) + 1e-6);
-
-    public static string Clock(double sec)
-    {
-        var ts = TimeSpan.FromSeconds(WholeSeconds(sec));
-        return ts.TotalHours >= 1 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
-    }
-
-    /// <summary>Day label: "Sat 14 Nov", with the year only outside the current year (see DESIGN.md).</summary>
-    public static string Day(DateTime d) => d.ToString(d.Year == DateTime.Today.Year ? Strings.Date_Day : Strings.Date_DayYear);
-
-    /// <summary>A date without the weekday: "14 Nov", with the year only outside the current year.</summary>
-    public static string Date(DateTime d) => d.ToString(d.Year == DateTime.Today.Year ? Strings.Date_DayMonth : Strings.Date_DayMonthYear);
-
-    public static string Ago(DateTime? d, DateTime today)
-    {
-        if (d is null) return Strings.Ago_Never;
-        var days = (today.Date - d.Value.Date).Days;
-        return days switch { 0 => Strings.Ago_Today, 1 => Strings.Ago_Yesterday, < 7 => Strings.Ago_Days.Plural(days), < 30 => Strings.Ago_Weeks.Plural(days / 7), _ => d.Value.ToString(Strings.Date_DayMonthYear) };
-    }
 }
