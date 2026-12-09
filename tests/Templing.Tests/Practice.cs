@@ -12,8 +12,8 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
     public static async Task<Practice> StartAsync(FakeJs js, DataStore store)
     {
         var clock = new PracticeClock(js);
-        var settings = new SettingsService(store);
-        var session = new PracticeSession(clock, store, settings);
+        var settings = new SettingsService(store, TestFire.Throw);
+        var session = new PracticeSession(clock, store, settings, TestFire.Throw);
         var metro = new MetronomeService(js, store, settings, clock, session);
         var timer = new TimerService(clock, settings);
         var prompts = new FakePrompts(store);
@@ -32,7 +32,7 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
         return new(clock, session, metro, timer, settler, prompts, settings);
     }
 
-    public PlanRunner Runner(DataStore store, NavigationManager nav) => new(Clock, Session, Metro, Timer, store, Settler, nav);
+    public PlanRunner Runner(DataStore store, NavigationManager nav) => new(Clock, Session, Metro, Timer, store, Settler, nav, TestFire.Throw);
 
     // what clock.js reports
     public void Playing(double active) => Clock.OnClockEvent($$"""{"running":true,"phase":"work","active":{{active}}}""");
@@ -68,8 +68,14 @@ public sealed class FakePrompts(DataStore store) : IPracticePrompts
     public void Done(string message) => Said.Add(message);
 }
 
+/// <summary>Work nobody awaits fails the test: its exception is thrown where it was caught (usually still inside the call the test made, since FakeJs answers at once).</summary>
+public static class TestFire
+{
+    public static readonly FireAndForget Throw = new(e => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e));
+}
+
 public static class StoreSettings
 {
     /// <summary>Changes the settings as the app does (through <see cref="SettingsService"/>), for a test's setup.</summary>
-    public static Task ChangeSettingsAsync(this DataStore store, Action<AppSettings> change) => new SettingsService(store).ChangeAsync(change);
+    public static Task ChangeSettingsAsync(this DataStore store, Action<AppSettings> change) => new SettingsService(store, TestFire.Throw).ChangeAsync(change);
 }

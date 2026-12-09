@@ -15,10 +15,11 @@ public class PracticeSession
     private readonly PracticeClock _clock;
     private readonly DataStore _store;
     private readonly SettingsService _settings;
+    private readonly FireAndForget _fire;
 
-    public PracticeSession(PracticeClock clock, DataStore store, SettingsService settings)
+    public PracticeSession(PracticeClock clock, DataStore store, SettingsService settings, FireAndForget fire)
     {
-        _clock = clock; _store = store; _settings = settings;
+        _clock = clock; _store = store; _settings = settings; _fire = fire;
         Current = new FreeSource(settings);
         _clock.Banked += sec => { BankedSec += sec; _timeFrom = _clock.StartedBy; };
         _store.Changed += OnStoreChanged;
@@ -117,7 +118,7 @@ public class PracticeSession
     /// Editing a piece saves a new copy (the piece dialog works on one), so the loaded piece would be the old one, and
     /// saving the playback or click from here would write the old copy back over the edit.
     /// </summary>
-    private void OnStoreChanged() => Background.Run(AdoptEditedPieceAsync);
+    private void OnStoreChanged() => _fire.Run(AdoptEditedPieceAsync);
 
     private async Task AdoptEditedPieceAsync()
     {

@@ -97,7 +97,7 @@ public class MetronomeServiceTests
     public async Task Muting_sends_zero_volume_and_a_new_volume_unmutes()
     {
         var (store, js) = await FakeJs.StoreAsync();
-        var sound = new SoundOutput(js, store, new SettingsService(store));
+        var sound = new SoundOutput(js, store, new SettingsService(store, TestFire.Throw));
         await sound.InitAsync();
         await sound.SetMutedAsync(true);
         Assert.Equal(0.0, js.Modules["./js/audio.js"].Calls.Last(c => c.fn == "setVolume").args[0]);

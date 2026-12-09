@@ -14,7 +14,7 @@ namespace Templing.Services;
 /// rather than keeping parts of it, and the metronome keeps copies of what it plays (the free metronome's tempo map),
 /// so nothing outside a change can write into settings by accident.
 /// </remarks>
-public class SettingsService(DataStore store)
+public class SettingsService(DataStore store, FireAndForget fire)
 {
     /// <summary>The settings as they are. Read only: change them with <see cref="ChangeAsync"/> or <see cref="ChangeSoon"/>.</summary>
     public IAppSettings Current => store.Settings;
@@ -42,7 +42,7 @@ public class SettingsService(DataStore store)
         change(store.StoredSettings);
         CancelSave();
         var cts = _save = new CancellationTokenSource();
-        Background.Run(() => SaveLaterAsync(cts.Token));
+        fire.Run(() => SaveLaterAsync(cts.Token));
     }
 
     /// <summary>
