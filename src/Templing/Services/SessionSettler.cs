@@ -21,8 +21,8 @@ public enum Settled
 /// </summary>
 public interface IPracticePrompts
 {
-    /// <summary>The log dialog for a new log, which saves it. False if backed out.</summary>
-    Task<bool> LogAsync(PracticeLog log);
+    /// <summary>The log dialog for a new log, which saves it. False if backed out. <paramref name="pieceFixed"/>: its piece can't be changed.</summary>
+    Task<bool> LogAsync(PracticeLog log, bool pieceFixed = false);
     /// <summary>Log (true), discard (false) or keep going (null)? <paramref name="log"/> is the log button's text.</summary>
     Task<bool?> LogOrDiscardAsync(string title, string text, string log);
     /// <summary>Go ahead (<paramref name="yes"/>, true) or keep going (false)?</summary>
@@ -58,12 +58,13 @@ public class SessionSettler
 
     /// <summary>
     /// Log through the log dialog: the session's log, unless given one. Pauses while it's open and stops once it's saved,
-    /// the session starting again. Backed out, the run stays paused and nothing else changes.
+    /// the session starting again. Backed out, the run stays paused and nothing else changes. <paramref name="pieceFixed"/>:
+    /// the dialog keeps the log's piece (a plan's piece step).
     /// </summary>
-    public async Task<bool> LogAsync(PracticeLog? log = null)
+    public async Task<bool> LogAsync(PracticeLog? log = null, bool pieceFixed = false)
     {
         await _clock.PauseAsync();
-        if (!await Ask.LogAsync(log ?? _session.BuildLog())) return false;
+        if (!await Ask.LogAsync(log ?? _session.BuildLog(), pieceFixed)) return false;
         await EndAsync(); // banks the run's time, which the log has: cleared next
         Say(Strings.Session_Logged);
         return true;

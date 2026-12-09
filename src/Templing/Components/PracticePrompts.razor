@@ -15,7 +15,7 @@
         if (ReferenceEquals(Settler.Prompts, this)) Settler.Prompts = null;
     }
 
-    public Task<bool> LogAsync(PracticeLog log) => LogDialog.ShowAsync(Dialogs, log, isNew: true);
+    public Task<bool> LogAsync(PracticeLog log, bool pieceFixed = false) => LogDialog.ShowAsync(Dialogs, log, isNew: true, pieceFixed);
 
     public Task<bool?> LogOrDiscardAsync(string title, string text, string log) =>
         ConfirmDialog.ShowAsync(Dialogs, title, text, log, cancel: Strings.Practice_KeepGoing, alt: Strings.Practice_Discard, altDestructive: true);

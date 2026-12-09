@@ -9,7 +9,7 @@
     <DialogContent>
         <MudForm @ref="_form" Class="d-flex flex-column gap-3">
             <div class="d-flex gap-3 field-pair">
-                <SourcePicker Label="@Strings.Common_Piece" BrowseTitle="@Strings.Picker_ChoosePiece" FreeLabel="@Strings.Log_FreePractice" Key="@PieceKey" Sections="true" Form="true"
+                <SourcePicker Label="@Strings.Common_Piece" BrowseTitle="@Strings.Picker_ChoosePiece" FreeLabel="@Strings.Log_FreePractice" Key="@PieceKey" Sections="true" Form="true" Disabled="PieceFixed"
                               OnPick="PickPiece" Style="flex:2 1 0" />
                 <MudDatePicker Label="@Strings.Common_Date" @bind-Date="_date" DateFormat="@Strings.Date_DayYear" Editable="true" MaxDate="DateTime.Today" Style="flex:1 1 0; min-width:150px" />
             </div>
@@ -51,6 +51,8 @@
     [CascadingParameter] public IMudDialogInstance Dialog { get; set; } = default!;
     [Parameter] public PracticeLog Log { get; set; } = new();
     [Parameter] public bool IsNew { get; set; }
+    /// <summary>The piece can't be changed (a plan's piece step): only its section, if it has more than one.</summary>
+    [Parameter] public bool PieceFixed { get; set; }
 
     MudForm? _form;
     DateTime? _date;
@@ -63,9 +65,9 @@
     // the Section select shows "Full run-through" as an explicit "" option rather than an empty field
     string SectionPick { get => _sectionId ?? ""; set => _sectionId = string.IsNullOrEmpty(value) ? null : value; }
 
-    public static async Task<bool> ShowAsync(IDialogService dialogs, PracticeLog log, bool isNew)
+    public static async Task<bool> ShowAsync(IDialogService dialogs, PracticeLog log, bool isNew, bool pieceFixed = false)
     {
-        var p = new DialogParameters<LogDialog> { { x => x.Log, log }, { x => x.IsNew, isNew } };
+        var p = new DialogParameters<LogDialog> { { x => x.Log, log }, { x => x.IsNew, isNew }, { x => x.PieceFixed, pieceFixed } };
         var r = await dialogs.ShowAsync<LogDialog>(isNew ? Strings.Log_Title : Strings.Log_EditTitle, p,
             new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true });
         var res = await r.Result;

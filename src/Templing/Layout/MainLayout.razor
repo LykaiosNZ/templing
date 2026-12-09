@@ -49,10 +49,10 @@ else
             <MudSpacer />
             <PracticeTime />
             <VolumeButton />
-            <MudTooltip Text="@Strings.Log_Title">
+            <MudTooltip Text="@(Runner.InRest ? Strings.Log_NotInRest : Strings.Log_Title)">
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Rounded.AddTask" Color="Color.Inherit"
-                           Class="hide-phone appbar-log" OnClick="QuickLog">@Strings.Nav_Log</MudButton>
-                <MudIconButton Icon="@Icons.Material.Rounded.AddTask" Color="Color.Inherit" aria-label="@Strings.Log_Title" Class="show-phone" OnClick="QuickLog" />
+                           Class="hide-phone appbar-log" OnClick="QuickLog" Disabled="Runner.InRest">@Strings.Nav_Log</MudButton>
+                <MudIconButton Icon="@Icons.Material.Rounded.AddTask" Color="Color.Inherit" aria-label="@Strings.Log_Title" Class="show-phone" OnClick="QuickLog" Disabled="Runner.InRest" />
             </MudTooltip>
             <MudTooltip Text="@Strings.Keys_Title">
                 <MudIconButton Icon="@Icons.Material.Rounded.Keyboard" Color="Color.Inherit" aria-label="@Strings.Keys_Title" OnClick="ShowShortcuts" />
@@ -142,6 +142,7 @@ else
         await Runner.RestoreAsync(); // resume a plan that was running before a refresh
         RegisterGlobalKeys();
         Updates.Changed += OnUpdateAvailable;
+        Runner.Changed += OnRunnerChanged;
         Updates.Start();
         _narrow = await Narrow();
         if (_narrow) _drawer = false;
@@ -221,12 +222,18 @@ else
         // the practice keys (Space, tempo…) belong to the Metronome and Timer pages: see PracticeKeys
     }
 
-    /// <summary>Log practice: the session's, if it has practice time (which starts it again), else a log of the loaded piece.</summary>
+    /// <summary>
+    /// Log practice: the session's, if it has practice time (which starts it again), else a log of the loaded piece.
+    /// While a plan runs, a piece step's log is of its piece and nothing else, and a rest has nothing to log.
+    /// </summary>
     private async Task QuickLog()
     {
-        if (Session.ActiveSec >= 1) { await Settler.LogAsync(); return; }
-        var log = PracticeLog.For(Session.Source == PracticeSource.Piece ? Session.Piece : null);
-        if (await LogDialog.ShowAsync(Dialogs, log, isNew: true)) Snackbar.Add(Strings.Log_Logged, Severity.Success);
+        if (Runner.InRest) return;
+        var stepPiece = Runner.StepPiece;
+        if (Session.ActiveSec >= 1) { await Settler.LogAsync(pieceFixed: stepPiece != null); return; }
+        var log = stepPiece != null ? PracticeLog.For(stepPiece, Runner.Current?.SectionId)
+            : PracticeLog.For(Session.Source == PracticeSource.Piece ? Session.Piece : null);
+        if (await LogDialog.ShowAsync(Dialogs, log, isNew: true, pieceFixed: stepPiece != null)) Snackbar.Add(Strings.Log_Logged, Severity.Success);
     }
 
     private async Task ShowShortcuts() =>
@@ -251,6 +258,15 @@ else
         return true;
     }
 
+    // the log button is off during a plan's rests
+    private bool _inRest;
+    private void OnRunnerChanged()
+    {
+        if (Runner.InRest == _inRest) return;
+        _inRest = Runner.InRest;
+        InvokeAsync(StateHasChanged);
+    }
+
     private void OnSettingsChanged()
     {
         var dark = Settings.Current.DarkMode;
@@ -261,6 +277,7 @@ else
     {
         Settings.Changed -= OnSettingsChanged;
         Updates.Changed -= OnUpdateAvailable;
+        Runner.Changed -= OnRunnerChanged;
         Nav.LocationChanged -= OnLocationChanged;
         Keys.Unregister(this);
     }

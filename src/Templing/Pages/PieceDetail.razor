@@ -148,7 +148,7 @@ else
                                         <td class="hide-phone">
                                             @if (Effort.Get(ps.Effort) is { } f)
                                             {
-                                                <span class="feel-pill" style="--feel:@f.Color" title="@f.Advice">@f.Label</span>
+                                                <span class="feel-pill" style="--feel:@f.Color">@f.Label</span>
                                             }
                                         </td>
                                         <td class="small muted hide-phone">@(ps.LastDate is null ? Strings.PieceDetail_NotYetLower : Stats.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Stats.Duration(ps.TotalSec)}" : "")</td>
