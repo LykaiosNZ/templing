@@ -108,7 +108,7 @@ public class PracticeSession
         await _clock.StopAsync();
         Source = source; Piece = piece; SectionId = sectionId; Preset = preset; Current = current;
         Clear();
-        if (Loaded != null) foreach (var h in Loaded.GetInvocationList().Cast<Func<Task>>()) await h();
+        await Loaded.RaiseAsync();
         Changed?.Invoke();
         return true;
     }
@@ -117,12 +117,14 @@ public class PracticeSession
     /// Editing a piece saves a new copy (the piece dialog works on one), so the loaded piece would be the old one, and
     /// saving the playback or click from here would write the old copy back over the edit.
     /// </summary>
-    private async void OnStoreChanged()
+    private void OnStoreChanged() => Background.Run(AdoptEditedPieceAsync);
+
+    private async Task AdoptEditedPieceAsync()
     {
         if (Source != PracticeSource.Piece || Piece == null || _store.GetPiece(Piece.Id) is not { } fresh || ReferenceEquals(fresh, Piece)) return;
         Piece = fresh;
         Current = new PieceSource(fresh, SectionId, _store);
-        if (PieceEdited != null) foreach (var h in PieceEdited.GetInvocationList().Cast<Func<Task>>()) await h();
+        await PieceEdited.RaiseAsync();
         Changed?.Invoke();
     }
 

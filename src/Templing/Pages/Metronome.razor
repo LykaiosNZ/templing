@@ -499,7 +499,7 @@
         });
     }
 
-    void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
+    void AfterMenu(Func<Task> action) => Background.Run(() => InvokeAsync(action));
 
     async Task DeletePreset()
     {

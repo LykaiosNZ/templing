@@ -242,7 +242,7 @@ public sealed class Devices(IJSRuntime js) : IAsyncDisposable
     {
         Transfer = null;
         Changed?.Invoke();
-        if (Get(id) is { } from && BackupReceived != null) await BackupReceived(from, bytes);
+        if (Get(id) is { } from) await BackupReceived.RaiseAsync(from, bytes);
     }
 
     public async ValueTask DisposeAsync()

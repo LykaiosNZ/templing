@@ -95,7 +95,7 @@ public class PlanRunner
     /// <summary>A run reached the end of its plan (<see cref="Summary"/> is set). For <see cref="Analytics"/>.</summary>
     public event Action? RunFinished;
 
-    public Task RequestEditAsync() => EditRequested?.Invoke() ?? Task.CompletedTask;
+    public Task RequestEditAsync() => EditRequested.RaiseAsync();
 
     public string Describe(PlanStep? s)
     {
@@ -439,7 +439,10 @@ public class PlanRunner
         if (autoStartPiece) await StartStepAsync();
     }
 
-    private async void OnClockFinished(FinishReason reason)
+    // the clock's report can't wait for the step's end, which may ask the user something
+    private void OnClockFinished(FinishReason reason) => Background.Run(() => OnClockFinishedAsync(reason));
+
+    private async Task OnClockFinishedAsync(FinishReason reason)
     {
         var s = Current;
         if (s == null || State != StepState.Running) return;
@@ -465,7 +468,9 @@ public class PlanRunner
     }
 
     /// <summary>A run on a free step stopped: its practice time counts towards the step (a late event from the last step doesn't).</summary>
-    private async void OnClockBanked(double sec)
+    private void OnClockBanked(double sec) => Background.Run(() => OnClockBankedAsync(sec));
+
+    private async Task OnClockBankedAsync(double sec)
     {
         if (Current is not { Kind: PlanStepKind.Free } || State != StepState.Running) return;
         FreeBankedSec += sec;
@@ -477,7 +482,7 @@ public class PlanRunner
     /// practice meanwhile. Anything logged during a free step is the plan's, and no longer unlogged; one made there
     /// without a session (Log practice with nothing loaded) is marked as the plan's here.
     /// </summary>
-    private async void OnLogAdded(PracticeLog log)
+    private async Task OnLogAdded(PracticeLog log)
     {
         if (Plan is not { } plan) return;
         if (Free)

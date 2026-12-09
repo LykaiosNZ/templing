@@ -24,7 +24,7 @@
     [Parameter] public bool Dense { get; set; } = true;
 
     // MudMenu only closes once a menu item's handler finishes; start dialogs after it closes instead of awaiting them inside the click
-    void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
+    void AfterMenu(Func<Task> action) => Background.Run(() => InvokeAsync(action));
 
     async Task Log() =>
         await LogDialog.ShowAsync(Dialogs, PracticeLog.For(Piece, SectionId), true);

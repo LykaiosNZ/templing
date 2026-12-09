@@ -102,7 +102,7 @@
         : d.Paired is { } when ? string.Format(Strings.Devices_NotConnectedPaired, Stats.Ago(when.ToLocalTime(), DateTime.Today))
         : Strings.Devices_NotConnected;
 
-    void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
+    void AfterMenu(Func<Task> action) => Background.Run(() => InvokeAsync(action));
 
     async Task RenameSelf()
     {

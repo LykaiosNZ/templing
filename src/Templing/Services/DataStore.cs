@@ -1,8 +1,31 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.JSInterop;
 using Templing.Models;
 
 namespace Templing.Services;
+
+/// <summary>
+/// The IndexedDB stores, named as <c>STORES</c> in db.js names them (<c>DataStoreTests</c> holds the two lists to each
+/// other). A new store goes here and there, bumping db.js's <c>DB_VERSION</c>: CLAUDE.md, Persisted data.
+/// "Delete all data" clears every one but <see cref="Settings"/>.
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<DbStore>))]
+public enum DbStore
+{
+    [JsonStringEnumMemberName("pieces")] Pieces,
+    [JsonStringEnumMemberName("logs")] Logs,
+    [JsonStringEnumMemberName("presets")] Presets,
+    [JsonStringEnumMemberName("settings")] Settings,
+    /// <summary>Score files, binary (ScoreImport, score.js): not in backups.</summary>
+    [JsonStringEnumMemberName("files")] Files,
+    [JsonStringEnumMemberName("plans")] Plans,
+    /// <summary>Transient state that survives a refresh but not a device move (the running plan): not in backups.</summary>
+    [JsonStringEnumMemberName("session")] Session,
+    /// <summary>This device and its pairings, kept by link.js: not in backups.</summary>
+    [JsonStringEnumMemberName("devices")] Devices,
+    [JsonStringEnumMemberName("groups")] Groups,
+}
 
 /// <summary>In-memory cache over IndexedDB. Load once at startup; writes go through to the DB.</summary>
 public class DataStore(IJSRuntime js)
@@ -45,7 +68,7 @@ public class DataStore(IJSRuntime js)
     /// <summary>Raised after a new piece is saved (not an edit, an import or a restore). For <see cref="Analytics"/>.</summary>
     public event Action<Piece>? PieceAdded;
     /// <summary>Raised after a new log is saved (not an edit, an import or a restore). For <see cref="Analytics"/>.</summary>
-    public event Action<PracticeLog>? LogAdded;
+    public event Func<PracticeLog, Task>? LogAdded;
 
     // Lookups built from the lists on first use and dropped on every change, so screens don't scan
     // every log for every piece (pieces × logs) each time they refresh.
@@ -70,13 +93,13 @@ public class DataStore(IJSRuntime js)
         await _db.InvokeVoidAsync("useMemory");   // loads js/memorydb.js
         await SeedDemoAsync(DemoData.Create(DateTime.Today));
 #endif
-        _pieces = await GetAll<Piece>("pieces");
-        _logs = await GetAll<PracticeLog>("logs");
-        _presets = await GetAll<MetronomePreset>("presets");
-        _plans = await GetAll<PracticePlan>("plans");
-        _groups = await GetAll<PieceGroup>("groups");
+        _pieces = await GetAll<Piece>(DbStore.Pieces);
+        _logs = await GetAll<PracticeLog>(DbStore.Logs);
+        _presets = await GetAll<MetronomePreset>(DbStore.Presets);
+        _plans = await GetAll<PracticePlan>(DbStore.Plans);
+        _groups = await GetAll<PieceGroup>(DbStore.Groups);
         SortGroups();
-        var settings = await GetAll<AppSettings>("settings");
+        var settings = await GetAll<AppSettings>(DbStore.Settings);
         _settings = settings.FirstOrDefault() ?? new AppSettings();
         _settings.Colours?.Clean();
         _pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
@@ -88,25 +111,25 @@ public class DataStore(IJSRuntime js)
     // written to the (in-memory) stores and then loaded as any other start would load them
     private async Task SeedDemoAsync(DemoData.Set d)
     {
-        await PutMany("pieces", d.Pieces);
-        await PutMany("logs", d.Logs);
-        await PutMany("presets", d.Presets);
-        await PutMany("plans", d.Plans);
-        await PutMany("groups", d.Groups);
-        await Put("settings", d.Settings);
+        await PutMany(DbStore.Pieces, d.Pieces);
+        await PutMany(DbStore.Logs, d.Logs);
+        await PutMany(DbStore.Presets, d.Presets);
+        await PutMany(DbStore.Plans, d.Plans);
+        await PutMany(DbStore.Groups, d.Groups);
+        await Put(DbStore.Settings, d.Settings);
     }
 #endif
 
-    private async Task<List<T>> GetAll<T>(string store)
+    private async Task<List<T>> GetAll<T>(DbStore store)
     {
-        var json = await _db!.InvokeAsync<byte[]>("getAll", store); // UTF-8 JSON (see db.js)
+        var json = await _db!.InvokeAsync<byte[]>("getAll", store.ToJsonName()); // UTF-8 JSON (see db.js)
         return JsonSerializer.Deserialize<List<T>>(json, Json) ?? new();
     }
 
-    private Task Put<T>(string store, T value) => _db!.InvokeVoidAsync("put", store, JsonSerializer.Serialize(value, Json)).AsTask();
+    private Task Put<T>(DbStore store, T value) => _db!.InvokeVoidAsync("put", store.ToJsonName(), JsonSerializer.Serialize(value, Json)).AsTask();
     // UTF-8 bytes: a restore writes thousands of rows, and a string would be JSON-encoded again by interop
-    private Task PutMany<T>(string store, IEnumerable<T> values) => _db!.InvokeVoidAsync("putMany", store, JsonSerializer.SerializeToUtf8Bytes(values, Json)).AsTask();
-    private Task Remove(string store, string id) => _db!.InvokeVoidAsync("remove", store, id).AsTask();
+    private Task PutMany<T>(DbStore store, IEnumerable<T> values) => _db!.InvokeVoidAsync("putMany", store.ToJsonName(), JsonSerializer.SerializeToUtf8Bytes(values, Json)).AsTask();
+    private Task Remove(DbStore store, string id) => _db!.InvokeVoidAsync("remove", store.ToJsonName(), id).AsTask();
 
     // ---------- Pieces ----------
     public Piece? GetPiece(string? id) =>
@@ -124,8 +147,8 @@ public class DataStore(IJSRuntime js)
         // keep log name snapshots in sync after a rename
         var renamed = _logs.Where(l => l.PieceId == piece.Id && l.PieceName != piece.Name).ToList();
         foreach (var l in renamed) l.PieceName = piece.Name;
-        await Put("pieces", piece);
-        if (renamed.Count > 0) await PutMany("logs", renamed);
+        await Put(DbStore.Pieces, piece);
+        if (renamed.Count > 0) await PutMany(DbStore.Logs, renamed);
         Notify();
         if (idx < 0) PieceAdded?.Invoke(piece);
     }
@@ -136,7 +159,7 @@ public class DataStore(IJSRuntime js)
             await _db!.InvokeVoidAsync("removeFile", piece.ScoreFileId);
         _pieces.RemoveAll(i => i.Id == piece.Id);
         Invalidate();
-        await Remove("pieces", piece.Id);
+        await Remove(DbStore.Pieces, piece.Id);
         var logs = _logs.Where(l => l.PieceId == piece.Id).ToList();
         foreach (var l in logs)
         {
@@ -144,8 +167,8 @@ public class DataStore(IJSRuntime js)
             else l.PieceId = null;
         }
         Invalidate();
-        if (deleteLogs) foreach (var l in logs) await Remove("logs", l.Id);
-        if (!deleteLogs && logs.Count > 0) await PutMany("logs", logs);
+        if (deleteLogs) foreach (var l in logs) await Remove(DbStore.Logs, l.Id);
+        if (!deleteLogs && logs.Count > 0) await PutMany(DbStore.Logs, logs);
         Notify();
     }
 
@@ -163,7 +186,7 @@ public class DataStore(IJSRuntime js)
         var idx = _groups.FindIndex(g => g.Id == group.Id);
         if (idx >= 0) _groups[idx] = group; else _groups.Add(group);
         SortGroups();
-        await Put("groups", group);
+        await Put(DbStore.Groups, group);
         Notify();
     }
 
@@ -174,8 +197,8 @@ public class DataStore(IJSRuntime js)
         var pieces = _pieces.Where(p => p.GroupId == group.Id).ToList();
         foreach (var p in pieces) p.GroupId = null;
         Invalidate();
-        await Remove("groups", group.Id);
-        if (pieces.Count > 0) await PutMany("pieces", pieces);
+        await Remove(DbStore.Groups, group.Id);
+        if (pieces.Count > 0) await PutMany(DbStore.Pieces, pieces);
         Notify();
     }
 
@@ -212,16 +235,16 @@ public class DataStore(IJSRuntime js)
         if (idx >= 0) { log.Logged ??= _logs[idx].Logged; _logs[idx] = log; }
         else { log.Logged ??= DateTime.Now; _logs.Add(log); }
         Invalidate();
-        await Put("logs", log);
+        await Put(DbStore.Logs, log);
         Notify();
-        if (idx < 0) LogAdded?.Invoke(log);
+        if (idx < 0) await LogAdded.RaiseAsync(log); // awaited: a running plan tags it (PlanRunner) before the caller goes on
     }
 
     public async Task DeleteLogAsync(PracticeLog log)
     {
         _logs.RemoveAll(l => l.Id == log.Id);
         Invalidate();
-        await Remove("logs", log.Id);
+        await Remove(DbStore.Logs, log.Id);
         Notify();
     }
 
@@ -230,14 +253,14 @@ public class DataStore(IJSRuntime js)
     {
         var idx = _presets.FindIndex(x => x.Id == p.Id);
         if (idx >= 0) _presets[idx] = p; else _presets.Add(p);
-        await Put("presets", p);
+        await Put(DbStore.Presets, p);
         Notify();
     }
 
     public async Task DeletePresetAsync(MetronomePreset p)
     {
         _presets.RemoveAll(x => x.Id == p.Id);
-        await Remove("presets", p.Id);
+        await Remove(DbStore.Presets, p.Id);
         Notify();
     }
 
@@ -255,27 +278,27 @@ public class DataStore(IJSRuntime js)
     {
         var idx = _plans.FindIndex(x => x.Id == p.Id);
         if (idx >= 0) _plans[idx] = p; else _plans.Add(p);
-        await Put("plans", p);
+        await Put(DbStore.Plans, p);
         Notify();
     }
 
     public async Task DeletePlanAsync(PracticePlan p)
     {
         _plans.RemoveAll(x => x.Id == p.Id);
-        await Remove("plans", p.Id);
+        await Remove(DbStore.Plans, p.Id);
         Notify();
     }
 
     // ---------- Session (transient state that survives a refresh; deliberately not backed up) ----------
-    public async Task<string?> GetSessionAsync(string id) => await _db!.InvokeAsync<string?>("get", "session", id);
-    public Task PutSessionAsync<T>(T value) => Put("session", value);
-    public Task RemoveSessionAsync(string id) => Remove("session", id);
+    public async Task<string?> GetSessionAsync(string id) => await _db!.InvokeAsync<string?>("get", DbStore.Session.ToJsonName(), id);
+    public Task PutSessionAsync<T>(T value) => Put(DbStore.Session, value);
+    public Task RemoveSessionAsync(string id) => Remove(DbStore.Session, id);
 
     // ---------- Settings ----------
     // Only SettingsService changes and saves them (it raises its own Changed, not this store's).
 
     /// <summary>Writes the settings as they are. For <see cref="SettingsService"/>.</summary>
-    internal Task PutSettingsAsync() => Put("settings", _settings);
+    internal Task PutSettingsAsync() => Put(DbStore.Settings, _settings);
 
     /// <summary>Replaces all settings (<see cref="Backup.RestoreAsync"/>). Reload the app afterwards: open pages hold the old ones.</summary>
     internal async Task ReplaceSettingsAsync(AppSettings settings)
@@ -283,7 +306,7 @@ public class DataStore(IJSRuntime js)
         settings.Id = "app";
         settings.Colours?.Clean();   // a backup's colours go into a style sheet: only real colours
         _settings = settings;
-        await Put("settings", _settings);
+        await Put(DbStore.Settings, _settings);
     }
 
     // ---------- Bulk ----------
@@ -298,11 +321,11 @@ public class DataStore(IJSRuntime js)
         Invalidate();
         _pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         SortGroups();
-        if (il.Count > 0) await PutMany("pieces", il);
-        if (ll.Count > 0) await PutMany("logs", ll);
-        if (pl.Count > 0) await PutMany("presets", pl);
-        if (pp.Count > 0) await PutMany("plans", pp);
-        if (gl.Count > 0) await PutMany("groups", gl);
+        if (il.Count > 0) await PutMany(DbStore.Pieces, il);
+        if (ll.Count > 0) await PutMany(DbStore.Logs, ll);
+        if (pl.Count > 0) await PutMany(DbStore.Presets, pl);
+        if (pp.Count > 0) await PutMany(DbStore.Plans, pp);
+        if (gl.Count > 0) await PutMany(DbStore.Groups, gl);
         Notify();
     }
 
@@ -317,8 +340,9 @@ public class DataStore(IJSRuntime js)
 
     public async Task ClearAllAsync()
     {
-        // "devices" (js/link.js: this device's identity and its pairings) goes too; Devices.ResetAsync starts the link afresh
-        foreach (var s in new[] { "pieces", "logs", "presets", "files", "plans", "session", "devices", "groups" }) await _db!.InvokeVoidAsync("clear", s);
+        // every store but the settings, so a new store is cleared without anyone remembering to: "devices" too
+        // (js/link.js: this device's identity and its pairings; Devices.ResetAsync starts the link afresh)
+        foreach (var s in Enum.GetValues<DbStore>().Where(s => s != DbStore.Settings)) await _db!.InvokeVoidAsync("clear", s.ToJsonName());
         _pieces.Clear(); _logs.Clear(); _presets.Clear(); _plans.Clear(); _groups.Clear();
         Invalidate();
         Notify();
