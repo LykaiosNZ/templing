@@ -19,6 +19,13 @@ builder.Services.AddMudServices(c =>
 });
 // MudBlazor's own text from Strings (Mud_ keys), so a translation covers it too
 builder.Services.AddTransient<MudLocalizer, AppMudLocalizer>();
+// async work nobody awaits fails as an unhandled error would: logged as Critical, which shows the error bar and
+// reaches ErrorReporter
+builder.Services.AddSingleton(sp =>
+{
+    var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger<FireAndForget>();
+    return new FireAndForget(e => log.LogCritical(e, "Unhandled error in work nobody awaited"));
+});
 builder.Services.AddSingleton<DataStore>();
 builder.Services.AddSingleton<SettingsService>();
 // practice: the clock (work / rest, practice time), what's being practised, and what runs the clock
@@ -40,10 +47,6 @@ builder.Services.AddSingleton<Analytics>();
 builder.Services.AddSingleton<ILoggerProvider, ErrorReporter>();
 
 var host = builder.Build();
-// Async work nobody awaits (Background.Run) fails as an unhandled error would: logged as Critical, which shows the
-// error bar and reaches ErrorReporter
-var log = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Templing");
-Background.Failed = e => log.LogCritical(e, "Unhandled error in background work");
 // Services that only listen: nothing on screen asks for them, so start them here, or their events go unheard.
 // (Services subscribe to the services they depend on in their constructors, so a dependency's own handlers always run
 // before its dependents': docs/architecture.md, Events.)

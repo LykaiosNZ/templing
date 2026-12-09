@@ -121,12 +121,15 @@ Services that only listen, which nothing on screen asks for (`Analytics`), are s
 | `PlanRunner.EditRequested` (awaited) | "Edit plan" from anywhere | `PlanBar` (opens the editor) |
 | `Devices.*` | `link.js` | `DevicesSection`, `PairDialog`; `Analytics` (paired, sent) |
 
-**Async handlers.** An event whose handlers the raiser should wait for is a `Func<…, Task>` event, raised with
-`RaiseAsync` (`Services/Background.cs`), which awaits every handler in turn. Invoking one directly would only await the
-last handler's task. A handler that must not hold up its raiser (the clock's report can't wait for a question a plan
-step's end asks) starts its work with `Background.Run`. Never write `async void`, or `_ = SomethingAsync()`, in their
-place: both lose the exception. `Background.Run` reports a failure as an unhandled error (Critical in the log, which
-shows the error bar and reaches `ErrorReporter`).
+**Async handlers** (`Services/FireAndForget.cs`). An event whose handlers the raiser should wait for is a
+`Func<…, Task>` event, raised with `RaiseAsync`, which awaits every handler in turn. Invoking one directly would only
+await the last handler's task. A handler that must not hold up its raiser (the clock's report can't wait for a question a
+plan step's end asks) starts its work with the injected `FireAndForget.Run`. Never write `async void`, or
+`_ = SomethingAsync()`, in their place: both lose the exception. `FireAndForget` hands a failure to the handler it was
+built with: in the app, a Critical log entry, which shows the error bar and reaches `ErrorReporter`; in tests, a throw.
+Components start such work (a dialog once a menu has closed, a reaction to navigation) with
+`FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, …)`, which hands a failure to Blazor as one from a
+lifecycle method would be.
 
 ## Contracts between C# and JavaScript
 

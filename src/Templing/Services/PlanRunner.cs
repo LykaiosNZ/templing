@@ -30,6 +30,7 @@ public class PlanRunner
     private readonly DataStore _store;
     private readonly SessionSettler _settler;
     private readonly NavigationManager _nav;
+    private readonly FireAndForget _fire;
     private const string RunKey = "planrun";
 
     /// <summary>Persisted run state (transient: deliberately not part of backups). <c>Edited</c>: the run's own copy of the plan, when it was changed for this run only.
@@ -38,9 +39,9 @@ public class PlanRunner
         double FreeSec = 0, double FreeLoggedSec = 0);
 
     public PlanRunner(PracticeClock clock, PracticeSession session, MetronomeService metro, TimerService timer, DataStore store,
-        SessionSettler settler, NavigationManager nav)
+        SessionSettler settler, NavigationManager nav, FireAndForget fire)
     {
-        _clock = clock; _session = session; _metro = metro; _timer = timer; _store = store; _settler = settler; _nav = nav;
+        _clock = clock; _session = session; _metro = metro; _timer = timer; _store = store; _settler = settler; _nav = nav; _fire = fire;
         _clock.Finished += OnClockFinished;
         _clock.Changed += OnClockChanged;
         _clock.Banked += OnClockBanked;
@@ -440,7 +441,7 @@ public class PlanRunner
     }
 
     // the clock's report can't wait for the step's end, which may ask the user something
-    private void OnClockFinished(FinishReason reason) => Background.Run(() => OnClockFinishedAsync(reason));
+    private void OnClockFinished(FinishReason reason) => _fire.Run(() => OnClockFinishedAsync(reason));
 
     private async Task OnClockFinishedAsync(FinishReason reason)
     {
@@ -468,7 +469,7 @@ public class PlanRunner
     }
 
     /// <summary>A run on a free step stopped: its practice time counts towards the step (a late event from the last step doesn't).</summary>
-    private void OnClockBanked(double sec) => Background.Run(() => OnClockBankedAsync(sec));
+    private void OnClockBanked(double sec) => _fire.Run(() => OnClockBankedAsync(sec));
 
     private async Task OnClockBankedAsync(double sec)
     {

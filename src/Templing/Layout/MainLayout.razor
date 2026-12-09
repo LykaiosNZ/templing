@@ -177,7 +177,7 @@ else
         if (_narrow) { _drawer = !_drawer; return; }
         _expanded = !_expanded;
         var save = ++_navSave;
-        Background.Run(() => SaveNavAsync(save));
+        FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, () => SaveNavAsync(save));
     }
 
     async Task SaveNavAsync(int save)
@@ -188,11 +188,11 @@ else
         await Settings.ChangeAsync(s => s.NavFolded = folded);
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => Background.Run(async () =>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, async () =>
     {
         if (!_drawer || !await Narrow()) return;
         _drawer = false;
-        await InvokeAsync(StateHasChanged);
+        StateHasChanged();
     });
 
     // a newer build is deployed: say so until dismissed (Settings > About keeps saying it)
