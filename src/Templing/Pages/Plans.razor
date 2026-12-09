@@ -146,7 +146,7 @@ else
 
     async Task ToggleFavourite(PracticePlan p) { p.Favourite = !p.Favourite; await Store.SavePlanAsync(p); }
 
-    protected override void OnInitialized() { Store.Changed += OnChanged; Runner.Changed += OnChanged; }
+    protected override void OnInitialized() { Store.Changed += OnChanged; Runner.Changed += OnChanged; Settings.Changed += OnChanged; }
     void OnChanged() => InvokeAsync(StateHasChanged);
 
     string Meta(PracticePlan p, bool running)
@@ -173,5 +173,5 @@ else
 
     Task Run(PracticePlan p, int from = 0) => PlanMenu.RunAsync(p, Store, Runner, Snackbar, from);
 
-    public void Dispose() { Store.Changed -= OnChanged; Runner.Changed -= OnChanged; }
+    public void Dispose() { Store.Changed -= OnChanged; Runner.Changed -= OnChanged; Settings.Changed -= OnChanged; }
 }

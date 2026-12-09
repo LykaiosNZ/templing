@@ -236,7 +236,8 @@ else
 
     void ClearFilters() { _search = null; _type = "all"; _groups = []; Filter(); }
 
-    protected override void OnInitialized() => Store.Changed += OnStoreChanged;
+    protected override void OnInitialized() { Store.Changed += OnStoreChanged; Settings.Changed += OnSettingsChanged; }
+    void OnSettingsChanged() => InvokeAsync(StateHasChanged); // cards or rows
 
     // the filters, sort and page live in the address (replacing its history entry), so Back from a piece comes back to
     // the same view, and a refresh keeps it; the sidebar's plain "library" link starts afresh
@@ -325,5 +326,5 @@ else
         Nav.NavigateTo(Routes.Piece(piece.Id));
     }
 
-    public void Dispose() => Store.Changed -= OnStoreChanged;
+    public void Dispose() { Store.Changed -= OnStoreChanged; Settings.Changed -= OnSettingsChanged; }
 }

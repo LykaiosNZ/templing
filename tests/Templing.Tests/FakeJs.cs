@@ -79,6 +79,9 @@ public sealed class FakeDb : FakeModule
 
     public int Count(string store) => Store(store).Count;
 
+    /// <summary>While set, a <c>put</c> is only written (and only returns) once this completes: a write under way.</summary>
+    public TaskCompletionSource? HoldPuts { get; set; }
+
     void Put(string store, string json)
     {
         var row = JsonNode.Parse(json)!.AsObject();
@@ -94,6 +97,8 @@ public sealed class FakeDb : FakeModule
         {
             case "getAll": result = System.Text.Encoding.UTF8.GetBytes(new JsonArray(Store((string)a[0]!).Values.Select(r => (JsonNode)r.DeepClone()).ToArray()).ToJsonString()); break;
             case "get": result = Store((string)a[0]!).TryGetValue((string)a[1]!, out var row) ? row.ToJsonString() : null; break;
+            case "put" when HoldPuts is { } hold:
+                return new(hold.Task.ContinueWith(_ => { Put((string)a[0]!, (string)a[1]!); return default(TValue)!; }, TaskContinuationOptions.ExecuteSynchronously));
             case "put": Put((string)a[0]!, (string)a[1]!); break;
             case "putMany": foreach (var r in (a[1] is byte[] b ? JsonNode.Parse(b) : JsonNode.Parse((string)a[1]!))!.AsArray()) Put((string)a[0]!, r!.ToJsonString()); break;
             case "remove": Store((string)a[0]!).Remove((string)a[1]!); break;
