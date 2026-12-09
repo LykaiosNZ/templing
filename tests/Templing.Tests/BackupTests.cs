@@ -15,7 +15,7 @@ public class BackupTests
             db.Seed("groups", group);
             db.Seed("logs", new PracticeLog { PieceId = piece.Id, PieceName = piece.Name, Value = 100, ValueMin = 90, Effort = 2 });
             db.Seed("presets", new MetronomePreset { Name = "Odd" });
-            db.Seed("plans", new PracticePlan { Steps = [new PlanStep { PieceId = piece.Id, Trainer = true }] });
+            db.Seed("plans", new PracticePlan { Steps = [new PlanStep { PieceId = piece.Id, Trainer = new() { Enabled = true, Start = 90, End = 130 } }] });
             db.Seed("settings", new AppSettings { WeeklyGoalMin = 99, DarkMode = false });
         });
         return store;
@@ -138,7 +138,7 @@ public class BackupTests
         var b = Backup.Parse(Backup.Export(await Filled(), made));
         Assert.Equal(AppInfo.InformationalVersion, b.AppVersion);
         Assert.Equal(made, b.Exported);
-        Assert.Equal($"Made by Templing {AppInfo.Version} on {Stats.Day(made.LocalDateTime)}", Backup.Origin(b));
+        Assert.Equal($"Made by Templing {AppInfo.Version} on {Format.Day(made.LocalDateTime)}", Backup.Origin(b));
     }
 
     [Fact]
@@ -191,7 +191,8 @@ public class BackupTests
         Assert.Equal("Odd", Assert.Single(store.Presets).Name);
         var step = Assert.Single(Assert.Single(store.Plans).Steps);
         Assert.Equal(piece.Id, step.PieceId);
-        Assert.True(step.Trainer);
+        // the step's trainer: a bool and flat fields before format 7, so the samples before it have the defaults
+        Assert.Equal((true, format >= 7 ? 90 : 80, format >= 7 ? 130 : 120), (step.Trainer.Enabled, step.Trainer.Start, step.Trainer.End));
 
         Assert.Equal(99, store.Settings.WeeklyGoalMin);
         Assert.False(store.Settings.DarkMode);

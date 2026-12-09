@@ -91,7 +91,7 @@ public class SettingsAndPlanTests
     [InlineData(-0.2, 0)]
     [InlineData(0.3, 0.3)]
     public void Volume_is_clamped_to_0_1(double set, double expected) =>
-        Assert.Equal(expected, new MetronomeSettings { Volume = set }.Volume);
+        Assert.Equal(expected, new AppSettings { Volume = set }.Volume);
 
     [Fact]
     public void Plan_step_time_includes_rests_between_rounds()
@@ -109,7 +109,7 @@ public class SettingsAndPlanTests
     [Fact]
     public void Plan_step_trainer_runs_over_the_whole_work_time()
     {
-        var t = new PlanStep { Minutes = 4, Rounds = 2, Trainer = true, TrainerStart = 90, TrainerEnd = 110 }.TrainerSettings();
+        var t = new PlanStep { Minutes = 4, Rounds = 2, Trainer = new() { Enabled = true, Start = 90, End = 110 } }.TrainerSettings();
         Assert.True(t.Enabled);
         Assert.Equal(8, t.DurationMin);
         Assert.False(t.StopAtEnd);
@@ -120,7 +120,7 @@ public class SettingsAndPlanTests
     {
         Assert.Equal("start 90 bpm", new PlanStep { StartTempo = 90 }.TempoText(TempoUnit.Bpm));
         Assert.Equal("trainer 80 → 100%, every 4 bars",
-            new PlanStep { Trainer = true, TrainerStart = 80, TrainerEnd = 100, TrainerMode = RampMode.EveryNBars }.TempoText(TempoUnit.Percent));
+            new PlanStep { Trainer = new() { Enabled = true, Start = 80, End = 100, Mode = RampMode.EveryNBars } }.TempoText(TempoUnit.Percent));
         Assert.Equal("", new PlanStep { Mode = StepMode.Timer, StartTempo = 90 }.TempoText(TempoUnit.Bpm));
     }
 

@@ -22,40 +22,20 @@ public static class TempoLimits
 
 public static class PieceTypeExt
 {
-    public static string Label(this PieceType t) => t switch
-    {
-        PieceType.Exercise => Strings.PieceType_Exercise,
-        PieceType.RiffLick => Strings.PieceType_RiffLick,
-        PieceType.Song => Strings.PieceType_Song,
-        _ => Strings.PieceType_Other
-    };
-
-    public static string Icon(this PieceType t) => t switch
-    {
-        PieceType.Exercise => MudBlazor.Icons.Material.Rounded.FitnessCenter,
-        PieceType.RiffLick => MudBlazor.Icons.Material.Rounded.Bolt,
-        PieceType.Song => MudBlazor.Icons.Material.Rounded.LibraryMusic,
-        _ => MudBlazor.Icons.Material.Rounded.MusicNote
-    };
-
     /// <summary>Display order: songs first.</summary>
     public static readonly PieceType[] Ordered = [PieceType.Song, PieceType.RiffLick, PieceType.Exercise, PieceType.Other];
 
     /// <summary>True when an piece is practised as separate parts (songs, or anything with several sections).</summary>
     public static bool HasParts(this Piece i) => i.Sections.Count > 1;
 
-    /// <summary>What follows a tempo: " bpm" or "%".</summary>
-    public static string Suffix(this TempoUnit u) => u == TempoUnit.Percent ? Strings.Unit_PercentSuffix : Strings.Unit_BpmSuffix;
-
-    /// <summary>Common song-part names offered as quick-add chips.</summary>
-    public static string[] SongParts => Strings.Section_SongParts.Split('|');
 }
 
 /// <summary>A section of a piece (or a step in a custom metronome) with its own tempo and meter.</summary>
 public class Section
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
-    public string Name { get; set; } = Strings.Section_DefaultName;
+    /// <summary>Set by whoever creates it (a new piece's first section is "Main", in the app's language).</summary>
+    public string Name { get; set; } = "";
     /// <summary>The section's reference tempo (the song tempo, or the target tempo for exercises).</summary>
     public double Bpm { get; set; } = 120;
     public int BeatsPerBar { get; set; } = 4;
@@ -77,7 +57,6 @@ public class Section
     /// <summary>Length in bars (score-linked sections use their score bar count).</summary>
     public int Length => FromScore ? ScoreBars!.Count : Bars;
     public bool MixedMeter => FromScore && ScoreBars!.Any(b => b[1] != ScoreBars![0][1] || b[2] != ScoreBars[0][2]);
-    public string Meter => MixedMeter ? string.Format(Strings.Section_MeterMixed, $"{BeatsPerBar}/{BeatUnit}") : $"{BeatsPerBar}/{BeatUnit}";
 
     /// <summary>
     /// Bottom numbers a time signature can have: note values. The engine would play anything (a beat is 4 ÷ unit
@@ -86,37 +65,22 @@ public class Section
     public static readonly int[] BeatUnits = [1, 2, 4, 8, 16, 32];
 
     // clicks per beat that make a note value: straight (1, 2, 4…) or triplet (3, 6, 12…)
-    static readonly int[] DivisionCounts = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
+    static readonly int[] AllDivisionCounts = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
     /// <summary>
-    /// The division (what clicks) as a note value: clicks per beat on a beat of 1/<paramref name="beatUnit"/>.
-    /// In 4/4: 1 → "1/4", 2 → "1/8", 3 → "1/8t", 4 → "1/16". In 6/8 the same counts read "1/8", "1/16", "1/16t"…
+    /// The clicks per beat a section can have on a beat of 1/<paramref name="beatUnit"/>, slowest first: straight up to
+    /// 1/32, triplets up to 1/16t (the names are <c>ModelText</c>'s). <paramref name="current"/> is kept in the list even
+    /// if it's outside that range (older data).
     /// </summary>
-    public static string DivisionName(int subdivision, int beatUnit)
-    {
-        var sub = Math.Max(1, subdivision);
-        if ((sub & (sub - 1)) == 0) return $"1/{beatUnit * sub}";
-        if (sub % 3 == 0 && ((sub / 3) & (sub / 3 - 1)) == 0) return $"1/{beatUnit * sub / 3 * 2}t";
-        return Strings.Section_PerBeat.Plural(sub);
-    }
-
-    /// <summary>
-    /// Division options for a beat unit, slowest first: straight up to 1/32, triplets up to 1/16t.
-    /// <paramref name="current"/> is kept in the list even if it's outside that range (older data).
-    /// </summary>
-    public static IReadOnlyList<(int Value, string Label)> Divisions(int beatUnit, int? current = null) =>
-        DivisionCounts.Where(n => n == current || (n % 3 == 0 ? beatUnit * n / 3 * 2 <= 16 : beatUnit * n <= 32))
-            .Select(n => (n, DivisionName(n, beatUnit))).ToList();
-
-    /// <summary>This section's division as a note value ("1/8t").</summary>
-    public string Division => DivisionName(Subdivision, BeatUnit);
+    public static IReadOnlyList<int> DivisionCounts(int beatUnit, int? current = null) =>
+        AllDivisionCounts.Where(n => n == current || (n % 3 == 0 ? beatUnit * n / 3 * 2 <= 16 : beatUnit * n <= 32)).ToList();
 
     /// <summary>After a meter change: keep the division if it's still offered, else the nearest slower one.</summary>
     public void ClampDivision()
     {
-        var options = Divisions(BeatUnit);
-        if (options.Any(o => o.Value == Subdivision)) return;
-        Subdivision = options.LastOrDefault(o => o.Value <= Subdivision).Value is var v and > 0 ? v : 1;
+        var options = DivisionCounts(BeatUnit);
+        if (options.Contains(Subdivision)) return;
+        Subdivision = options.LastOrDefault(n => n <= Subdivision) is var v and > 0 ? v : 1;
     }
 }
 
@@ -172,17 +136,8 @@ public static class GroupColours
 {
     public const string Default = "blue";
 
-    public record Colour(string Key, string Hex)
-    {
-        /// <summary>The colour's name (a tooltip in the group editor).</summary>
-        public string Label => Key switch
-        {
-            "red" => Strings.Colour_Red, "orange" => Strings.Colour_Orange, "amber" => Strings.Colour_Amber,
-            "green" => Strings.Colour_Green, "teal" => Strings.Colour_Teal, "blue" => Strings.Colour_Blue,
-            "indigo" => Strings.Colour_Indigo, "purple" => Strings.Colour_Purple, "pink" => Strings.Colour_Pink,
-            _ => Strings.Colour_Grey,
-        };
-    }
+    /// <summary>A colour of the palette; its name is <c>ModelText</c>'s.</summary>
+    public record Colour(string Key, string Hex);
 
     public static readonly IReadOnlyList<Colour> All =
     [
@@ -237,16 +192,6 @@ public class PracticeLog
     public string? PlanId { get; set; }
     /// <summary>The plan's name when this was logged, shown once the plan is gone.</summary>
     public string? PlanName { get; set; }
-
-    public string ValueText
-    {
-        get
-        {
-            if (Value is null) return "—";
-            var suf = Unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
-            return ValueMin is { } min && min != Value ? $"{min:0}–{Value:0}{suf}" : $"{Value:0}{suf}";
-        }
-    }
 }
 
 /// <summary>
@@ -332,19 +277,8 @@ public static class EnumJson
 
 public static class Effort
 {
-    public record Level(int Value, string Color)
-    {
-        public string Label => Value switch
-        {
-            1 => Strings.Effort_TooEasy, 2 => Strings.Effort_Comfortable, 3 => Strings.Effort_JustRight,
-            4 => Strings.Effort_Struggling, _ => Strings.Effort_TooHard,
-        };
-        public string Advice => Value switch
-        {
-            1 => Strings.Effort_TooEasyAdvice, 2 => Strings.Effort_ComfortableAdvice, 3 => Strings.Effort_JustRightAdvice,
-            4 => Strings.Effort_StrugglingAdvice, _ => Strings.Effort_TooHardAdvice,
-        };
-    }
+    /// <summary>A level of the scale; its words are <c>ModelText</c>'s.</summary>
+    public record Level(int Value, string Color);
 
     /// <summary>Green (too easy) → red (too hard). Mid-scale is the sweet spot.</summary>
     public static readonly Level[] Levels =
@@ -384,46 +318,28 @@ public class PlanStep
     /// <summary>Tempo to start at. Null = where the piece opens (its Start at, else the low end of the last session).</summary>
     public double? StartTempo { get; set; }
     /// <summary>
-    /// Speed trainer for this step only: ramps from TrainerStart to TrainerEnd, spread over the step's work time or
-    /// one jump every TrainerEveryBars bars, in TrainerSteps whole-number steps (null = one per bpm / %).
+    /// Speed trainer for this step only (when <see cref="TrainingSettings.Enabled"/>): its Start, End, Mode, Steps and
+    /// EveryBars. Its length is the step's work time and it never stops the step at the end (<see cref="TrainerSettings"/>).
     /// </summary>
-    public bool Trainer { get; set; }
-    public double TrainerStart { get; set; } = 80;
-    public double TrainerEnd { get; set; } = 120;
-    public RampMode TrainerMode { get; set; } = RampMode.OverTime;
-    public int? TrainerSteps { get; set; }
-    public int TrainerEveryBars { get; set; } = 4;
+    public TrainingSettings Trainer { get; set; } = new();
 
-    /// <summary>The step's trainer as trainer settings (Over time runs across the step's work time).</summary>
+    /// <summary>The trainer as it plays in this step: Over time runs across the step's work time, and the step's end is what stops it.</summary>
     public TrainingSettings TrainerSettings() => new()
     {
-        Enabled = Trainer, Start = TrainerStart, End = TrainerEnd, Mode = TrainerMode, Steps = TrainerSteps,
-        EveryBars = TrainerEveryBars, DurationMin = WorkMinutes, StopAtEnd = false,
+        Enabled = Trainer.Enabled, Start = Trainer.Start, End = Trainer.End, Mode = Trainer.Mode, Steps = Trainer.Steps,
+        EveryBars = Trainer.EveryBars, Increment = Trainer.Increment, DurationMin = WorkMinutes, StopAtEnd = false,
     };
 
     public double WorkMinutes => Minutes * Math.Max(1, Rounds);
 
-    public string TempoText(TempoUnit unit)
-    {
-        if (Kind != PlanStepKind.Piece || Mode != StepMode.Metronome) return "";
-        var u = unit.Suffix();
-        if (Trainer) return string.Format(Strings.PlanStep_Trainer, $"{TrainerStart:0}", $"{TrainerEnd:0}{u}")
-            + (TrainerMode == RampMode.EveryNBars ? Strings.PlanStep_TrainerEveryBars.Plural(TrainerEveryBars) : "");
-        return StartTempo is { } t ? string.Format(Strings.PlanStep_StartAt, $"{t:0}{u}") : "";
-    }
-
     public double TotalMinutes => Kind == PlanStepKind.Rest ? Minutes : Minutes * Math.Max(1, Rounds) + RestMin * Math.Max(0, Rounds - 1);
-    public string IntervalText => Kind == PlanStepKind.Rest ? string.Format(Strings.PlanStep_Rest, Dur(Minutes))
-        : Rounds > 1 ? string.Format(Strings.PlanStep_Rounds, Rounds, Dur(Minutes)) + (RestMin > 0 ? string.Format(Strings.PlanStep_RoundRests, Dur(RestMin)) : "") : Dur(Minutes);
-
-    static string Dur(double min) => Templing.Services.Stats.DurationMin(min);
 }
 
 /// <summary>An ordered practice routine (warm-up, exercises, songs…).</summary>
 public class PracticePlan
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = Strings.Plan_DefaultName;
+    public string Name { get; set; } = "";
     public List<PlanStep> Steps { get; set; } = new();
     public DateTime Created { get; set; } = DateTime.Now;
     public DateTime? LastRun { get; set; }
@@ -436,7 +352,7 @@ public class PracticePlan
 public class MetronomePreset
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
-    public string Name { get; set; } = Strings.Preset_DefaultName;
+    public string Name { get; set; } = "";
     public List<Section> Sections { get; set; } = new() { new Section() };
     public bool PlayThrough { get; set; } = true;
     /// <summary>When playing through: go back to the first section at the end (false: stop there).</summary>
@@ -502,7 +418,6 @@ public interface IMetronomeSettings
 {
     bool CountIn { get; }
     int CountInBars { get; }
-    double Volume { get; }
     string Sound { get; }
     bool AccentFirst { get; }
     bool Flash { get; }
@@ -517,7 +432,6 @@ public interface IMetronomeSettings
     bool ThinSubdivisions { get; }
     ITrainingSettings Training { get; }
     IIntervalSettings Interval { get; }
-    IIntervalSettings Timer { get; }
 }
 
 /// <summary>Custom theme colours, read only. See <see cref="CustomColours"/>.</summary>
@@ -533,7 +447,11 @@ public interface IAppSettings
 {
     bool DarkMode { get; }
     bool NavFolded { get; }
+    /// <summary>Volume for everything that sounds, 0–1.</summary>
+    double Volume { get; }
     IMetronomeSettings Metronome { get; }
+    /// <summary>The Timer page's countdown.</summary>
+    IIntervalSettings Timer { get; }
     /// <summary>The free metronome's tempo map, as a copy: a <see cref="Section"/> can be changed in place.</summary>
     List<Section> CopyFreeSections();
     bool FreePlayThrough { get; }
@@ -554,6 +472,7 @@ public interface IAppSettings
 
 public class TrainingSettings : ITrainingSettings
 {
+    public TrainingSettings Clone() => (TrainingSettings)MemberwiseClone();
     public bool Enabled { get; set; }
     public double Start { get; set; } = 80;
     public double End { get; set; } = 120;
@@ -621,10 +540,6 @@ public class MetronomeSettings : IMetronomeSettings
 {
     public bool CountIn { get; set; } = true;
     public int CountInBars { get; set; } = 1;
-    /// <summary>Volume, 0–1 (shown as 0–100%). The click samples peak at -1 dBFS, so this only turns them down
-    /// (1 = the loudest without clipping). Older versions allowed up to 1.5, so saved settings and backups are clamped as they load.</summary>
-    public double Volume { get => _volume; set => _volume = Math.Clamp(value, 0, 1); }
-    double _volume = 1;
     /// <summary>The default click (a <c>ClickSounds</c> id); pieces and custom metronomes can pick their own. Unknown ids
     /// (the old synthesised "click", "wood", "beep") play <c>ClickSounds.Default</c>.</summary>
     public string Sound { get; set; } = "";
@@ -651,12 +566,9 @@ public class MetronomeSettings : IMetronomeSettings
     public bool ThinSubdivisions { get; set; }
     public TrainingSettings Training { get; set; } = new();
     public IntervalSettings Interval { get; set; } = new();
-    /// <summary>The Timer page's countdown (always on; separate from the metronome's intervals).</summary>
-    public IntervalSettings Timer { get; set; } = new() { Enabled = true, WorkMin = 10, RestMin = 0, Rounds = 1 };
 
     ITrainingSettings IMetronomeSettings.Training => Training;
     IIntervalSettings IMetronomeSettings.Interval => Interval;
-    IIntervalSettings IMetronomeSettings.Timer => Timer;
 }
 
 public class AppSettings : IAppSettings
@@ -665,8 +577,15 @@ public class AppSettings : IAppSettings
     public bool DarkMode { get; set; } = true;
     /// <summary>The sidebar folded to its rail of icons (screens md and up; phones always start with it closed).</summary>
     public bool NavFolded { get; set; }
+    /// <summary>Volume for everything that sounds, 0–1 (shown as 0–100%). The click samples peak at -1 dBFS, so this only turns
+    /// them down (1 = the loudest without clipping). Older versions allowed up to 1.5, so it's clamped as it loads.</summary>
+    public double Volume { get => _volume; set => _volume = Math.Clamp(value, 0, 1); }
+    double _volume = 1;
     public MetronomeSettings Metronome { get; set; } = new();
-    public List<Section> FreeSections { get; set; } = new() { new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 } };
+    /// <summary>The Timer page's countdown (always on; separate from the metronome's intervals).</summary>
+    public IntervalSettings Timer { get; set; } = new() { Enabled = true, WorkMin = 10, RestMin = 0, Rounds = 1 };
+    /// <summary>The free metronome's one section; empty until it's first changed (FreeSource starts it).</summary>
+    public List<Section> FreeSections { get; set; } = new();
     public bool FreePlayThrough { get; set; }
     /// <summary>The free metronome's click (a <c>ClickSounds</c> id); null = <see cref="MetronomeSettings.Sound"/>.</summary>
     public string? FreeSound { get; set; }
@@ -698,6 +617,7 @@ public class AppSettings : IAppSettings
     public string? Language { get; set; }
 
     IMetronomeSettings IAppSettings.Metronome => Metronome;
+    IIntervalSettings IAppSettings.Timer => Timer;
     List<Section> IAppSettings.CopyFreeSections() => FreeSections.Select(s => s.Clone()).ToList();
     IReadOnlyList<IntervalPreset>? IAppSettings.MetronomeIntervalPresets => MetronomeIntervalPresets;
     IReadOnlyList<IntervalPreset>? IAppSettings.TimerIntervalPresets => TimerIntervalPresets;

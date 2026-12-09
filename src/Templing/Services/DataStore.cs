@@ -88,10 +88,10 @@ public class DataStore(IndexedDb db)
         _pieces = await db.GetAllAsync<Piece>(DbStore.Pieces);
         _logs = await db.GetAllAsync<PracticeLog>(DbStore.Logs);
         _presets = await db.GetAllAsync<MetronomePreset>(DbStore.Presets);
-        _plans = await db.GetAllAsync<PracticePlan>(DbStore.Plans);
+        _plans = await db.GetAllAsync<PracticePlan>(DbStore.Plans, RowUpgrades.Plan);
         _groups = await db.GetAllAsync<PieceGroup>(DbStore.Groups);
         SortGroups();
-        var settings = await db.GetAllAsync<AppSettings>(DbStore.Settings);
+        var settings = await db.GetAllAsync<AppSettings>(DbStore.Settings, RowUpgrades.Settings);
         _settings = settings.FirstOrDefault() ?? new AppSettings();
         _settings.Colours?.Clean();
         SortPieces();

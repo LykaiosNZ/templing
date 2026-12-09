@@ -38,8 +38,8 @@
             {
                 date = IsoDate(d),
                 level,
-                tip = sec > 0 ? Stats.Duration(sec) : did ? Strings.Chart_PractisedNoTime : Strings.Chart_NoPractice,
-                sub = Stats.Day(d),
+                tip = sec > 0 ? Format.Duration(sec) : did ? Strings.Chart_PractisedNoTime : Strings.Chart_NoPractice,
+                sub = Format.Day(d),
                 faded = From is { } f && d < f.Date,
                 today = d == today,
             });

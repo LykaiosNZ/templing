@@ -26,7 +26,7 @@ public class PracticeTests
         await store.ChangeSettingsAsync(s =>
         {
             s.Metronome.Interval = new IntervalSettings { Enabled = false, WorkMin = 3 };
-            s.Metronome.Timer = new IntervalSettings { WorkMin = 20, Rounds = 1, VoiceCues = true };
+            s.Timer = new IntervalSettings { WorkMin = 20, Rounds = 1, VoiceCues = true };
         });
 
         await p.Metro.StartAsync();
@@ -99,7 +99,7 @@ public class PracticeTests
         await p.Timer.ChangeSettingsAsync(s => s.VoiceCues = !s.VoiceCues);
         cfg = ClockConfig(js);
         Assert.True(cfg.GetProperty("restOnly").GetBoolean()); // still the rest
-        Assert.Equal(store.Settings.Metronome.Timer.VoiceCues, cfg.GetProperty("interval").GetProperty("cues").GetBoolean());
+        Assert.Equal(store.Settings.Timer.VoiceCues, cfg.GetProperty("interval").GetProperty("cues").GetBoolean());
 
         await Assert.ThrowsAsync<ArgumentException>(() => p.Clock.StartAsync(ClockRun.Rest(60, false), this, new FakeModule()));
     }
@@ -125,7 +125,7 @@ public class PracticeTests
         await p.Timer.StartAsync();
         p.Playing(1.6);
         p.Stopped(1.6);
-        Assert.Equal("0:01", Stats.Clock(p.Session.ActiveSec)); // the app bar
+        Assert.Equal("0:01", Format.Clock(p.Session.ActiveSec)); // the app bar
         Assert.Equal(1, p.Session.BuildLog().DurationSec);    // not rounded up to 2
     }
 
@@ -234,7 +234,7 @@ public class PracticeTests
         await p.Timer.StartAsync();
         p.Playing(1);
         await p.Metro.ChangeSettingsAsync(s => s.Interval.WorkMin = 7); // the metronome's intervals: not the Timer's run
-        Assert.Equal(store.Settings.Metronome.Timer.WorkMin * 60, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
+        Assert.Equal(store.Settings.Timer.WorkMin * 60, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
         await p.Timer.SetTimeAsync(600);
         Assert.Equal(600, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
     }

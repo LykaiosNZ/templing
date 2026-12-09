@@ -8,7 +8,7 @@
 <div class="page-head">
     <div>
         <h1 class="page-title" tabindex="-1">@Strings.Nav_History</h1>
-        <MudText Typo="Typo.body2" Class="muted">@Strings.History_Summary.Plural(_logs.Count, Stats.Duration(_logs.Sum(l => l.DurationSec ?? 0)))</MudText>
+        <MudText Typo="Typo.body2" Class="muted">@Strings.History_Summary.Plural(_logs.Count, Format.Duration(_logs.Sum(l => l.DurationSec ?? 0)))</MudText>
     </div>
 </div>
 

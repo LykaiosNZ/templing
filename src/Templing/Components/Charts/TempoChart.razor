@@ -51,7 +51,7 @@
                     min = p.Min,
                     color = feel?.Color,
                     tip = feel is null ? range : $"{range} · {feel.Label}",
-                    sub = Stats.Day(p.Date),
+                    sub = Format.Day(p.Date),
                     note = string.IsNullOrWhiteSpace(p.Note) ? null : p.Note!.Length > 80 ? p.Note[..80] + "…" : p.Note,
                 };
             }).ToList(),

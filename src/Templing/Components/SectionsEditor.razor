@@ -13,7 +13,7 @@
     @if (QuickAdd)
     {
         <div class="d-flex flex-wrap gap-1 align-center" role="group" aria-label="@Strings.Sections_AddNamed">
-            @foreach (var part in PieceTypeExt.SongParts)
+            @foreach (var part in ModelText.SongParts)
             {
                 var name = part;
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Add" OnClick="() => AddNamed(name)">@name</MudChip>

@@ -173,8 +173,8 @@ public class PlanRunner
         var title = string.Format(Strings.Common_Question, verb);
         if (HasUnlogged)
         {
-            var text = Free ? string.Format(Strings.PlanBar_UnloggedFree, Stats.Duration((int)UnloggedSec))
-                : string.Format(Strings.PlanBar_Unlogged, Stats.Duration((int)UnloggedSec), Describe(step));
+            var text = Free ? string.Format(Strings.PlanBar_UnloggedFree, Format.Duration((int)UnloggedSec))
+                : string.Format(Strings.PlanBar_Unlogged, Format.Duration((int)UnloggedSec), Describe(step));
             return await _settler.AskAsync(title, Because(why, text), Strings.Practice_LogIt, () => StepLog(step), cancel: cancel) is Settled.Logged or Settled.Discarded;
         }
         if (!_clock.IsRunning) return true;
@@ -362,7 +362,7 @@ public class PlanRunner
     {
         var log = StepLog(step);
         if (ask) return await _settler.LogAsync(log, pieceFixed: step.Kind == PlanStepKind.Piece && log.PieceId != null);
-        await _settler.SaveAsync(log, string.Format(Strings.Practice_LoggedOf, Stats.Clock(log.DurationSec ?? 0), Describe(step)));
+        await _settler.SaveAsync(log, string.Format(Strings.Practice_LoggedOf, Format.Clock(log.DurationSec ?? 0), Describe(step)));
         return true;
     }
 

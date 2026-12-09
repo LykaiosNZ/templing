@@ -127,7 +127,7 @@ public class TrainingNext
         var step = $"{(up ? "+" : "−")}{Math.Abs(next - cur):0}{u}";
         var when = bars is int b && b > 1 ? Strings.Common_Bars.Plural(b)
                  : beats is int bt ? Strings.Trainer_Beats.Plural(bt)
-                 : Stats.Clock(Math.Ceiling(sec ?? 0));
+                 : Format.Clock(Math.Ceiling(sec ?? 0));
         return string.Format(Strings.Trainer_Next, step, when);
     }
 }

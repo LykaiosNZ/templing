@@ -77,8 +77,8 @@ with a test in `LanguageTests.Plural_categories`.
 - **Lists:** `items.JoinAnd()` ("2, 3 and 5").
 - **Bold or a link mid-sentence:** `Strings.X.Html(TextExtensions.Strong(time))`. It encodes the text and any plain
   arguments, and passes `MarkupString` arguments through as they are.
-- **A capital at the start:** `.Capitalise()` (`Stats.Ago` is lower case, for use mid-sentence).
-- **Numbers and dates** format with the current culture (`ToString("0")`, `{0:P0}`, `Stats.Date`). Keep
+- **A capital at the start:** `.Capitalise()` (`Format.Ago` is lower case, for use mid-sentence).
+- **Numbers and dates** format with the current culture (`ToString("0")`, `{0:P0}`, `Format.Date`). Keep
   `CultureInfo.InvariantCulture` for anything stored or exported.
 - **JavaScript has no text of its own.** C# passes it in: `charts.js` gets `setText` (`ChartBase`), `link.js` gets the
   device-name words in `init`, and `score.js` throws codes (`score:load`) that `ScoreImport.Problem` turns into text.

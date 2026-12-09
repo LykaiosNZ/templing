@@ -48,8 +48,8 @@ else
         <StatTile Label="@Strings.PlanDetail_DaysRun" Value="@_days.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@DaysSub" />
         <StatTile Label="@Strings.PlanDetail_TimeLogged" Seconds="_totalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@LogsSub" />
         <StatTile Label="@Strings.PlanDetail_AverageDay" Seconds="@(_days > 0 ? _totalSec / _days : 0)" Icon="@Icons.Material.Rounded.AvTimer" Sub="@PiecesSub" />
-        <StatTile Label="@Strings.Plans_LastRun" Value="@(_plan.LastRun is { } lr ? Stats.Ago(lr, DateTime.Today) : Strings.PlanDetail_NotYet)" Icon="@Icons.Material.Rounded.History"
-                  Sub="@(_plan.LastRun is { } d ? Stats.Day(d) : null)" />
+        <StatTile Label="@Strings.Plans_LastRun" Value="@(_plan.LastRun is { } lr ? Format.Ago(lr, DateTime.Today) : Strings.PlanDetail_NotYet)" Icon="@Icons.Material.Rounded.History"
+                  Sub="@(_plan.LastRun is { } d ? Format.Day(d) : null)" />
     </div>
 
     <MudGrid Spacing="4" Class="mt-1 equal-cards">
@@ -88,7 +88,7 @@ else
                                         </th>
                                         <td class="num mono" title="@(p.First != null ? Strings.PlanDetail_FirstToLatest : null)">@p.Tempo</td>
                                         <td class="num mono">@p.Logs</td>
-                                        <td class="num mono">@Stats.Duration(p.Sec)</td>
+                                        <td class="num mono">@Format.Duration(p.Sec)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -164,7 +164,7 @@ else
     string LogsSub => Strings.PlanDetail_InLogs.Plural(_logs.Count);
     string? PiecesSub => _pieces.Count == 0 ? null : Strings.PlanDetail_PiecesInAll.Plural(_pieces.Count);
 
-    static string StepsSummary(PracticePlan p) => $"{Strings.Plans_StepCount.Plural(p.Steps.Count)} · {Stats.DurationMin(p.TotalMinutes)}";
+    static string StepsSummary(PracticePlan p) => $"{Strings.Plans_StepCount.Plural(p.Steps.Count)} · {Format.DurationMin(p.TotalMinutes)}";
 
     string Meta(PracticePlan p, bool running)
     {
@@ -174,7 +174,7 @@ else
             var at = string.Format(Strings.Plans_StepOf, Runner.Index + 1, p.Steps.Count);
             parts.Add(Runner.EditedForSession ? $"{at} · {Strings.Plans_ChangedForSession}" : at);
         }
-        else parts.Add(string.Format(Strings.PlanDetail_Created, Stats.Day(p.Created)));
+        else parts.Add(string.Format(Strings.PlanDetail_Created, Format.Day(p.Created)));
         return string.Join(" · ", parts);
     }
 
@@ -195,8 +195,8 @@ else
         var month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         _daysThisMonth = days.Count(d => d >= month);
         var weeks = Stats.WeeklySeconds(logs, DateTime.Today, 12);
-        _weekLabels = Stats.WeekLabels(weeks);
-        _weekTips = Stats.WeekTips(weeks);
+        _weekLabels = Format.WeekLabels(weeks);
+        _weekTips = Format.WeekTips(weeks);
         _weekValues = weeks.Select(w => w.sec / 60.0).ToList();
         _pieces = logs.GroupBy(l => l.PieceId ?? "name:" + l.PieceName).Select(g =>
         {

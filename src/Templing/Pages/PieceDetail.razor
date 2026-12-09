@@ -62,8 +62,8 @@ else
         </StatTile>
         <StatTile Label="@Strings.PieceDetail_Latest" Value="@(_st.Last?.ToString("0") ?? "—")" Unit="@(_st.Last.HasValue ? _piece.Unit.Suffix() : null)" Icon="@Icons.Material.Rounded.Speed"
                   Sub="@(_st.Best is { } b ? string.Format(Strings.PieceDetail_BestIs, b.ToString("0") + _piece.Unit.Suffix()) : null)" />
-        <StatTile Label="@Strings.PieceDetail_Improvement" Value="@Improvement" Icon="@Icons.Material.Rounded.TrendingUp" Sub="@(_st.FirstDate is { } fd ? string.Format(Strings.PieceDetail_Since, Stats.Date(fd)) : null)" />
-        <StatTile Label="@Strings.PieceDetail_Sessions" Value="@_st.Sessions.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_st.LastDate is null ? Strings.Library_NotStarted : string.Format(Strings.PieceDetail_LastAgo, Stats.Ago(_st.LastDate, DateTime.Today)))" />
+        <StatTile Label="@Strings.PieceDetail_Improvement" Value="@Improvement" Icon="@Icons.Material.Rounded.TrendingUp" Sub="@(_st.FirstDate is { } fd ? string.Format(Strings.PieceDetail_Since, Format.Date(fd)) : null)" />
+        <StatTile Label="@Strings.PieceDetail_Sessions" Value="@_st.Sessions.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_st.LastDate is null ? Strings.Library_NotStarted : string.Format(Strings.PieceDetail_LastAgo, Format.Ago(_st.LastDate, DateTime.Today)))" />
         <StatTile Label="@Strings.Sort_TotalTime" Seconds="_st.TotalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@AvgSub" />
     </div>
 
@@ -151,7 +151,7 @@ else
                                                 <span class="feel-pill" style="--feel:@f.Color">@f.Label</span>
                                             }
                                         </td>
-                                        <td class="small muted hide-phone">@(ps.LastDate is null ? Strings.PieceDetail_NotYetLower : Stats.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Stats.Duration(ps.TotalSec)}" : "")</td>
+                                        <td class="small muted hide-phone">@(ps.LastDate is null ? Strings.PieceDetail_NotYetLower : Format.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Format.Duration(ps.TotalSec)}" : "")</td>
                                         <td class="act">
                                             <MudTooltip Text="@Strings.Log_Title">
                                                 <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.AddTask" aria-label="@string.Format(Strings.PieceDetail_LogSection, s.Name)" OnClick="() => AddLogFor(s.Id)" />
@@ -240,7 +240,7 @@ else
     }
 
     string AvgSub => _st.Sessions > 0 && _st.TotalSec > 0
-        ? string.Format(Strings.PieceDetail_AvgPerSession, Stats.Duration(_st.TotalSec / Math.Max(1, _logs.Count(l => l.DurationSec > 0))))
+        ? string.Format(Strings.PieceDetail_AvgPerSession, Format.Duration(_st.TotalSec / Math.Max(1, _logs.Count(l => l.DurationSec > 0))))
         : Strings.PieceDetail_NoTime;
 
     void RangeChanged(int months) { _rangeMonths = months; Refresh(); }
@@ -292,8 +292,8 @@ else
         if (_rangeMonths > 0) _points = _points.Where(pt => pt.Date >= DateTime.Today.AddMonths(-_rangeMonths)).ToList();
         _logs = Store.LogsFor(_piece.Id).OrderByDescending(l => l.Date).ToList();
         var weeks = Stats.WeeklySeconds(Store.LogsFor(_piece.Id), DateTime.Today, 12);
-        _weekLabels = Stats.WeekLabels(weeks);
-        _weekTips = Stats.WeekTips(weeks);
+        _weekLabels = Format.WeekLabels(weeks);
+        _weekTips = Format.WeekTips(weeks);
         _weekValues = weeks.Select(w => w.sec / 60.0).ToList();
         _parts = Stats.ForSections(_piece, Store.LogsFor(_piece.Id));
         _weakest = _parts.Count > 1 && _parts.Any(p => p.Progress < 1)

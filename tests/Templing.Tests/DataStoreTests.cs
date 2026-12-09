@@ -67,7 +67,7 @@ public class DataStoreTests
     public async Task Old_settings_load_with_the_volume_clamped()
     {
         var (store, _) = await FakeJs.StoreAsync(db => db.Seed("settings", new { Id = "app", Metronome = new { Volume = 1.5 } }));
-        Assert.Equal(1, store.Settings.Metronome.Volume);
+        Assert.Equal(1, store.Settings.Volume);
     }
 
     [Fact]
@@ -302,5 +302,41 @@ public class DataStoreTests
         Assert.Null(await saved.GetAsync<Saved>("none"));
         await saved.RemoveAsync("run");
         Assert.Null(await saved.GetAsync<Saved>("run"));
+    }
+
+    [Fact]
+    public async Task Plans_saved_by_an_older_build_load_with_their_trainer_and_are_saved_upgraded()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("plans", new
+        {
+            Id = "p", Name = "Old",
+            Steps = new object[]
+            {
+                new { Id = "a", Trainer = true, TrainerStart = 90.0, TrainerEnd = 110.0, TrainerMode = "EveryNBars", TrainerSteps = (int?)4, TrainerEveryBars = 2 },
+                new { Id = "b", Trainer = false, TrainerStart = 80.0, TrainerEnd = 120.0, TrainerMode = "OverTime", TrainerSteps = (int?)null, TrainerEveryBars = 4 },
+            },
+        }));
+        var steps = Assert.Single(store.Plans).Steps;
+        Assert.Equal((true, 90, 110, RampMode.EveryNBars, 4, 2),
+            (steps[0].Trainer.Enabled, steps[0].Trainer.Start, steps[0].Trainer.End, steps[0].Trainer.Mode, steps[0].Trainer.Steps, steps[0].Trainer.EveryBars));
+        Assert.False(steps[1].Trainer.Enabled);
+
+        var row = js.Db.Stores["plans"]["p"]["Steps"]![0]!.AsObject();
+        Assert.False(row.ContainsKey("TrainerStart"));
+        Assert.Equal(90, row["Trainer"]!["Start"]!.GetValue<double>());
+    }
+
+    [Fact]
+    public async Task Settings_saved_by_an_older_build_keep_their_volume_and_timer()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("settings", new
+        {
+            Id = "app", WeeklyGoalMin = 99,
+            Metronome = new { CountIn = false, Volume = 0.4, Timer = new { Enabled = true, WorkMin = 25.0, Rounds = 1 } },
+        }));
+        Assert.Equal((0.4, 25, false, 99), (store.Settings.Volume, store.Settings.Timer.WorkMin, store.Settings.Metronome.CountIn, store.Settings.WeeklyGoalMin));
+        var row = js.Db.Stores["settings"]["app"];
+        Assert.False(row["Metronome"]!.AsObject().ContainsKey("Volume"));
+        Assert.Equal(0.4, row["Volume"]!.GetValue<double>());
     }
 }

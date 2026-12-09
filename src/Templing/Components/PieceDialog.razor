@@ -102,7 +102,7 @@
 
     public static async Task<Piece?> ShowAsync(IDialogService dialogs, Piece? piece = null)
     {
-        var p = new DialogParameters<PieceDialog> { { x => x.Piece, piece ?? new Piece() }, { x => x.IsNew, piece == null } };
+        var p = new DialogParameters<PieceDialog> { { x => x.Piece, piece ?? new Piece { Sections = [new Section { Name = Strings.Section_DefaultName }] } }, { x => x.IsNew, piece == null } };
         var r = await dialogs.ShowAsync<PieceDialog>(piece == null ? Strings.Library_AddPiece : Strings.PieceDialog_EditPiece, p,
             new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
         var res = await r.Result;
@@ -159,7 +159,7 @@
     {
         if (string.IsNullOrWhiteSpace(_m.Name)) { _nameTouched = true; return; }
         _m.Name = _m.Name.Trim();
-        if (_m.Sections.Count == 0) _m.Sections.Add(new Section());
+        if (_m.Sections.Count == 0) _m.Sections.Add(new Section { Name = Strings.Section_DefaultName });
         await Store.SavePieceAsync(_m);
         Dialog.Close(DialogResult.Ok(_m));
     }
