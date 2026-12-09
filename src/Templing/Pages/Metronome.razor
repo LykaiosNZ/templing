@@ -406,21 +406,34 @@
     string Meter => Metro.IsRunning && Metro.Click.beats > 0 ? $"{Metro.Click.beats}/{Metro.Click.unit}" : Metro.PlayingSection.Meter;
 
 
-    protected override async Task OnParametersSetAsync()
+    // What to load comes from the address, read here and on every move between this page's addresses: two with no
+    // parameters ("metronome" and "metronome/free") look the same to the router, which doesn't set the parameters again (the route
+    // parameters above are only there for the router to fill in).
+    string? _loaded;
+    protected override Task OnParametersSetAsync() => LoadAddressAsync();
+    void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(LoadAddressAsync);
+
+    async Task LoadAddressAsync()
     {
-        if (PieceId != null)
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        if (path == _loaded || Routes.ParsePractice(path) is not { Page: PracticePage.Metronome } here) return; // the same, or leaving
+        _loaded = path;
+        switch (here.Opens)
         {
-            var piece = Store.GetPiece(PieceId);
-            if (piece == null) { Nav.NavigateTo(Routes.Metronome); return; }
-            await Metro.LoadPieceAsync(piece, SectionId);
+            case OpensPiece open:
+                var piece = Store.GetPiece(open.PieceId);
+                if (piece == null) { Nav.NavigateTo(Routes.Metronome); return; }
+                await Metro.LoadPieceAsync(piece, open.SectionId);
+                break;
+            case OpensPreset open:
+                var p = Store.Presets.FirstOrDefault(x => x.Id == open.PresetId);
+                if (p == null) { Nav.NavigateTo(Routes.Metronome); return; }
+                if (Session.Preset?.Id != p.Id || Session.Source != PracticeSource.Preset) await Metro.LoadPresetAsync(p);
+                break;
+            case OpensFree:
+                await Metro.LoadFreeAsync();
+                break;
         }
-        else if (PresetId != null)
-        {
-            var p = Store.Presets.FirstOrDefault(x => x.Id == PresetId);
-            if (p == null) { Nav.NavigateTo(Routes.Metronome); return; }
-            if (Session.Preset?.Id != p.Id || Session.Source != PracticeSource.Preset) await Metro.LoadPresetAsync(p);
-        }
-        else if (Routes.ParsePractice(Nav.ToBaseRelativePath(Nav.Uri))?.Opens is OpensFree) await Metro.LoadFreeAsync();
     }
 
     protected override void OnInitialized()
@@ -428,9 +441,10 @@
         Metro.Changed += OnChanged;
         Session.Changed += OnChanged;
         Runner.Changed += OnChanged;
+        Nav.LocationChanged += OnLocationChanged;
     }
     void OnChanged() => InvokeAsync(StateHasChanged);
-    public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; Runner.Changed -= OnChanged; }
+    public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; Runner.Changed -= OnChanged; Nav.LocationChanged -= OnLocationChanged; }
 
     // the beat display draws itself once the engine is loaded (and redraws when its attributes change)
     bool _displayDrawn;

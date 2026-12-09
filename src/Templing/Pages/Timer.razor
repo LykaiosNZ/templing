@@ -187,15 +187,29 @@
     }
 
 
-    protected override async Task OnParametersSetAsync()
+    // What to load comes from the address, read here and on every move between this page's addresses: two with no
+    // parameters ("timer" and "timer/free") look the same to the router, which doesn't set the parameters again (the route
+    // parameters above are only there for the router to fill in).
+    string? _loaded;
+    protected override Task OnParametersSetAsync() => LoadAddressAsync();
+    void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(LoadAddressAsync);
+
+    async Task LoadAddressAsync()
     {
-        if (PieceId != null)
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        if (path == _loaded || Routes.ParsePractice(path) is not { Page: PracticePage.Timer } here) return; // the same, or leaving
+        _loaded = path;
+        switch (here.Opens)
         {
-            var piece = Store.GetPiece(PieceId);
-            if (piece == null) { Nav.NavigateTo(Routes.Timer); return; }
-            if (!Clock.IsRunning) await Session.LoadPieceAsync(piece);
+            case OpensPiece open:
+                var piece = Store.GetPiece(open.PieceId);
+                if (piece == null) { Nav.NavigateTo(Routes.Timer); return; }
+                if (!Clock.IsRunning) await Session.LoadPieceAsync(piece);
+                break;
+            case OpensFree when !Clock.IsRunning:
+                await Session.LoadFreeAsync();
+                break;
         }
-        else if (Routes.ParsePractice(Nav.ToBaseRelativePath(Nav.Uri))?.Opens is OpensFree && !Clock.IsRunning) await Session.LoadFreeAsync();
     }
 
     protected override void OnInitialized()
@@ -203,6 +217,7 @@
         Clock.Changed += OnClockChanged;
         Session.Changed += OnChanged;
         Runner.Changed += OnChanged;
+        Nav.LocationChanged += OnLocationChanged;
     }
 
     void OnChanged() => InvokeAsync(StateHasChanged);
@@ -234,5 +249,6 @@
         Clock.Changed -= OnClockChanged;
         Session.Changed -= OnChanged;
         Runner.Changed -= OnChanged;
+        Nav.LocationChanged -= OnLocationChanged;
     }
 }
