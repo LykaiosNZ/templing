@@ -42,7 +42,7 @@ public class SettingsService(DataStore store)
         change(store.StoredSettings);
         CancelSave();
         var cts = _save = new CancellationTokenSource();
-        _ = SaveLaterAsync(cts.Token);
+        Background.Run(() => SaveLaterAsync(cts.Token));
     }
 
     /// <summary>

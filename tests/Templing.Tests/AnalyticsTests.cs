@@ -17,7 +17,7 @@ public class AnalyticsTests
         var (store, _) = await FakeJs.StoreAsync();
         var pieces = new List<Piece>(); var logs = new List<PracticeLog>();
         store.PieceAdded += pieces.Add;
-        store.LogAdded += logs.Add;
+        store.LogAdded += l => { logs.Add(l); return Task.CompletedTask; };
 
         var piece = new Piece { Name = "A" };
         await store.SavePieceAsync(piece);

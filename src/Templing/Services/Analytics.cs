@@ -22,7 +22,7 @@ public class Analytics
         _js = js;
         _settings = settings;
         settings.Changed += Apply;
-        store.LogAdded += _ => Track("practice-logged");
+        store.LogAdded += _ => { Track("practice-logged"); return Task.CompletedTask; };
         store.PieceAdded += p => Track("piece-added", new { source = Source(p) });
         runner.RunStarted += () => Track("plan-started");
         runner.RunFinished += () => Track("plan-finished");

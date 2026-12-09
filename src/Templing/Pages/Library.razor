@@ -206,7 +206,7 @@ else
     async Task ToggleFavourite(Piece p) { p.Favourite = !p.Favourite; await Store.SavePieceAsync(p); }
 
     // MudMenu only closes once a menu item's handler finishes; start dialogs after it closes instead of awaiting them inside the click
-    void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
+    void AfterMenu(Func<Task> action) => Background.Run(() => InvokeAsync(action));
     string? _search;
     string? _type = "all";
     string _sort = "recent";

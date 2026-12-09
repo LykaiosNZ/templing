@@ -174,12 +174,23 @@ public class DataStoreTests
             db.Seed("groups", new PieceGroup());
             db.Seed("files", new { Id = "f" });
             db.Seed("session", new { Id = "planrun" });
+            db.Seed("devices", new { Id = "this" });
             db.Seed("settings", new AppSettings());
         });
         await store.ClearAllAsync();
         Assert.Empty(store.Pieces); Assert.Empty(store.Logs); Assert.Empty(store.Presets); Assert.Empty(store.Plans); Assert.Empty(store.Groups);
-        foreach (var s in new[] { "pieces", "logs", "presets", "plans", "groups", "files", "session" }) Assert.Equal(0, js.Db.Count(s));
+        foreach (var s in new[] { "pieces", "logs", "presets", "plans", "groups", "files", "session", "devices" }) Assert.Equal(0, js.Db.Count(s));
         Assert.Equal(1, js.Db.Count("settings"));
+    }
+
+    [Fact]
+    public void The_stores_are_the_ones_db_js_creates()
+    {
+        // DbStore is what load, save and "Delete all data" go by; db.js's STORES is what the browser creates
+        var js = File.ReadAllText(Path.Combine(Repo.Root, "src", "Templing", "wwwroot", "js", "db.js"));
+        var list = System.Text.RegularExpressions.Regex.Match(js, @"const STORES = \[([^\]]*)\]").Groups[1].Value;
+        var stores = System.Text.RegularExpressions.Regex.Matches(list, "'([a-z]+)'").Select(m => m.Groups[1].Value).Order();
+        Assert.Equal(stores, Enum.GetValues<DbStore>().Select(s => s.ToJsonName()).Order());
     }
 
     [Fact]

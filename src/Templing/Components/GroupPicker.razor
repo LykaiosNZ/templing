@@ -35,7 +35,7 @@
         <MudMenuItem OnClick="() => SetGroup(null)" Icon="@(Store.GetGroup(Piece.GroupId) is null ? Icons.Material.Rounded.Check : null)">@Strings.Group_None</MudMenuItem>
         <MudDivider />
         @* MudMenu only closes once a menu item's handler finishes: start the dialog after it closes *@
-        <MudMenuItem Icon="@Icons.Material.Rounded.CreateNewFolder" OnClick="() => { _ = InvokeAsync(NewGroup); }">@Strings.Group_NewMenu</MudMenuItem>
+        <MudMenuItem Icon="@Icons.Material.Rounded.CreateNewFolder" OnClick="() => Background.Run(() => InvokeAsync(NewGroup))">@Strings.Group_NewMenu</MudMenuItem>
     </ChildContent>
 </MudMenu>
 

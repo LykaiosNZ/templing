@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MudBlazor;
 using MudBlazor.Services;
@@ -39,4 +40,12 @@ builder.Services.AddSingleton<Analytics>();
 builder.Services.AddSingleton<ILoggerProvider, ErrorReporter>();
 
 var host = builder.Build();
+// Async work nobody awaits (Background.Run) fails as an unhandled error would: logged as Critical, which shows the
+// error bar and reaches ErrorReporter
+var log = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Templing");
+Background.Failed = e => log.LogCritical(e, "Unhandled error in background work");
+// Services that only listen: nothing on screen asks for them, so start them here, or their events go unheard.
+// (Services subscribe to the services they depend on in their constructors, so a dependency's own handlers always run
+// before its dependents': docs/architecture.md, Events.)
+host.Services.GetRequiredService<Analytics>();
 await host.RunAsync();

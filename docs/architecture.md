@@ -1,0 +1,155 @@
+# How Templing fits together
+
+A map for anyone changing the code: the layers, who owns which data, the events that tie the services together, and the
+contracts between C# and JavaScript. It describes the design as it stands; the reasons for past changes are in the
+commit history. Rules about UI are in [DESIGN.md](../DESIGN.md), and text is covered in [localisation.md](localisation.md).
+
+Templing is a Blazor WebAssembly app with no server of its own. Everything runs in the browser, and all data stays
+there, in IndexedDB. The only network service is the relay (`relay/`), which helps two paired devices find each other.
+
+## Layers
+
+```mermaid
+flowchart TB
+  subgraph UI["Razor UI (Pages, Components, MainLayout)"]
+    Pages
+    PlanBar
+    Prompts["PracticePrompts (answers IPracticePrompts)"]
+  end
+  subgraph Services["C# services (singletons)"]
+    PlanRunner --> SessionSettler
+    PlanRunner --> MetronomeService
+    PlanRunner --> TimerService
+    SessionSettler --> PracticeSession
+    MetronomeService --> PracticeSession
+    MetronomeService --> PracticeClock
+    TimerService --> PracticeClock
+    PracticeSession --> PracticeClock
+    SettingsService --> DataStore
+    PracticeSession --> DataStore
+    Analytics
+    Devices
+  end
+  subgraph JS["JS modules (wwwroot/js)"]
+    clock.js
+    metronome.js
+    audio.js
+    views["beatdisplay.js, countdown.js, score.js"]
+    db.js
+    link.js
+  end
+  Pages --> Services
+  SessionSettler -. asks .-> Prompts
+  PracticeClock --> clock.js
+  MetronomeService --> metronome.js
+  metronome.js --> clock.js
+  clock.js --> audio.js
+  views -. watch .-> clock.js
+  views -. watch .-> metronome.js
+  DataStore --> db.js
+  Devices --> link.js
+```
+
+- **The UI** shows things and asks questions. It reads services and calls their methods. It never holds rules that a
+  service should hold: a component that decides when a plan step ends, or how a session is logged, is in the wrong place.
+- **The services** are singletons, one for each job (below). They never open a dialog. When they need an answer from the
+  user, they ask through an interface the UI implements (`IPracticePrompts`), so tests can stand in for it (`FakePrompts`).
+- **The JS modules** do what .NET can't do well in the browser: timing on the audio clock (`clock.js`,
+  `metronome.js`, `audio.js`), drawing on every frame (`beatdisplay.js`, `countdown.js`, `shapes.js`), IndexedDB
+  (`db.js`), WebRTC (`link.js`), score rendering (`score.js`, via alphaTab) and charts (`charts.js`, via ECharts).
+
+## Who owns what
+
+| Data | Owner | Everyone else |
+| --- | --- | --- |
+| Pieces, logs, custom metronomes, plans, groups | `DataStore` (in memory, written through to IndexedDB) | read `IReadOnlyList`s, and change them only with its save and delete methods |
+| Settings | `SettingsService` (stored by `DataStore`) | read views (`IAppSettings`, `IMetronomeSettings`…); change them with `ChangeAsync` / `ChangeSoon`, or through the Metronome's and the Timer's own `Change…Async` |
+| What's loaded, and its practice time | `PracticeSession` (`Current` is an `IPracticeSource`) | load through it; each source keeps its own tempo map (`SaveAsync`) |
+| The run: work, rest, pause, practice time | `PracticeClock` + `clock.js` | start it with a `ClockRun` and, optionally, a track to play |
+| Tempo, trainer, the click track | `MetronomeService` + `metronome.js` | — |
+| The running plan | `PlanRunner` (saved in the `session` store, so a refresh resumes it) | — |
+| Logging or discarding the session | `SessionSettler` | everything that logs goes through it |
+| This device and its pairings | `link.js` (the `devices` store) | `Devices` speaks for it in C# |
+| Score files | `ScoreImport` (the `files` store) | pieces keep a `ScoreFileId` |
+
+The IndexedDB stores are the `DbStore` enum in C# and `STORES` in `db.js`, and a test holds the two lists to each other.
+Adding persisted data has a checklist in [CLAUDE.md](../CLAUDE.md) (Persisted data), which covers backup, restore and
+"Delete all data". Backups are `Backup.cs`: a format number, migrations on the raw JSON, and a sample file for each
+format that must still restore.
+
+## Practice: the clock, its tracks, and plans
+
+The practice core is built so that each part knows as little as possible about the others.
+
+- **`PracticeClock`** runs work and rest phases, rounds, cues and pauses, and counts practice time (only work-phase time
+  while running). It never calls anyone: it raises events, and displays watch `clock.js` themselves.
+- **A track** plugs into the clock. The metronome hands over its click track (`metronome.js` `clickTrack()`), and the
+  Timer hands over none. The track reads the run (`phase()`, `isPaused()`) and only changes it through `restartWork` and
+  `trackMoved`.
+- **Views** (the beat display, the flash, the Timer's ring, the score cursor) are components that inherit `JsView`. Each
+  mounts its own module on its own element, and watches the clock or the metronome (`watch`, `watchBeats`). No service
+  tells a view to draw.
+- **Plans steer from outside.** `PlanRunner` pins intervals on the clock (`PinAsync`) and the tempo or trainer on the
+  metronome (`PinTrainingAsync`), and tags the session's logs as they're built (`PracticeSession.Building`). Neither the
+  clock nor the metronome knows plans exist. A new rule from outside is a new pin or event, never a plan check inside them.
+- **Shared components take delegates.** `PlayButton`, `PracticeKeys`, `IntervalsEditor` and `PracticeGuard` are handed a
+  `Start`, a `Changed` or their text. They never ask which page they're on.
+
+## Events
+
+Services tell each other about changes with C# events. A service subscribes, in its constructor, to the services it
+depends on. Dependency injection builds a service's dependencies before the service itself, so **a dependency's own
+handlers always run before its dependents' handlers**. For example, `PracticeSession` banks a run's time before
+`PlanRunner` counts it.
+
+Services that only listen, which nothing on screen asks for (`Analytics`), are started in `Program.cs`.
+
+| Event | Raised by | Heard by |
+| --- | --- | --- |
+| `PracticeClock.Updated` (a report from `clock.js`) | `OnClockEvent` | `MetronomeService` (the click track's state) |
+| `PracticeClock.Banked` (a run's practice time) | a stop or finish | `PracticeSession`, `PlanRunner` (free steps) |
+| `PracticeClock.Finished` (with a `FinishReason`) | the run's end | `PlanRunner` |
+| `PracticeClock.Changed` | every report | `MetronomeService`, `PlanRunner`, the practice components |
+| `PracticeSession.Loaded`, `PieceEdited` (awaited) | loading a source; an edit to the loaded piece | `MetronomeService` |
+| `PracticeSession.Building` (a log being built) | `BuildLog` | `MetronomeService` (tempo), `PlanRunner` (plan tag) |
+| `PracticeSession.Cleared`, `Changed` | logging, discarding, loading | `MetronomeService`; the practice components |
+| `DataStore.Changed` | any data write (not settings) | `PracticeSession`, pages that show data |
+| `DataStore.LogAdded` (awaited) | a new log (not an edit, import or restore) | `PlanRunner` (counts it, tags free-step logs), `Analytics` |
+| `DataStore.PieceAdded` | a new piece | `Analytics` |
+| `SettingsService.Changed` | any settings change | `Analytics`, pages and charts that show settings |
+| `PlanRunner.Changed`, `RunStarted`, `RunFinished` | the run | the plan bar, pages; `Analytics` |
+| `PlanRunner.EditRequested` (awaited) | "Edit plan" from anywhere | `PlanBar` (opens the editor) |
+| `Devices.*` | `link.js` | `DevicesSection`, `PairDialog`; `Analytics` (paired, sent) |
+
+**Async handlers.** An event whose handlers the raiser should wait for is a `Func<…, Task>` event, raised with
+`RaiseAsync` (`Services/Background.cs`), which awaits every handler in turn. Invoking one directly would only await the
+last handler's task. A handler that must not hold up its raiser (the clock's report can't wait for a question a plan
+step's end asks) starts its work with `Background.Run`. Never write `async void`, or `_ = SomethingAsync()`, in their
+place: both lose the exception. `Background.Run` reports a failure as an unhandled error (Critical in the log, which
+shows the error bar and reaches `ErrorReporter`).
+
+## Contracts between C# and JavaScript
+
+What crosses between .NET and JS is typed on the C# side and checked by tests on both sides, so a rename on one side
+fails a test instead of breaking quietly.
+
+| Contract | C# | JS | Held by |
+| --- | --- | --- | --- |
+| The engine's words and configs | `EngineContract.cs` (`ClockPhase`, `ClockEvent`, `FinishReason`, `TrainingMode`, `ClockConfig`, `MetronomeConfig`) | `contract.js` | `tests/contracts/engine.json`: `EngineContractTests`, `engine-contract.test.js`, `metronome.test.js` |
+| Addresses | `Routes.cs` (templates, link builders, `ParsePractice`) | the analytics fold in `index.html` | `tests/contracts/routes.json`: `RoutesTests`, `analytics.test.js` |
+| IndexedDB stores | `DbStore` | `STORES` in `db.js` | `DataStoreTests` |
+| Relay messages | — | `relay/src/schema.js` (fixed shapes, re-serialised) | the relay's tests |
+| Keyboard shortcuts | `Hotkeys.cs` (the only catalog; a combo claimed twice throws) | `keys.js` | start-up |
+| UI text | `Strings.resx` | — | `LanguageTests` (a key nothing reads fails) |
+
+Closed sets are types, not strings: enums for plain choices, and C# unions when the cases carry different data
+(`ClockRun`). The compiler then rejects anything outside the set and warns about a `switch` that misses a case.
+
+## Tests
+
+- **C#** (`tests/Templing.Tests`, xUnit): `FakeJs` stands in for the browser, with an in-memory IndexedDB, so
+  `DataStore`, `Backup` and the practice services run as they are. `Practice.cs` wires them as `Program.cs` does.
+- **JS** (`tests/js`, Vitest + jsdom): `clock.js` and `metronome.js` run on a hand-moved audio clock (`fakeaudio.js`).
+- **Accessibility** (`tools/a11y`): axe-core over the demo build's pages and dialogs.
+
+How to run each is in [CLAUDE.md](../CLAUDE.md) (Run / build).
