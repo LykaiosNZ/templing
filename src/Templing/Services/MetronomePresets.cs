@@ -9,7 +9,7 @@ namespace Templing.Services;
 public class MetronomePresets(DataStore store, PracticeSession session, MetronomeService metro)
 {
     /// <summary>The names in use, but <paramref name="except"/>'s (a rename may keep its own).</summary>
-    public IEnumerable<string> NamesTaken(MetronomePreset? except = null) => store.Presets.Where(p => p != except).Select(p => p.Name);
+    public IEnumerable<string> NamesTaken(MetronomePreset? except = null) => store.Presets.Where(p => p.Id != except?.Id).Select(p => p.Name);
 
     /// <summary>What's set up now, as a name: "128 bpm · 4/4", or "3 sections · 128 bpm".</summary>
     public string SuggestedName()
