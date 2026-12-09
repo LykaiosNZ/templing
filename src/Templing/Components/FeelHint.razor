@@ -7,7 +7,7 @@
         <span>
             @(l.Value is not null ? string.Format(Strings.FeelHint_LastRatedAt, Stats.Ago(l.Date, DateTime.Today), l.ValueText + (l.Unit == TempoUnit.Bpm ? Strings.Unit_BpmSuffix : ""))
                 : string.Format(Strings.FeelHint_LastRated, Stats.Ago(l.Date, DateTime.Today)))
-            <strong class="feel-word">@f.Label</strong>@Strings.FeelHint_LabelEnd @f.Advice@Strings.FeelHint_AdviceEnd
+            <strong class="feel-word">@f.Label</strong>@Strings.FeelHint_LabelEnd
         </span>
     </div>
 }

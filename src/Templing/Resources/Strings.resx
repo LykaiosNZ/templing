@@ -498,11 +498,7 @@
   </data>
   <data name="FeelHint_LabelEnd" xml:space="preserve">
     <value>.</value>
-    <comment>After the rating ("Just right"), before its advice.</comment>
-  </data>
-  <data name="FeelHint_AdviceEnd" xml:space="preserve">
-    <value>.</value>
-    <comment>After the rating's advice.</comment>
+    <comment>After the rating ("Just right"), ending the sentence.</comment>
   </data>
   <data name="GoalChip_Tip" xml:space="preserve">
     <value>Latest {0} · goal {1}</value>
@@ -682,6 +678,10 @@
   </data>
   <data name="Log_Title" xml:space="preserve">
     <value>Log practice</value>
+  </data>
+  <data name="Log_NotInRest" xml:space="preserve">
+    <value>Nothing to log during a rest</value>
+    <comment>Tooltip on the app bar's Log button while a plan's rest step runs.</comment>
   </data>
   <data name="Log_EditTitle" xml:space="preserve">
     <value>Edit log entry</value>

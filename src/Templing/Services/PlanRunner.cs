@@ -58,6 +58,10 @@ public class PlanRunner
     public PlanStep? Current => Plan != null && Index < Plan.Steps.Count ? Plan.Steps[Index] : null;
     public PlanStep? NextStep => Plan != null && Index + 1 < Plan.Steps.Count ? Plan.Steps[Index + 1] : null;
     public bool IsLast => Plan != null && Index >= Plan.Steps.Count - 1;
+    /// <summary>The current step is a rest: nothing to log.</summary>
+    public bool InRest => Current is { Kind: PlanStepKind.Rest };
+    /// <summary>The current piece step's piece (null for other steps, or if it was deleted): what a log made now is of.</summary>
+    public Piece? StepPiece => Current is { Kind: PlanStepKind.Piece } s ? _store.GetPiece(s.PieceId) : null;
     /// <summary>Step ids that were logged (or completed, for rests) in this run.</summary>
     public HashSet<string> Completed { get; } = new();
     public int Logs { get; private set; }
@@ -357,7 +361,7 @@ public class PlanRunner
     private async Task<bool> LogStepAsync(PlanStep step, bool ask)
     {
         var log = StepLog(step);
-        if (ask) return await _settler.LogAsync(log);
+        if (ask) return await _settler.LogAsync(log, pieceFixed: step.Kind == PlanStepKind.Piece && log.PieceId != null);
         await _settler.SaveAsync(log, string.Format(Strings.Practice_LoggedOf, Stats.Clock(log.DurationSec ?? 0), Describe(step)));
         return true;
     }

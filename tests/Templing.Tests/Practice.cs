@@ -56,7 +56,7 @@ public sealed class FakePrompts(DataStore store) : IPracticePrompts
     public List<string> Asked { get; } = [];
     public List<string> Said { get; } = [];
 
-    public async Task<bool> LogAsync(PracticeLog log)
+    public async Task<bool> LogAsync(PracticeLog log, bool pieceFixed = false)
     {
         Logs.Add(log);
         if (SaveLogs) await store.SaveLogAsync(log);
