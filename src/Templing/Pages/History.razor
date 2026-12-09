@@ -10,7 +10,6 @@
         <h1 class="page-title" tabindex="-1">@Strings.Nav_History</h1>
         <MudText Typo="Typo.body2" Class="muted">@Strings.History_Summary.Plural(_logs.Count, Stats.Duration(_logs.Sum(l => l.DurationSec ?? 0)))</MudText>
     </div>
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AddTask" OnClick="Add">@Strings.Log_Title</MudButton>
 </div>
 
 <div class="toolbar">
