@@ -102,7 +102,7 @@ depends on. Dependency injection builds a service's dependencies before the serv
 handlers always run before its dependents' handlers**. For example, `PracticeSession` banks a run's time before
 `PlanRunner` counts it.
 
-Services that only listen, which nothing on screen asks for (`Analytics`), are started in `Program.cs`.
+Services that only listen (`Analytics`) are started in `Program.cs`, so they hear every event whatever the UI happens to inject.
 
 | Event | Raised by | Heard by |
 | --- | --- | --- |
@@ -126,7 +126,8 @@ Services that only listen, which nothing on screen asks for (`Analytics`), are s
 await the last handler's task. A handler that must not hold up its raiser (the clock's report can't wait for a question a
 plan step's end asks) starts its work with the injected `FireAndForget.Run`. Never write `async void`, or
 `_ = SomethingAsync()`, in their place: both lose the exception. `FireAndForget` hands a failure to the handler it was
-built with: in the app, a Critical log entry, which shows the error bar and reaches `ErrorReporter`; in tests, a throw.
+built with: in the app, a Critical log entry, which shows the error bar and reaches `ErrorReporter`; in tests, a throw
+(`TestFire.Throw`), which reaches the test because `Run` reports work that has already finished before it returns.
 Components start such work (a dialog once a menu has closed, a reaction to navigation) with
 `FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, …)`, which hands a failure to Blazor as one from a
 lifecycle method would be.

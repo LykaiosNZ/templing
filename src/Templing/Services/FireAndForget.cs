@@ -8,7 +8,8 @@ namespace Templing.Services;
 /// <c>async void</c> or a bare <c>_ = SomethingAsync()</c>: an <c>async void</c> that throws escapes past whoever raised
 /// the event, and a discarded task drops its exception without a word. Here a failure goes to the handler the app was
 /// built with: Program.cs logs it as Critical, which shows the error bar and reaches <see cref="ErrorReporter"/>; tests
-/// throw it, so the test fails.
+/// throw it (TestFire.Throw). Work that has already finished when <see cref="Run"/> returns (everything, in tests, since
+/// FakeJs answers at once) is reported before it returns, on the caller's stack, so a test's throw reaches the test.
 /// <para>
 /// Components use <see cref="InComponent"/> instead, which hands a failure to Blazor (<c>DispatchExceptionAsync</c>), as
 /// one from a lifecycle method would be.
@@ -21,11 +22,19 @@ namespace Templing.Services;
 /// </summary>
 public sealed class FireAndForget(Action<Exception> failed)
 {
-    public void Run(Func<Task> work) => _ = RunAsync(work);
-
-    private async Task RunAsync(Func<Task> work)
+    public void Run(Func<Task> work)
     {
-        try { await work(); }
+        Task task;
+        try { task = work(); }
+        catch (Exception e) { failed(e); return; }
+        if (!task.IsCompleted) { _ = ReportLaterAsync(task); return; }
+        if (!task.IsCompletedSuccessfully) failed(task.Exception?.InnerException ?? new TaskCanceledException(task));
+    }
+
+    // the discard is safe as long as `failed` doesn't throw, which the app's handler (a log entry) doesn't
+    private async Task ReportLaterAsync(Task task)
+    {
+        try { await task; }
         catch (Exception e) { failed(e); }
     }
 

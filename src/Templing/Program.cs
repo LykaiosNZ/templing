@@ -47,7 +47,7 @@ builder.Services.AddSingleton<Analytics>();
 builder.Services.AddSingleton<ILoggerProvider, ErrorReporter>();
 
 var host = builder.Build();
-// Services that only listen: nothing on screen asks for them, so start them here, or their events go unheard.
+// Services that only listen are started here, so they hear every event whatever the UI happens to inject.
 // (Services subscribe to the services they depend on in their constructors, so a dependency's own handlers always run
 // before its dependents': docs/architecture.md, Events.)
 host.Services.GetRequiredService<Analytics>();

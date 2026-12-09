@@ -1,6 +1,3 @@
-@* Analytics is built here, before anything is drawn: it subscribes to the store and the plan runner *@
-@inject Analytics Analytics
-
 <Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
