@@ -85,9 +85,9 @@ public class DataStore(IndexedDb db)
 #if DEMO_MODE
         await SeedDemoAsync(DemoData.Create(DateTime.Today));
 #endif
-        _pieces = await db.GetAllAsync<Piece>(DbStore.Pieces);
+        _pieces = await db.GetAllAsync<Piece>(DbStore.Pieces, RowUpgrades.Mapped);
         _logs = await db.GetAllAsync<PracticeLog>(DbStore.Logs);
-        _presets = await db.GetAllAsync<MetronomePreset>(DbStore.Presets);
+        _presets = await db.GetAllAsync<MetronomePreset>(DbStore.Presets, RowUpgrades.Mapped);
         _plans = await db.GetAllAsync<PracticePlan>(DbStore.Plans, RowUpgrades.Plan);
         _groups = await db.GetAllAsync<PieceGroup>(DbStore.Groups);
         SortGroups();

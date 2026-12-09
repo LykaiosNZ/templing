@@ -22,8 +22,8 @@ public class MetronomePresets(DataStore store, PracticeSession session, Metronom
     /// <summary>Keeps the tempo map that's playing (its sections and playback) in <paramref name="preset"/>, the custom metronome loaded.</summary>
     public async Task SaveChangesAsync(MetronomePreset preset)
     {
-        preset.Sections = metro.Sections.Select(s => s.Clone()).ToList();
-        preset.PlayThrough = metro.PlayThrough; preset.Loop = metro.Loop;
+        preset.Map.Sections = metro.Sections.Select(s => s.Clone()).ToList();
+        preset.Map.PlayThrough = metro.PlayThrough; preset.Map.Loop = metro.Loop;
         await store.SavePresetAsync(preset);
     }
 
@@ -32,8 +32,8 @@ public class MetronomePresets(DataStore store, PracticeSession session, Metronom
     {
         var preset = new MetronomePreset
         {
-            Name = name, Sections = metro.Sections.Select(s => s.Clone()).ToList(),
-            PlayThrough = metro.PlayThrough, Loop = metro.Loop, Sound = metro.SourceSound,
+            Name = name,
+            Map = new() { Sections = metro.Sections.Select(s => s.Clone()).ToList(), PlayThrough = metro.PlayThrough, Loop = metro.Loop, Sound = metro.SourceSound },
         };
         await store.SavePresetAsync(preset);
         session.BecomePreset(preset);

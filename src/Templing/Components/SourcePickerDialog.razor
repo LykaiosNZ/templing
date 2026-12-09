@@ -115,7 +115,7 @@
                             @if (open && r.Piece is { } op)
                             {
                                 <div class="source-sections" role="group" aria-label="@string.Format(Strings.Picker_SectionsOf, op.Name)">
-                                    @foreach (var s in op.Sections)
+                                    @foreach (var s in op.Map.Sections)
                                     {
                                         var sec = s;
                                         var secKey = $"{r.Key}/{sec.Id}";
@@ -243,8 +243,8 @@
 
     static string PresetTempo(MetronomePreset p)
     {
-        if (p.Sections.Count == 0) return "—";
-        var lo = p.Sections.Min(s => s.Bpm); var hi = p.Sections.Max(s => s.Bpm);
+        if (p.Map.Sections.Count == 0) return "—";
+        var lo = p.Map.Sections.Min(s => s.Bpm); var hi = p.Map.Sections.Max(s => s.Bpm);
         return lo == hi ? lo.ToString("0") : $"{lo:0}–{hi:0}";
     }
 

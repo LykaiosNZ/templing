@@ -77,11 +77,11 @@ else
                         <MudSelectItem T="int" Value="3">@Strings.Period_LastMonths.Plural(3)</MudSelectItem>
                         <MudSelectItem T="int" Value="0">@Strings.Period_AllTime</MudSelectItem>
                     </MudSelect>
-                    @if (_piece.Sections.Count > 1)
+                    @if (_piece.Map.Sections.Count > 1)
                     {
                         <MudSelect T="string" @bind-Value="SectionPick" @bind-Value:after="Refresh" Label="@Strings.Common_Section" Dense="true" Margin="Margin.Dense" Variant="Variant.Outlined" Class="toolbar-select">
                             <MudSelectItem T="string" Value="@("")">@Strings.PieceDetail_AllSections</MudSelectItem>
-                            @foreach (var s in _piece.Sections) { <MudSelectItem T="string" Value="@s.Id">@s.Name</MudSelectItem> }
+                            @foreach (var s in _piece.Map.Sections) { <MudSelectItem T="string" Value="@s.Id">@s.Name</MudSelectItem> }
                         </MudSelect>
                     }
                 </div>
@@ -102,7 +102,7 @@ else
                         <h2 class="card-title">@Strings.Sections_Title</h2>
                         @if (!SectionsOpen)
                         {
-                            <span class="collapse-summary muted">@SectionsSummary@if (!_piece!.HasParts() && _piece.Sections.FirstOrDefault() is { } only)
+                            <span class="collapse-summary muted">@SectionsSummary@if (!_piece!.HasParts() && _piece.Map.Sections.FirstOrDefault() is { } only)
                             {<span> · <DivisionIcon Subdivision="only.Subdivision" BeatUnit="only.BeatUnit" /></span>}</span>
                         }
                     </button>
@@ -171,7 +171,7 @@ else
                 }
                 else
                 {
-                    var s0 = _piece.Sections[0];
+                    var s0 = _piece.Map.Sections[0];
                     <MudSimpleTable Dense="true" Elevation="0">
                         <tbody>
                             <tr><th scope="row">@Strings.Common_Tempo</th><td>@s0.Bpm.ToString("0")@Strings.Unit_BpmSuffix</td></tr>
@@ -234,7 +234,7 @@ else
                 var count = Strings.Metronome_Sections.Plural(_parts.Count);
                 return _weakest is { } w ? $"{count} · {string.Format(Strings.PieceDetail_Weakest, w.Section.Name)}" : count;
             }
-            var s0 = piece.Sections[0];
+            var s0 = piece.Map.Sections[0];
             return $"{s0.Bpm:0}{Strings.Unit_BpmSuffix} · {s0.Meter}";
         }
     }

@@ -59,8 +59,8 @@ public static class Stats
     public static List<SectionStats> ForSections(Piece piece, IEnumerable<PracticeLog> allLogs)
     {
         var logs = allLogs.Where(l => l.PieceId == piece.Id).OrderBy(l => l.Date).ToList();
-        var known = piece.Sections.Select(s => s.Id).ToHashSet();
-        return piece.Sections.Select(s =>
+        var known = piece.Map.Sections.Select(s => s.Id).ToHashSet();
+        return piece.Map.Sections.Select(s =>
         {
             var own = logs.Where(l => l.SectionId == s.Id).ToList();
             var relevant = logs.Where(l => l.SectionId == s.Id || l.SectionId == null || !known.Contains(l.SectionId)).ToList();

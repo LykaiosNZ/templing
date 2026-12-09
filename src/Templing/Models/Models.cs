@@ -26,7 +26,7 @@ public static class PieceTypeExt
     public static readonly PieceType[] Ordered = [PieceType.Song, PieceType.RiffLick, PieceType.Exercise, PieceType.Other];
 
     /// <summary>True when an piece is practised as separate parts (songs, or anything with several sections).</summary>
-    public static bool HasParts(this Piece i) => i.Sections.Count > 1;
+    public static bool HasParts(this Piece i) => i.Map.Sections.Count > 1;
 
 }
 
@@ -84,6 +84,25 @@ public class Section
     }
 }
 
+/// <summary>
+/// A tempo map: the sections a metronome plays, how it moves between them and its click. A piece, a custom metronome and
+/// the free metronome each keep one; the metronome plays a copy.
+/// </summary>
+public class TempoMap
+{
+    /// <summary>Never empty, except the free metronome's before its first change.</summary>
+    public List<Section> Sections { get; set; } = [new Section()];
+    /// <summary>Play the sections in order (false: repeat the current one). The metronome only plays through more than one.</summary>
+    public bool PlayThrough { get; set; } = true;
+    /// <summary>Playing through: after the last section, start again from the first (false: stop there).</summary>
+    public bool Loop { get; set; }
+    /// <summary>Its own click (a <c>ClickSounds</c> id); null = the default from Settings.</summary>
+    public string? Sound { get; set; }
+
+    /// <summary>A copy, sections and all.</summary>
+    public TempoMap Clone() => new() { Sections = Sections.Select(s => s.Clone()).ToList(), PlayThrough = PlayThrough, Loop = Loop, Sound = Sound };
+}
+
 public class Piece
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -97,11 +116,8 @@ public class Piece
     /// (the low end of a "95–155" log), else the last tempo, else the section's tempo. Also the speed trainer's start.
     /// </summary>
     public double? StartTempo { get; set; }
-    public List<Section> Sections { get; set; } = new() { new Section() };
-    /// <summary>The metronome plays the sections in order (false: it loops the current one). Remembered from the last change; new pieces play through.</summary>
-    public bool PlayThrough { get; set; } = true;
-    /// <summary>When playing through: go back to the first section at the end (false: stop there).</summary>
-    public bool Loop { get; set; }
+    /// <summary>Its sections, playback and click. Playback is remembered from the last change; new pieces play through.</summary>
+    public TempoMap Map { get; set; } = new();
     public string? Notes { get; set; }
     public string? Link { get; set; }
     /// <summary>Attached score file (Guitar Pro / MusicXML) stored in IndexedDB, used for the tab view.</summary>
@@ -112,8 +128,6 @@ public class Piece
     public bool Archived { get; set; }
     /// <summary>Starred: shown under Favourites on the Dashboard.</summary>
     public bool Favourite { get; set; }
-    /// <summary>The metronome's click for this piece (a <c>ClickSounds</c> id); null = the default from Settings.</summary>
-    public string? Sound { get; set; }
     /// <summary>The <see cref="PieceGroup"/> it's in (one at most); null = no group. A deleted group leaves it null.</summary>
     public string? GroupId { get; set; }
     public DateTime Created { get; set; } = DateTime.Now;
@@ -353,12 +367,7 @@ public class MetronomePreset
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "";
-    public List<Section> Sections { get; set; } = new() { new Section() };
-    public bool PlayThrough { get; set; } = true;
-    /// <summary>When playing through: go back to the first section at the end (false: stop there).</summary>
-    public bool Loop { get; set; }
-    /// <summary>The click for this custom metronome (a <c>ClickSounds</c> id); null = the default from Settings.</summary>
-    public string? Sound { get; set; }
+    public TempoMap Map { get; set; } = new();
     public DateTime Created { get; set; } = DateTime.Now;
     /// <summary>Starred: listed under Favourites in the Metronome's source picker.</summary>
     public bool Favourite { get; set; }
@@ -453,9 +462,7 @@ public interface IAppSettings
     /// <summary>The Timer page's countdown.</summary>
     IIntervalSettings Timer { get; }
     /// <summary>The free metronome's tempo map, as a copy: a <see cref="Section"/> can be changed in place.</summary>
-    List<Section> CopyFreeSections();
-    bool FreePlayThrough { get; }
-    string? FreeSound { get; }
+    TempoMap CopyFreeMap();
     int WeeklyGoalMin { get; }
     bool LibraryList { get; }
     bool PlansList { get; }
@@ -584,11 +591,11 @@ public class AppSettings : IAppSettings
     public MetronomeSettings Metronome { get; set; } = new();
     /// <summary>The Timer page's countdown (always on; separate from the metronome's intervals).</summary>
     public IntervalSettings Timer { get; set; } = new() { Enabled = true, WorkMin = 10, RestMin = 0, Rounds = 1 };
-    /// <summary>The free metronome's one section; empty until it's first changed (FreeSource starts it).</summary>
-    public List<Section> FreeSections { get; set; } = new();
-    public bool FreePlayThrough { get; set; }
-    /// <summary>The free metronome's click (a <c>ClickSounds</c> id); null = <see cref="MetronomeSettings.Sound"/>.</summary>
-    public string? FreeSound { get; set; }
+    /// <summary>
+    /// The free metronome's tempo map: one section, empty until it's first changed (FreeSource starts it). Its click:
+    /// null = <see cref="MetronomeSettings.Sound"/>.
+    /// </summary>
+    public TempoMap FreeMap { get; set; } = new() { Sections = [], PlayThrough = false };
     public int WeeklyGoalMin { get; set; } = 150;
     /// <summary>Library shows pieces as a list (rows) instead of cards.</summary>
     public bool LibraryList { get; set; }
@@ -618,7 +625,7 @@ public class AppSettings : IAppSettings
 
     IMetronomeSettings IAppSettings.Metronome => Metronome;
     IIntervalSettings IAppSettings.Timer => Timer;
-    List<Section> IAppSettings.CopyFreeSections() => FreeSections.Select(s => s.Clone()).ToList();
+    TempoMap IAppSettings.CopyFreeMap() => FreeMap.Clone();
     IReadOnlyList<IntervalPreset>? IAppSettings.MetronomeIntervalPresets => MetronomeIntervalPresets;
     IReadOnlyList<IntervalPreset>? IAppSettings.TimerIntervalPresets => TimerIntervalPresets;
     ICustomColours? IAppSettings.Colours => Colours;

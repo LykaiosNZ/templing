@@ -339,4 +339,37 @@ public class DataStoreTests
         Assert.False(row["Metronome"]!.AsObject().ContainsKey("Volume"));
         Assert.Equal(0.4, row["Volume"]!.GetValue<double>());
     }
+
+    [Fact]
+    public async Task Pieces_and_custom_metronomes_saved_by_an_older_build_keep_their_tempo_map()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db =>
+        {
+            db.Seed("pieces", new { Id = "p", Name = "Old", Sections = new[] { new { Id = "a", Name = "Intro", Bpm = 90.0 } }, PlayThrough = false, Loop = true, Sound = "wood" });
+            db.Seed("pieces", new { Id = "bare", Name = "Older" });
+            db.Seed("presets", new { Id = "m", Name = "Odd", Sections = new[] { new { Id = "b", Name = "7/8", Bpm = 140.0 } }, Sound = "beep" });
+        });
+        var piece = store.GetPiece("p")!;
+        Assert.Equal(("Intro", 90, false, true, "wood"), (Assert.Single(piece.Map.Sections).Name, piece.Map.Sections[0].Bpm, piece.Map.PlayThrough, piece.Map.Loop, piece.Map.Sound));
+        var bare = store.GetPiece("bare")!; // the defaults it had: one section, playing through, no loop
+        Assert.Equal((1, true, false), (bare.Map.Sections.Count, bare.Map.PlayThrough, bare.Map.Loop));
+        var preset = Assert.Single(store.Presets);
+        Assert.Equal(("7/8", true, "beep"), (Assert.Single(preset.Map.Sections).Name, preset.Map.PlayThrough, preset.Map.Sound));
+
+        var row = js.Db.Stores["pieces"]["p"];
+        Assert.False(row.ContainsKey("Sections"));
+        Assert.Equal("wood", row["Map"]!["Sound"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task The_free_metronome_saved_by_an_older_build_keeps_its_tempo_map()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("settings", new { Id = "app", FreeSections = new[] { new { Id = "f", Name = "Free", Bpm = 133.0 } }, FreeSound = "wood" }));
+        var free = store.Settings.CopyFreeMap();
+        Assert.Equal((133, false, "wood"), (Assert.Single(free.Sections).Bpm, free.PlayThrough, free.Sound));
+        Assert.False(js.Db.Stores["settings"]["app"].ContainsKey("FreeSections"));
+
+        var (fresh, _) = await FakeJs.StoreAsync(db => db.Seed("settings", new { Id = "app", FreeSound = "wood" }));
+        Assert.Empty(fresh.Settings.CopyFreeMap().Sections); // never changed: FreeSource starts it
+    }
 }

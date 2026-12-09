@@ -30,15 +30,15 @@ public static class DemoData
 
         var spain = new Piece
         {
-            Id = "demo-spain", Name = "Spain", Type = PieceType.Song, Goal = 150, Favourite = true, PlayThrough = true,
-            Sections = [S("Intro", 150, bars: 8), S("Head", 150, sub: 2, bars: 32), S("Solo", 150, sub: 2, bars: 64), S("Coda", 150, bars: 16)],
+            Id = "demo-spain", Name = "Spain", Type = PieceType.Song, Goal = 150, Favourite = true,
+            Map = { Sections = [S("Intro", 150, bars: 8), S("Head", 150, sub: 2, bars: 32), S("Solo", 150, sub: 2, bars: 64), S("Coda", 150, bars: 16)] },
             Notes = "Head: keep the syncopation in bar 9 relaxed. Solo: thumb behind the neck on the stretches.",
             Created = On(0),
         };
         var dover = new Piece
         {
             Id = "demo-dover", Name = "Cliffs of Dover", Type = PieceType.Song, Unit = TempoUnit.Percent, Goal = 100, StartTempo = 75,
-            Sections = [S("Intro", 156, bars: 12), S("Main theme", 156, sub: 4, bars: 16), S("Bridge", 156, sub: 4, bars: 8), S("Outro", 156, bars: 8)],
+            Map = { Sections = [S("Intro", 156, bars: 12), S("Main theme", 156, sub: 4, bars: 16), S("Bridge", 156, sub: 4, bars: 8), S("Outro", 156, bars: 8)] },
             Notes = "Practise at a percentage of the record tempo.",
             Link = "https://www.youtube.com/results?search_query=cliffs+of+dover",
             Created = On(20),
@@ -46,47 +46,47 @@ public static class DemoData
         var wing = new Piece
         {
             Id = "demo-wing", Name = "Little Wing", Type = PieceType.Song, Goal = 70,
-            Sections = [S("Intro", 70, bars: 8), S("Verse", 70, bars: 16), S("Solo", 70, sub: 4, bars: 16)],
+            Map = { Sections = [S("Intro", 70, bars: 8), S("Verse", 70, bars: 16), S("Solo", 70, sub: 4, bars: 16)] },
             Created = On(5),
         };
         var odd = new Piece
         {
             Id = "demo-odd", Name = "Schism (verse riff)", Type = PieceType.RiffLick, Goal = 106,
-            Sections = [S("Riff", 106, beats: 13, unit: 8, sub: 1)],
+            Map = { Sections = [S("Riff", 106, beats: 13, unit: 8, sub: 1)] },
             Notes = "Count it 6/8 + 7/8.",
             Created = On(40),
         };
         var sweep = new Piece
         {
             Id = "demo-sweep", Name = "Three-string sweep lick", Type = PieceType.RiffLick, Goal = 140, Favourite = true,
-            Sections = [S("Main", 140, sub: 3)],
+            Map = { Sections = [S("Main", 140, sub: 3)] },
             Created = On(10),
         };
         var chromatic = new Piece
         {
             Id = "demo-chromatic", Name = "Chromatic 1-2-3-4", Type = PieceType.Exercise, Goal = 160,
-            Sections = [S("Main", 160, sub: 4)], Notes = "Warm-up. Every string, up and back.",
+            Map = { Sections = [S("Main", 160, sub: 4)] }, Notes = "Warm-up. Every string, up and back.",
             Created = On(0),
         };
         var alternate = new Piece
         {
             Id = "demo-alternate", Name = "Alternate picking: 16ths", Type = PieceType.Exercise, Goal = 180, Favourite = true,
-            Sections = [S("Main", 180, sub: 4)], Created = On(0),
+            Map = { Sections = [S("Main", 180, sub: 4)] }, Created = On(0),
         };
         var legato = new Piece
         {
             Id = "demo-legato", Name = "Legato: three notes per string", Type = PieceType.Exercise, Goal = 150,
-            Sections = [S("Main", 150, sub: 3)], Created = On(30),
+            Map = { Sections = [S("Main", 150, sub: 3)] }, Created = On(30),
         };
         var skipping = new Piece
         {
             Id = "demo-skipping", Name = "String skipping arpeggios", Type = PieceType.Exercise, Goal = 120,
-            Sections = [S("Main", 120, sub: 2)], Created = On(60),
+            Map = { Sections = [S("Main", 120, sub: 2)] }, Created = On(60),
         };
         var trills = new Piece
         {
             Id = "demo-trills", Name = "Trill endurance", Type = PieceType.Exercise, Goal = 120, Archived = true,
-            Sections = [S("Main", 120, sub: 4)], Notes = "Retired: folded into the legato exercise.", Created = On(0),
+            Map = { Sections = [S("Main", 120, sub: 4)] }, Notes = "Retired: folded into the legato exercise.", Created = On(0),
         };
 
         var plans = new List<Plan>
@@ -143,7 +143,7 @@ public static class DemoData
                 var top = p.From + (p.To - p.From) * (1 - Math.Pow(1 - progress, 1.6)) + (rng.NextDouble() - 0.6) * 6;
                 top = Math.Round(Math.Clamp(top, p.From - 4, p.To + 2));
                 var ranged = piece.Type == PieceType.Exercise && rng.NextDouble() < 0.5;
-                var section = piece.HasParts() ? piece.Sections[rng.Next(piece.Sections.Count)] : null;
+                var section = piece.HasParts() ? piece.Map.Sections[rng.Next(piece.Map.Sections.Count)] : null;
                 var minutes = piece.Type == PieceType.Song ? 10 + rng.Next(16) : 4 + rng.Next(10);
                 var effort = rng.NextDouble() < 0.8 ? Math.Clamp(3 + (int)Math.Round((rng.NextDouble() - 0.5) * 2.4), 1, 5) : (int?)null;
                 logs.Add(new PracticeLog
@@ -177,13 +177,13 @@ public static class DemoData
         {
             new()
             {
-                Id = "demo-preset-odd", Name = "Odd meters", PlayThrough = true, Loop = true, Created = On(0),
-                Sections = [S("5/4", 110, beats: 5, bars: 4), S("7/8", 110, beats: 7, unit: 8, bars: 4), S("9/8", 110, beats: 9, unit: 8, bars: 4)],
+                Id = "demo-preset-odd", Name = "Odd meters", Created = On(0),
+                Map = { Sections = [S("5/4", 110, beats: 5, bars: 4), S("7/8", 110, beats: 7, unit: 8, bars: 4), S("9/8", 110, beats: 9, unit: 8, bars: 4)], Loop = true },
             },
             new()
             {
                 Id = "demo-preset-shuffle", Name = "Triplet shuffle", Created = On(0),
-                Sections = [S("Shuffle", 84, sub: 3)],
+                Map = { Sections = [S("Shuffle", 84, sub: 3)] },
             },
         };
 

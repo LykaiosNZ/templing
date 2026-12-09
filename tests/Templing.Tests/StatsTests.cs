@@ -127,7 +127,7 @@ public class StatsTests
     [Fact]
     public void A_whole_piece_run_through_counts_for_every_section()
     {
-        var p = new Piece { Goal = 100, Sections = [new Section { Id = "a" }, new Section { Id = "b" }] };
+        var p = new Piece { Goal = 100, Map = { Sections = [new Section { Id = "a" }, new Section { Id = "b" }] } };
         var logs = new[]
         {
             Log(p, Today.AddDays(-2), value: 60, section: "a"),
@@ -145,7 +145,7 @@ public class StatsTests
     [Fact]
     public void Multi_part_progress_averages_the_parts_capped_at_the_goal()
     {
-        var p = new Piece { Goal = 100, Sections = [new Section { Id = "a" }, new Section { Id = "b" }, new Section { Id = "c" }] };
+        var p = new Piece { Goal = 100, Map = { Sections = [new Section { Id = "a" }, new Section { Id = "b" }, new Section { Id = "c" }] } };
         var logs = new[] { Log(p, Today, value: 120, section: "a"), Log(p, Today, value: 50, section: "b") };
         // a: 1 (capped from 1.2), b: 0.5, c: never practised, 0
         Assert.Equal(0.5, Stats.ForPiece(p, logs).Progress!.Value, 6);

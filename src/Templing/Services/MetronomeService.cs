@@ -32,7 +32,7 @@ public class MetronomeService : IAsyncDisposable
     {
         this.js = js; this.store = store; this.settings = settings; this.clock = clock; this.session = session;
         _trainer = new TrainerChoice(settings);
-        _map = Source.Map();
+        _map = Source.Map(); Unit = Source.Unit;
         session.Loaded += OnLoadedAsync;
         session.PieceEdited += AdoptAsync;
         session.Cleared += () => { SessionMax = null; SessionMin = null; };
@@ -48,7 +48,7 @@ public class MetronomeService : IAsyncDisposable
     public int CurrentStep { get; private set; }
     public double Factor { get; private set; } = 1;
     /// <summary>The tempo unit: a piece's own (bpm or %), else bpm.</summary>
-    public TempoUnit Unit => _map.Unit;
+    public TempoUnit Unit { get; private set; }
     /// <summary>The user's metronome settings: read only, change them with <see cref="ChangeSettingsAsync"/>.</summary>
     public IMetronomeSettings Settings => settings.Current.Metronome;
 
@@ -135,7 +135,7 @@ public class MetronomeService : IAsyncDisposable
         var oldUnit = Unit;
         var shown = ToValue(Factor);
         var stepId = Sections[Math.Clamp(IsRunning ? Click.step : CurrentStep, 0, Sections.Count - 1)].Id;
-        _map = Source.Map();
+        _map = Source.Map(); Unit = Source.Unit;
         CurrentStep = Math.Max(0, _map.Sections.FindIndex(s => s.Id == stepId));
         if (Unit == oldUnit) Factor = ToFactor(shown);
         else
@@ -153,7 +153,7 @@ public class MetronomeService : IAsyncDisposable
     /// <summary>Sets up what's loaded: a copy of its tempo map, opened where it opens.</summary>
     private void Open()
     {
-        _map = Source.Map();
+        _map = Source.Map(); Unit = Source.Unit;
         var at = Source.Open(_map);
         CurrentStep = Math.Clamp(at.Step, 0, _map.Sections.Count - 1);
         Factor = at.Tempo is { } start ? ToFactor(start) : 1;
@@ -211,7 +211,7 @@ public class MetronomeService : IAsyncDisposable
     public async Task ReplaceSectionsAsync(List<Section> sections, bool playThrough, bool loop)
     {
         await StopAsync();
-        _map = TempoMap.Of(sections, playThrough, loop, _map.Sound, _map.Unit);
+        _map = new TempoMap { Sections = sections.Select(s => s.Clone()).ToList(), PlayThrough = playThrough, Loop = loop, Sound = _map.Sound }.ToPlay();
         if (CurrentStep >= Sections.Count) CurrentStep = Sections.Count - 1;
         await PushConfig();
         Changed?.Invoke();
