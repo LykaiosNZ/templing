@@ -49,11 +49,17 @@ public sealed class IndexedDb(IJSRuntime js) : IAsyncDisposable
     }
 
     /// <summary>One row, or null when there's none (or it isn't a <typeparamref name="T"/>).</summary>
-    public async Task<T?> GetAsync<T>(DbStore store, string id) where T : class
+    public async Task<T?> GetAsync<T>(DbStore store, string id, Func<JsonObject, bool>? upgrade = null) where T : class
     {
         var json = await (await Module()).InvokeAsync<string?>("get", store.ToJsonName(), id);
         if (json is null) return null;
-        try { return JsonSerializer.Deserialize<T>(json, DataStore.Json); }
+        try
+        {
+            if (upgrade is null) return JsonSerializer.Deserialize<T>(json, DataStore.Json);
+            if (JsonNode.Parse(json) is not JsonObject row) return null;
+            upgrade(row);
+            return row.Deserialize<T>(DataStore.Json);
+        }
         catch (JsonException) { return null; }
     }
 

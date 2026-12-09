@@ -69,6 +69,26 @@ public class PlanRunnerTests
     }
 
     [Fact]
+    public async Task A_session_only_edit_saved_by_an_older_build_survives_the_update()
+    {
+        var (runner, store, js, _) = await Init();
+        var edited = Copy(runner.Plan!);
+        edited.Steps.RemoveAt(1);
+        await runner.ApplyEditAsync(edited, savePlan: false);
+        // as builds before backup format 7 saved a step's trainer
+        var step = js.Db.Stores["session"]["planrun"]["Edited"]!["Steps"]![0]!.AsObject();
+        step["Trainer"] = true; step["TrainerStart"] = 95.0; step["TrainerEnd"] = 115.0;
+
+        var restored = (await Practice.StartAsync(js, store)).Runner(store, new FakeNav());
+        await restored.RestoreAsync();
+
+        Assert.True(restored.EditedForSession);
+        Assert.Equal(["s1", "s3"], restored.Plan!.Steps.Select(s => s.Id));
+        var trainer = restored.Plan.Steps[0].Trainer;
+        Assert.Equal((true, 95, 115), (trainer.Enabled, trainer.Start, trainer.End));
+    }
+
+    [Fact]
     public async Task Saving_to_the_plan_keeps_its_star()
     {
         var (runner, store, js, _) = await Init();

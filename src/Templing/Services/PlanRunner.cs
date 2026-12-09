@@ -125,7 +125,7 @@ public class PlanRunner
     public async Task RestoreAsync()
     {
         if (Plan != null) return;
-        var run = await _saved.GetAsync<RunState>(RunKey);
+        var run = await _saved.GetAsync<RunState>(RunKey, RowUpgrades.PlanRun);
         var plan = _store.GetPlan(run?.PlanId);
         if (run == null || plan == null || plan.Steps.Count == 0) { await _saved.RemoveAsync(RunKey); return; }
         EditedForSession = run.Edited is { Steps.Count: > 0 };
