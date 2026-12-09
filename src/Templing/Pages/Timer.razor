@@ -1,6 +1,6 @@
-@page "/timer"
-@page "/timer/free"
-@page "/timer/piece/{PieceId}"
+@attribute [Route(Routes.Page.Timer)]
+@attribute [Route(Routes.Page.TimerFree)]
+@attribute [Route(Routes.Page.TimerPiece)]
 @implements IDisposable
 @inject PracticeClock Clock
 @inject PracticeSession Session
@@ -14,7 +14,7 @@
 
 <PageTitle>@(Service.IsRunning ? $"{ClockText} · " : "")@Strings.Nav_Timer · Templing</PageTitle>
 
-<PracticeGuard Route="timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" Settle="!Runner.Active" />
+<PracticeGuard Page="PracticePage.Timer" Title="@Strings.Guard_StopTimer" Text="@Strings.Guard_StopsTimer" Settle="!Runner.Active" />
 <PracticeKeys Start="StartTimer" />
 
 <div class="page-head practice-head">
@@ -192,10 +192,10 @@
         if (PieceId != null)
         {
             var piece = Store.GetPiece(PieceId);
-            if (piece == null) { Nav.NavigateTo("timer"); return; }
+            if (piece == null) { Nav.NavigateTo(Routes.Timer); return; }
             if (!Clock.IsRunning) await Session.LoadPieceAsync(piece);
         }
-        else if (Nav.Uri.EndsWith("/timer/free") && !Clock.IsRunning) await Session.LoadFreeAsync();
+        else if (Routes.ParsePractice(Nav.ToBaseRelativePath(Nav.Uri))?.Opens is OpensFree && !Clock.IsRunning) await Session.LoadFreeAsync();
     }
 
     protected override void OnInitialized()

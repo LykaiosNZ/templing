@@ -219,10 +219,10 @@ public class PlanRunner
 
     /// <summary>The page a step is practised on: the Timer for rests and timer steps, else the Metronome (with its section; as it is, for free practice).</summary>
     public static string StepUrl(PlanStep s) =>
-        s.Kind == PlanStepKind.Rest ? "timer"
-        : s.Kind == PlanStepKind.Free ? "metronome"
-        : s.Mode == StepMode.Timer ? $"timer/piece/{s.PieceId}"
-        : s.SectionId != null ? $"metronome/piece/{s.PieceId}/{s.SectionId}" : $"metronome/piece/{s.PieceId}";
+        s.Kind == PlanStepKind.Rest ? Routes.Timer
+        : s.Kind == PlanStepKind.Free || s.PieceId is not { } pieceId ? Routes.Metronome
+        : s.Mode == StepMode.Timer ? Routes.TimerPiece(pieceId)
+        : Routes.MetronomePiece(pieceId, s.SectionId);
 
     /// <summary>
     /// Start (or restart) the current step's clock. Practice stays on its page, so this goes to the step's page first
@@ -235,10 +235,10 @@ public class PlanRunner
         if (s.Kind == PlanStepKind.Free)
         {
             // free practice: on whichever practice page you're on, as it is; from elsewhere, the Metronome
-            if (OnPracticePage("timer")) await _timer.StartAsync();
+            if (OnPracticePage(PracticePage.Timer)) await _timer.StartAsync();
             else
             {
-                if (!OnPracticePage("metronome")) _nav.NavigateTo(StepUrl(s));
+                if (!OnPracticePage(PracticePage.Metronome)) _nav.NavigateTo(StepUrl(s));
                 await _metro.StartAsync();
             }
             State = StepState.Running;
@@ -256,8 +256,8 @@ public class PlanRunner
 
     private string Path => _nav.ToBaseRelativePath(_nav.Uri).Split('?', '#')[0];
     private bool OnPage(string url) => string.Equals(Path, url, StringComparison.OrdinalIgnoreCase);
-    /// <summary>On the Metronome or the Timer ("metronome" / "timer"), with whatever it has loaded.</summary>
-    private bool OnPracticePage(string route) => OnPage(route) || Path.StartsWith(route + "/", StringComparison.OrdinalIgnoreCase);
+    /// <summary>On the Metronome or the Timer, with whatever it has loaded.</summary>
+    private bool OnPracticePage(PracticePage page) => Routes.ParsePractice(Path)?.Page == page;
 
     /// <summary>The step's intervals, pinned on the clock: the step lasts exactly that long, on the Metronome or the Timer.</summary>
     private Task PinIntervalsAsync(PlanStep s) => _clock.PinAsync(new Intervals(true, s.Minutes * 60, s.RestMin * 60, s.Rounds));
@@ -298,7 +298,7 @@ public class PlanRunner
             // only the intervals are pinned: the rest is the user's own settings, with whatever's loaded
             await UnpinAsync();
             await PinIntervalsAsync(s);
-            if (navigate && !OnPracticePage("metronome") && !OnPracticePage("timer")) _nav.NavigateTo(StepUrl(s));
+            if (navigate && Routes.ParsePractice(Path) == null) _nav.NavigateTo(StepUrl(s));
             Changed?.Invoke();
             if (autoStartPiece) await StartStepAsync();
             return;

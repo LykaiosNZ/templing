@@ -1,8 +1,8 @@
-@page "/metronome"
-@page "/metronome/free"
-@page "/metronome/piece/{PieceId}"
-@page "/metronome/piece/{PieceId}/{SectionId}"
-@page "/metronome/preset/{PresetId}"
+@attribute [Route(Routes.Page.Metronome)]
+@attribute [Route(Routes.Page.MetronomeFree)]
+@attribute [Route(Routes.Page.MetronomePiece)]
+@attribute [Route(Routes.Page.MetronomeSection)]
+@attribute [Route(Routes.Page.MetronomePreset)]
 @implements IDisposable
 @inject MetronomeService Metro
 @inject PracticeClock Clock
@@ -15,7 +15,7 @@
 
 <PageTitle>@(Session.Source == PracticeSource.Free ? Strings.Metronome_Free : $"{Session.Title} · {Strings.Nav_Metronome}") · Templing</PageTitle>
 
-<PracticeGuard Route="metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" Settle="!Runner.Active" />
+<PracticeGuard Page="PracticePage.Metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" Settle="!Runner.Active" />
 <PracticeKeys Start="Metro.StartAsync" />
 <MetronomeKeys />
 
@@ -34,7 +34,7 @@
                 <MudText Typo="Typo.body2" Class="muted">
                     @string.Format(Strings.Metronome_LastBest, (st.Last?.ToString("0") ?? "—") + piece.Unit.Suffix(), (st.Best?.ToString("0") ?? "—") + piece.Unit.Suffix())
                     @if (piece.Goal is { } g) { <span> · @string.Format(Strings.Metronome_GoalIs, g.ToString("0") + piece.Unit.Suffix())</span> }
-                    · <a href="library/@piece.Id" class="text-link">@Strings.Metronome_ViewProgress</a>
+                    · <a href="@Routes.Piece(piece.Id)" class="text-link">@Strings.Metronome_ViewProgress</a>
                 </MudText>
                 <FeelHint Piece="piece" />
             </div>
@@ -411,16 +411,16 @@
         if (PieceId != null)
         {
             var piece = Store.GetPiece(PieceId);
-            if (piece == null) { Nav.NavigateTo("metronome"); return; }
+            if (piece == null) { Nav.NavigateTo(Routes.Metronome); return; }
             await Metro.LoadPieceAsync(piece, SectionId);
         }
         else if (PresetId != null)
         {
             var p = Store.Presets.FirstOrDefault(x => x.Id == PresetId);
-            if (p == null) { Nav.NavigateTo("metronome"); return; }
+            if (p == null) { Nav.NavigateTo(Routes.Metronome); return; }
             if (Session.Preset?.Id != p.Id || Session.Source != PracticeSource.Preset) await Metro.LoadPresetAsync(p);
         }
-        else if (Nav.Uri.EndsWith("/metronome/free")) await Metro.LoadFreeAsync();
+        else if (Routes.ParsePractice(Nav.ToBaseRelativePath(Nav.Uri))?.Opens is OpensFree) await Metro.LoadFreeAsync();
     }
 
     protected override void OnInitialized()
@@ -476,7 +476,7 @@
         await Store.SavePresetAsync(preset);
         Snackbar.Add(string.Format(Strings.Common_Saved, name), Severity.Success);
         Session.BecomePreset(preset); // it's what's playing: carry on as it, session and all
-        Nav.NavigateTo($"metronome/preset/{preset.Id}");
+        Nav.NavigateTo(Routes.MetronomePreset(preset.Id));
     }
 
     async Task RenamePreset()
@@ -512,9 +512,15 @@
     void LoadSource(string key)
     {
         if (key == SourceKey) return;
-        // a piece's id may carry a section from the browse dialog ("piece:<id>/<sectionId>"), which is the route's shape too
         var (kind, id) = SourceOption.Split(key);
-        Nav.NavigateTo(kind switch { "preset" => $"metronome/preset/{id}", "piece" => $"metronome/piece/{id}", _ => "metronome/free" });
+        // a piece's key may carry a section, from the browse dialog ("piece:<id>/<sectionId>")
+        var (pieceId, sectionId) = SourceOption.PieceOf(key);
+        Nav.NavigateTo(kind switch
+        {
+            "preset" => Routes.MetronomePreset(id),
+            "piece" when pieceId != null => Routes.MetronomePiece(pieceId, sectionId),
+            _ => Routes.MetronomeFree,
+        });
     }
 
     void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
@@ -525,7 +531,7 @@
         if (!await ConfirmDialog.DeleteAsync(Dialogs, Strings.Metronome_DeleteTitle, p.Name)) return;
         await Store.DeletePresetAsync(p);
         Snackbar.Add(string.Format(Strings.Common_Deleted, p.Name), Severity.Info);
-        Nav.NavigateTo("metronome/free");
+        Nav.NavigateTo(Routes.MetronomeFree);
     }
 
     async Task EditPresetSections()

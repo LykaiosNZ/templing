@@ -122,7 +122,7 @@
         _ready = false;   // "Making a code…" until the relay room is joined: shows that New code is trying
         _started = DateTime.UtcNow;
         _code = await Devices.PairStartAsync();
-        _link = Nav.BaseUri + "pair#" + _code;
+        _link = Nav.BaseUri + Routes.Pair + "#" + _code;
         var qr = System.Text.Json.JsonDocument.Parse(await QrPath(_link)).RootElement;
         _qr = new Qr(qr.GetProperty("size").GetInt32(), qr.GetProperty("d").GetString() ?? "");
     }

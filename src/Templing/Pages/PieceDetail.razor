@@ -1,4 +1,4 @@
-@page "/library/{Id}"
+@attribute [Route(Routes.Page.Piece)]
 @implements IDisposable
 @inject DataStore Store
 @inject IDialogService Dialogs
@@ -7,12 +7,12 @@
 
 @if (_piece is null)
 {
-    <MudAlert Severity="Severity.Warning">@Strings.PieceDetail_NotFound <a href="library">@Strings.PieceDetail_Back</a></MudAlert>
+    <MudAlert Severity="Severity.Warning">@Strings.PieceDetail_NotFound <a href="@Routes.Library">@Strings.PieceDetail_Back</a></MudAlert>
 }
 else
 {
     <PageTitle>@_piece.Name · Templing</PageTitle>
-    <nav aria-label="@Strings.Common_Breadcrumb" class="crumbs"><a href="library">@Strings.Nav_Library</a> <span aria-hidden="true">›</span> <span>@_piece.Name</span></nav>
+    <nav aria-label="@Strings.Common_Breadcrumb" class="crumbs"><a href="@Routes.Library">@Strings.Nav_Library</a> <span aria-hidden="true">›</span> <span>@_piece.Name</span></nav>
     <div class="page-head">
         <div>
             <div class="d-flex align-center gap-3">
@@ -31,13 +31,13 @@ else
         @* practise as icons, the rest in the menu, as on the Library's cards and rows *@
         <div class="d-flex gap-2 flex-wrap">
             <MudTooltip Text="@Strings.Practise_WithMetronome">
-                <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Mdi.Metronome" Href="@($"metronome/piece/{_piece.Id}")" aria-label="@Strings.Practise_WithTheMetronome" />
+                <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Mdi.Metronome" Href="@Routes.MetronomePiece(_piece.Id)" aria-label="@Strings.Practise_WithTheMetronome" />
             </MudTooltip>
             <MudTooltip Text="@Strings.Practise_WithTimer">
-                <MudIconButton Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.HourglassBottom" Href="@($"timer/piece/{_piece.Id}")" aria-label="@Strings.Practise_WithTheTimer" />
+                <MudIconButton Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.HourglassBottom" Href="@Routes.TimerPiece(_piece.Id)" aria-label="@Strings.Practise_WithTheTimer" />
             </MudTooltip>
             <PieceMenu Piece="_piece" SectionId="@_section" Size="Size.Medium" Variant="Variant.Outlined" Dense="false"
-                       OnDeleted="@(() => Nav.NavigateTo("library"))" />
+                       OnDeleted="@(() => Nav.NavigateTo(Routes.Library))" />
         </div>
     </div>
 
@@ -156,7 +156,7 @@ else
                                                 <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.AddTask" aria-label="@string.Format(Strings.PieceDetail_LogSection, s.Name)" OnClick="() => AddLogFor(s.Id)" />
                                             </MudTooltip>
                                             <MudTooltip Text="@Strings.Practise_WithTheMetronome">
-                                                <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@($"metronome/piece/{_piece.Id}/{s.Id}")" aria-label="@string.Format(Strings.Practise_NameWithMetronome, s.Name)" />
+                                                <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@Routes.MetronomePiece(_piece.Id, s.Id)" aria-label="@string.Format(Strings.Practise_NameWithMetronome, s.Name)" />
                                             </MudTooltip>
                                         </td>
                                     </tr>

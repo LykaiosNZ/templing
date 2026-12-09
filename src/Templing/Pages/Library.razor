@@ -1,4 +1,4 @@
-@page "/library"
+@attribute [Route(Routes.Page.Library)]
 @implements IDisposable
 @inject DataStore Store
 @inject IDialogService Dialogs
@@ -49,7 +49,7 @@
     <div class="empty-state">
         <MudIcon Icon="@Icons.Material.Rounded.LibraryMusic" Style="font-size:3rem" />
         <MudText Typo="Typo.h6">@Strings.Picker_LibraryEmpty</MudText>
-        <MudText Class="muted">@Strings.Library_EmptyHint.Html(new MarkupString($"<a href=\"settings\">{System.Net.WebUtility.HtmlEncode(Strings.Nav_Settings)}</a>"))</MudText>
+        <MudText Class="muted">@Strings.Library_EmptyHint.Html(new MarkupString($"<a href=\"{Routes.Settings}\">{System.Net.WebUtility.HtmlEncode(Strings.Nav_Settings)}</a>"))</MudText>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Add" Class="mt-2">@Strings.Library_AddFirst</MudButton>
     </div>
 }
@@ -76,7 +76,7 @@ else
                 var piece = row.Piece; var st = row.Stats;
                 <div class="piece-row @(piece.Archived ? "archived" : "")" role="listitem">
                     <div class="pr-main">
-                    <a class="piece-row-link pr-cols" href="library/@piece.Id" aria-label="@string.Format(Strings.Plans_Details, piece.Name)">
+                    <a class="piece-row-link pr-cols" href="@Routes.Piece(piece.Id)" aria-label="@string.Format(Strings.Plans_Details, piece.Name)">
                         <MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" Class="fav-kind" title="@piece.Type.Label()" />
                         <span class="pr-name">@piece.Name</span>
                         @* drawn by the overlay below: a menu can't sit inside the row's link; shown before any group exists too, so New group… is there *@
@@ -128,7 +128,7 @@ else
             @* a piece in a group is outlined in its colour *@
             <div class="piece-card @(piece.Archived ? "archived" : "") @(cardGroup is null ? "" : "in-group")" role="listitem"
                      style="@(cardGroup is null ? null : $"--group:{GroupColours.Hex(cardGroup.Colour)}")">
-                <a class="piece-card-link" href="library/@piece.Id" aria-label="@string.Format(Strings.Plans_Details, piece.Name)">
+                <a class="piece-card-link" href="@Routes.Piece(piece.Id)" aria-label="@string.Format(Strings.Plans_Details, piece.Name)">
                     <div class="piece-card-top">
                         @* the type as just its icon, named by the tooltip, to keep the card light *@
                         <MudTooltip Text="@piece.Type.Label()"><span class="type-icon type-@piece.Type" role="img" aria-label="@piece.Type.Label()"><MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" /></span></MudTooltip>
@@ -188,10 +188,10 @@ else
     RenderFragment PracticeActions(Piece piece) =>
         @<text>
             <MudTooltip Text="@Strings.Practise_WithMetronome">
-                <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@($"metronome/piece/{piece.Id}")" aria-label="@string.Format(Strings.Practise_NameWithMetronome, piece.Name)" />
+                <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@Routes.MetronomePiece(piece.Id)" aria-label="@string.Format(Strings.Practise_NameWithMetronome, piece.Name)" />
             </MudTooltip>
             <MudTooltip Text="@Strings.Practise_WithTimer">
-                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.HourglassBottom" Color="Color.Primary" Href="@($"timer/piece/{piece.Id}")" aria-label="@string.Format(Strings.Practise_NameWithTimer, piece.Name)" />
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.HourglassBottom" Color="Color.Primary" Href="@Routes.TimerPiece(piece.Id)" aria-label="@string.Format(Strings.Practise_NameWithTimer, piece.Name)" />
             </MudTooltip>
         </text>;
 
@@ -276,7 +276,7 @@ else
         var query = parts.Count == 0 ? "" : "?" + string.Join("&", parts);
         if (query == _query) return;
         _query = query;
-        Nav.NavigateTo("library" + query, new NavigationOptions { ReplaceHistoryEntry = true });
+        Nav.NavigateTo(Routes.Library + query, new NavigationOptions { ReplaceHistoryEntry = true });
     }
 
     void OnStoreChanged() { Refresh(); InvokeAsync(StateHasChanged); }
@@ -307,7 +307,7 @@ else
     async Task Add()
     {
         var piece = await PieceDialog.ShowAsync(Dialogs);
-        if (piece != null) Nav.NavigateTo($"library/{piece.Id}");
+        if (piece != null) Nav.NavigateTo(Routes.Piece(piece.Id));
     }
 
     async Task ImportScore()
@@ -321,7 +321,7 @@ else
             Notes = string.IsNullOrWhiteSpace(r.Artist) ? null : r.Artist.Trim()
         };
         await Store.SavePieceAsync(piece);
-        Nav.NavigateTo($"library/{piece.Id}");
+        Nav.NavigateTo(Routes.Piece(piece.Id));
     }
 
     public void Dispose() => Store.Changed -= OnStoreChanged;

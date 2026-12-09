@@ -25,6 +25,8 @@
     <None Include="Backups\*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- what .NET and the JS engine say to each other: EngineContractTests checks it, and so do the JS tests -->
     <None Include="..\contracts\engine.json" Link="contracts\engine.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- every page's route template: RoutesTests checks it, and the JS tests run the analytics fold over it -->
+    <None Include="..\contracts\routes.json" Link="contracts\routes.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
