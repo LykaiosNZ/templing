@@ -42,7 +42,7 @@ public static class Backup
     /// 7 = a plan step's speed trainer is one "Trainer" object (it was a "Trainer" bool and flat "TrainerStart",
     ///     "TrainerEnd"… fields), the settings' "Volume" and "Timer" moved up out of "Metronome", and a piece's, a
     ///     custom metronome's and the free metronome's sections, playback and click are one tempo map ("Map",
-    ///     "FreeMap") (RowUpgrades).
+    ///     "FreeMap"), and plan steps', intervals' and the trainer's times are whole seconds, not minutes (RowUpgrades).
     /// </summary>
     public const int Format = 7;
 

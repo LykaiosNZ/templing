@@ -194,10 +194,10 @@ public static class DemoData
                 Id = "demo-plan-warmup", Name = "Daily warm-up", Favourite = true, Created = On(0), LastRun = today.AddDays(-1).AddHours(18),
                 Steps =
                 [
-                    new() { Id = "w1", PieceId = chromatic.Id, Minutes = 5, Trainer = new() { Enabled = true, Start = 120, End = 150, Steps = 6 } },
-                    new() { Id = "w2", PieceId = alternate.Id, Minutes = 4, Rounds = 2, RestMin = 1 },
-                    new() { Id = "w3", Kind = PlanStepKind.Rest, Minutes = 2 },
-                    new() { Id = "w4", PieceId = legato.Id, Minutes = 5, Trainer = new() { Enabled = true, Start = 110, End = 135, Mode = RampMode.EveryNBars, EveryBars = 8, Steps = 5 } },
+                    new() { Id = "w1", PieceId = chromatic.Id, WorkSec = 300, Trainer = new() { Enabled = true, Start = 120, End = 150, Steps = 6 } },
+                    new() { Id = "w2", PieceId = alternate.Id, WorkSec = 240, Rounds = 2, RestSec = 60 },
+                    new() { Id = "w3", Kind = PlanStepKind.Rest, WorkSec = 120 },
+                    new() { Id = "w4", PieceId = legato.Id, WorkSec = 300, Trainer = new() { Enabled = true, Start = 110, End = 135, Mode = RampMode.EveryNBars, EveryBars = 8, Steps = 5 } },
                 ],
             },
             new()
@@ -205,12 +205,12 @@ public static class DemoData
                 Id = "demo-plan-songs", Name = "Repertoire", Created = On(30), LastRun = today.AddDays(-3).AddHours(19),
                 Steps =
                 [
-                    new() { Id = "s1", PieceId = spain.Id, SectionId = "head", Minutes = 10, StartTempo = 120 },
-                    new() { Id = "s2", PieceId = spain.Id, SectionId = "solo", Minutes = 10, Trainer = new() { Enabled = true, Start = 110, End = 135 } },
-                    new() { Id = "s3", Kind = PlanStepKind.Rest, Minutes = 3 },
-                    new() { Id = "s4", PieceId = dover.Id, Minutes = 15 },
-                    new() { Id = "s5", PieceId = odd.Id, Mode = StepMode.Timer, Minutes = 5 },
-                    new() { Id = "s6", Kind = PlanStepKind.Free, Minutes = 10 },
+                    new() { Id = "s1", PieceId = spain.Id, SectionId = "head", WorkSec = 600, StartTempo = 120 },
+                    new() { Id = "s2", PieceId = spain.Id, SectionId = "solo", WorkSec = 600, Trainer = new() { Enabled = true, Start = 110, End = 135 } },
+                    new() { Id = "s3", Kind = PlanStepKind.Rest, WorkSec = 180 },
+                    new() { Id = "s4", PieceId = dover.Id, WorkSec = 900 },
+                    new() { Id = "s5", PieceId = odd.Id, Mode = StepMode.Timer, WorkSec = 300 },
+                    new() { Id = "s6", Kind = PlanStepKind.Free, WorkSec = 600 },
                 ],
             },
         };

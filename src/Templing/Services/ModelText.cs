@@ -120,9 +120,9 @@ public static class ModelText
         }
 
         /// <summary>How long it lasts: "10 min", "3 × 5 min, 1 min rests", "Rest 2 min".</summary>
-        public string IntervalText => s.Kind == PlanStepKind.Rest ? string.Format(Strings.PlanStep_Rest, Format.DurationMin(s.Minutes))
-            : s.Rounds > 1 ? string.Format(Strings.PlanStep_Rounds, s.Rounds, Format.DurationMin(s.Minutes))
-                + (s.RestMin > 0 ? string.Format(Strings.PlanStep_RoundRests, Format.DurationMin(s.RestMin)) : "")
-            : Format.DurationMin(s.Minutes);
+        public string IntervalText => s.Kind == PlanStepKind.Rest ? string.Format(Strings.PlanStep_Rest, Format.SetLength(s.WorkSec))
+            : s.Rounds > 1 ? string.Format(Strings.PlanStep_Rounds, s.Rounds, Format.SetLength(s.WorkSec))
+                + (s.RestSec > 0 ? string.Format(Strings.PlanStep_RoundRests, Format.SetLength(s.RestSec)) : "")
+            : Format.SetLength(s.WorkSec);
     }
 }

@@ -37,7 +37,7 @@
     {
         get
         {
-            var time = Step.Kind == PlanStepKind.Rest ? Format.DurationMin(Step.Minutes) : Step.IntervalText;
+            var time = Step.Kind == PlanStepKind.Rest ? Format.SetLength(Step.WorkSec) : Step.IntervalText;
             var tempo = Step.TempoText(Piece?.Unit ?? TempoUnit.Bpm);
             return tempo.Length > 0 ? $"{time} · {tempo}" : time;
         }

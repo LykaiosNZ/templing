@@ -43,7 +43,7 @@
     protected override object? BuildSpec()
     {
         if (Values.Count == 0 || Values.All(v => v <= 0)) return null;
-        Func<double, string> fmt = Minutes ? Services.Format.DurationMin : Format;
+        Func<double, string> fmt = Minutes ? v => Services.Format.SetLength((int)Math.Round(v * 60)) : Format;
         var hi = Math.Max(Values.Max(), Goal ?? 0);
         var step = Minutes ? MinuteStep(hi) : Math.Max(1, NiceStep(hi / 4));
         var (_, max, _, labels) = Ticks(0, hi, step, fmt);

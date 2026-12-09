@@ -17,9 +17,9 @@ public class PlanRunnerTests
         Id = "p", Name = "Routine",
         Steps =
         [
-            new PlanStep { Id = "s1", PieceId = "a", Minutes = 5 },
-            new PlanStep { Id = "s2", Kind = PlanStepKind.Rest, Minutes = 2 },
-            new PlanStep { Id = "s3", PieceId = "b", Minutes = 10 },
+            new PlanStep { Id = "s1", PieceId = "a", WorkSec = 300 },
+            new PlanStep { Id = "s2", Kind = PlanStepKind.Rest, WorkSec = 120 },
+            new PlanStep { Id = "s3", PieceId = "b", WorkSec = 600 },
         ],
     };
 
@@ -41,15 +41,15 @@ public class PlanRunnerTests
     {
         var (runner, store, js, _) = await Init();
         var edited = Copy(runner.Plan!);
-        edited.Steps[2].Minutes = 20;
+        edited.Steps[2].WorkSec = 1200;
 
         Assert.False(runner.ChangesCurrentStep(edited));
         await runner.ApplyEditAsync(edited, savePlan: false);
 
         Assert.True(runner.EditedForSession);
-        Assert.Equal(20, runner.Plan!.Steps[2].Minutes);
-        Assert.Equal(10, store.GetPlan("p")!.Steps[2].Minutes);
-        Assert.Equal(10, js.Db.Row<PracticePlan>("plans", "p")!.Steps[2].Minutes);
+        Assert.Equal(1200, runner.Plan!.Steps[2].WorkSec);
+        Assert.Equal(600, store.GetPlan("p")!.Steps[2].WorkSec);
+        Assert.Equal(600, js.Db.Row<PracticePlan>("plans", "p")!.Steps[2].WorkSec);
     }
 
     [Fact]
@@ -208,8 +208,8 @@ public class PlanRunnerTests
             Id = "f", Name = "Free",
             Steps =
             [
-                new PlanStep { Id = "s1", PieceId = "a", Minutes = 5, Trainer = new() { Enabled = true } },
-                new PlanStep { Id = "free", Kind = PlanStepKind.Free, Minutes = 5, Rounds = 2, RestMin = 1 },
+                new PlanStep { Id = "s1", PieceId = "a", WorkSec = 300, Trainer = new() { Enabled = true } },
+                new PlanStep { Id = "free", Kind = PlanStepKind.Free, WorkSec = 300, Rounds = 2, RestSec = 60 },
             ],
         };
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", plan); });

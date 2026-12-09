@@ -25,8 +25,8 @@ public class PracticeTests
         var (p, store, js) = await Init();
         await store.ChangeSettingsAsync(s =>
         {
-            s.Metronome.Interval = new IntervalSettings { Enabled = false, WorkMin = 3 };
-            s.Timer = new IntervalSettings { WorkMin = 20, Rounds = 1, VoiceCues = true };
+            s.Metronome.Interval = new IntervalSettings { Enabled = false, WorkSec = 180 };
+            s.Timer = new IntervalSettings { WorkSec = 1200, Rounds = 1, VoiceCues = true };
         });
 
         await p.Metro.StartAsync();
@@ -74,7 +74,7 @@ public class PracticeTests
     public async Task A_rest_countdown_isn_t_practice()
     {
         var (p, _, js) = await Init();
-        await p.Timer.StartRestAsync(2);
+        await p.Timer.StartRestAsync(120);
         Assert.True(ClockConfig(js).GetProperty("restOnly").GetBoolean());
         Assert.Equal(120, ClockConfig(js).GetProperty("restFirstSec").GetDouble());
         p.Playing(30);
@@ -89,7 +89,7 @@ public class PracticeTests
     {
         var (p, store, js) = await Init();
         await p.Clock.PinAsync(new Intervals(true, 300, 60, 2));
-        await p.Timer.StartRestAsync(1);
+        await p.Timer.StartRestAsync(60);
         var cfg = ClockConfig(js);
         Assert.False(cfg.GetProperty("interval").GetProperty("enabled").GetBoolean());
         Assert.False(cfg.GetProperty("holdAtEnd").GetBoolean());
@@ -233,8 +233,8 @@ public class PracticeTests
         var (p, store, js) = await Init();
         await p.Timer.StartAsync();
         p.Playing(1);
-        await p.Metro.ChangeSettingsAsync(s => s.Interval.WorkMin = 7); // the metronome's intervals: not the Timer's run
-        Assert.Equal(store.Settings.Timer.WorkMin * 60, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
+        await p.Metro.ChangeSettingsAsync(s => s.Interval.WorkSec = 420); // the metronome's intervals: not the Timer's run
+        Assert.Equal(store.Settings.Timer.WorkSec, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
         await p.Timer.SetTimeAsync(600);
         Assert.Equal(600, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
     }

@@ -96,22 +96,22 @@ public class SettingsAndPlanTests
     [Fact]
     public void Plan_step_time_includes_rests_between_rounds()
     {
-        var step = new PlanStep { Minutes = 5, Rounds = 3, RestMin = 1 };
-        Assert.Equal(17, step.TotalMinutes);
-        Assert.Equal(15, step.WorkMinutes);
+        var step = new PlanStep { WorkSec = 300, Rounds = 3, RestSec = 60 };
+        Assert.Equal(17 * 60, step.TotalSec);
+        Assert.Equal(15 * 60, step.TotalWorkSec);
         Assert.Equal("3 × 5 min, 1 min rests", step.IntervalText);
-        var rest = new PlanStep { Kind = PlanStepKind.Rest, Minutes = 2, Rounds = 4 };
-        Assert.Equal(2, rest.TotalMinutes);
+        var rest = new PlanStep { Kind = PlanStepKind.Rest, WorkSec = 120, Rounds = 4 };
+        Assert.Equal(2 * 60, rest.TotalSec);
         Assert.Equal("2 min rest", rest.IntervalText);
-        Assert.Equal(19, new PracticePlan { Steps = [step, rest] }.TotalMinutes);
+        Assert.Equal(19, new PracticePlan { Steps = [step, rest] }.TotalSec / 60);
     }
 
     [Fact]
     public void Plan_step_trainer_runs_over_the_whole_work_time()
     {
-        var t = new PlanStep { Minutes = 4, Rounds = 2, Trainer = new() { Enabled = true, Start = 90, End = 110 } }.TrainerSettings();
+        var t = new PlanStep { WorkSec = 240, Rounds = 2, Trainer = new() { Enabled = true, Start = 90, End = 110 } }.TrainerSettings();
         Assert.True(t.Enabled);
-        Assert.Equal(8, t.DurationMin);
+        Assert.Equal(8 * 60, t.DurationSec);
         Assert.False(t.StopAtEnd);
     }
 

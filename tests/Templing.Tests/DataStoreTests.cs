@@ -334,7 +334,7 @@ public class DataStoreTests
             Id = "app", WeeklyGoalMin = 99,
             Metronome = new { CountIn = false, Volume = 0.4, Timer = new { Enabled = true, WorkMin = 25.0, Rounds = 1 } },
         }));
-        Assert.Equal((0.4, 25, false, 99), (store.Settings.Volume, store.Settings.Timer.WorkMin, store.Settings.Metronome.CountIn, store.Settings.WeeklyGoalMin));
+        Assert.Equal((0.4, 1500, false, 99), (store.Settings.Volume, store.Settings.Timer.WorkSec, store.Settings.Metronome.CountIn, store.Settings.WeeklyGoalMin));
         var row = js.Db.Stores["settings"]["app"];
         Assert.False(row["Metronome"]!.AsObject().ContainsKey("Volume"));
         Assert.Equal(0.4, row["Volume"]!.GetValue<double>());
@@ -371,5 +371,35 @@ public class DataStoreTests
 
         var (fresh, _) = await FakeJs.StoreAsync(db => db.Seed("settings", new { Id = "app", FreeSound = "wood" }));
         Assert.Empty(fresh.Settings.CopyFreeMap().Sections); // never changed: FreeSource starts it
+    }
+
+    [Fact]
+    public async Task Times_saved_in_minutes_by_an_older_build_load_as_whole_seconds()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db =>
+        {
+            // 2.05 min is 123 s: a fraction that comes back just under the second when multiplied out
+            db.Seed("plans", new { Id = "p", Name = "Old", TotalMinutes = 9.0, Steps = new[] { new { Id = "a", Minutes = 2.05, Rounds = 3, RestMin = 0.5, WorkMinutes = 6.15, TotalMinutes = 7.15 } } });
+            db.Seed("settings", new
+            {
+                Id = "app",
+                Metronome = new { Interval = new { Enabled = true, WorkMin = 2.05, RestMin = 1.0, Rounds = 2 }, Training = new { DurationMin = 7.5 } },
+                Timer = new { Enabled = true, WorkMin = 25.0, Rounds = 1 },
+                TimerIntervalPresets = new[] { new { WorkMin = 0.5, RestMin = 0.25, Rounds = 8 } },
+            });
+        });
+        var step = Assert.Single(Assert.Single(store.Plans).Steps);
+        Assert.Equal((123, 30, 3), (step.WorkSec, step.RestSec, step.Rounds));
+        var s = store.Settings;
+        Assert.Equal((123, 60), (s.Metronome.Interval.WorkSec, s.Metronome.Interval.RestSec));
+        Assert.Equal(450, s.Metronome.Training.DurationSec);
+        Assert.Equal(1500, s.Timer.WorkSec);
+        Assert.Equal((30, 15, 8), (s.TimerIntervalPresets![0].WorkSec, s.TimerIntervalPresets[0].RestSec, s.TimerIntervalPresets[0].Rounds));
+
+        var row = js.Db.Stores["plans"]["p"];
+        Assert.False(row.ContainsKey("TotalMinutes"));
+        var saved = row["Steps"]![0]!.AsObject();
+        Assert.DoesNotContain(saved, kv => kv.Key is "Minutes" or "RestMin" or "WorkMinutes" or "TotalMinutes");
+        Assert.Equal(123, saved["WorkSec"]!.GetValue<int>());
     }
 }

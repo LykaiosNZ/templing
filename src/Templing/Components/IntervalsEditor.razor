@@ -22,11 +22,11 @@
 }
 @* Work · Rounds (a Repeat toggle for "until stopped", else a count), then Rest only when there's more than one round *@
 <div class="form-grid interval-grid">
-    <DurationInput Seconds="iv.WorkMin * 60" SecondsChanged="v => Change(s => s.WorkMin = (v ?? 15) / 60)" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
+    <DurationInput Seconds="iv.WorkSec" SecondsChanged="v => Change(s => s.WorkSec = (int)(v ?? 15))" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
     <RoundsInput Rounds="iv.Rounds" RoundsChanged="v => Change(s => s.Rounds = v)" Disabled="Locked != null" />
     @if (iv.Rounds != 1)
     {
-        <DurationInput Seconds="iv.RestMin * 60" SecondsChanged="v => Change(s => s.RestMin = (v ?? 0) / 60)" Label="@Strings.Intervals_Rest" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
+        <DurationInput Seconds="iv.RestSec" SecondsChanged="v => Change(s => s.RestSec = (int)(v ?? 0))" Label="@Strings.Intervals_Rest" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
     }
 </div>
 <MudSwitch T="bool" Value="Settings.VoiceCues" ValueChanged="v => Change(s => s.VoiceCues = v)" Color="Color.Primary" Label="@Strings.Intervals_AudioCues" Class="rail-line-switch" />
@@ -45,22 +45,22 @@
 
     /// <summary>What the fields show: the locked intervals (a copy, never saved), else the settings.</summary>
     IIntervalSettings Shown => Locked is { } e
-        ? new IntervalSettings { Enabled = true, WorkMin = e.WorkSec / 60, RestMin = e.RestSec / 60, Rounds = e.Rounds, VoiceCues = Settings.VoiceCues }
+        ? new IntervalSettings { Enabled = true, WorkSec = (int)Math.Round(e.WorkSec), RestSec = (int)Math.Round(e.RestSec), Rounds = e.Rounds, VoiceCues = Settings.VoiceCues }
         : Settings;
 
     /// <summary>"10 min", "3 × 10 min · 2 min rest", "8 × 30 sec · 15 sec rest", "Endless 5 min · 1 min rest".</summary>
     public static string Label(IntervalPreset p)
     {
-        static string D(double min) => min < 1 ? string.Format(Strings.Time_Sec, $"{min * 60:0}") : string.Format(Strings.Time_Min, $"{min:0.#}");
-        var work = p.Rounds switch { 1 => D(p.WorkMin), 0 => string.Format(Strings.Intervals_Endless, D(p.WorkMin)), _ => string.Format(Strings.PlanStep_Rounds, p.Rounds, D(p.WorkMin)) };
-        return p.RestMin > 0 && p.Rounds != 1 ? string.Format(Strings.Intervals_WithRest, work, D(p.RestMin)) : work;
+        static string D(int sec) => sec < 60 ? string.Format(Strings.Time_Sec, sec) : string.Format(Strings.Time_Min, $"{sec / 60.0:0.#}");
+        var work = p.Rounds switch { 1 => D(p.WorkSec), 0 => string.Format(Strings.Intervals_Endless, D(p.WorkSec)), _ => string.Format(Strings.PlanStep_Rounds, p.Rounds, D(p.WorkSec)) };
+        return p.RestSec > 0 && p.Rounds != 1 ? string.Format(Strings.Intervals_WithRest, work, D(p.RestSec)) : work;
     }
 
     async Task Load(int? i)
     {
         if (i is not { } idx || idx < 0 || idx >= Presets.Count) return;
         var p = Presets[idx];
-        await Change(s => { s.WorkMin = p.WorkMin; s.RestMin = p.RestMin; s.Rounds = p.Rounds; });
+        await Change(s => { s.WorkSec = p.WorkSec; s.RestSec = p.RestSec; s.Rounds = p.Rounds; });
     }
 
     Task Change(Action<IntervalSettings> change) => Changed.InvokeAsync(change);

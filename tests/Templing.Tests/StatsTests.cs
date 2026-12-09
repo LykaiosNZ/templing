@@ -19,19 +19,16 @@ public class StatsTests
     [InlineData(90000, "25 hr")]
     public void Duration_reads_as_DESIGN_md_says(int sec, string expected) => Assert.Equal(expected, Format.Duration(sec));
 
-    [Fact]
-    public void DurationMin_rounds_to_the_second() => Assert.Equal("2 min", Format.DurationMin(2.004));
-
     [Theory]
     [InlineData(0, "0 min")]
-    [InlineData(0.75, "45 sec")]
-    [InlineData(2.5, "2 min 30 sec")]
-    [InlineData(10, "10 min")]
-    [InlineData(60, "1 hr")]
-    [InlineData(65.5, "1 hr 5 min 30 sec")]
-    [InlineData(60.5, "1 hr 30 sec")]
-    public void DurationMin_keeps_seconds_so_a_set_length_reads_as_set(double min, string expected) =>
-        Assert.Equal(expected, Format.DurationMin(min));
+    [InlineData(45, "45 sec")]
+    [InlineData(150, "2 min 30 sec")]
+    [InlineData(600, "10 min")]
+    [InlineData(3600, "1 hr")]
+    [InlineData(3930, "1 hr 5 min 30 sec")]
+    [InlineData(3630, "1 hr 30 sec")]
+    public void SetLength_keeps_seconds_so_a_set_length_reads_as_set(int sec, string expected) =>
+        Assert.Equal(expected, Format.SetLength(sec));
 
     [Theory]
     [InlineData(0, "0:00")]

@@ -49,7 +49,7 @@
         <section class="card">
             <h2 class="card-title">@Strings.Stats_Weekly</h2>
             <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true"
-                      Goal="Settings.Current.WeeklyGoalMin" GoalLabel="@string.Format(Strings.Stats_WeeklyGoal, Format.DurationMin(Settings.Current.WeeklyGoalMin))" AriaLabel="@Strings.Stats_WeeklyLabel" />
+                      Goal="Settings.Current.WeeklyGoalMin" GoalLabel="@string.Format(Strings.Stats_WeeklyGoal, Format.SetLength(Settings.Current.WeeklyGoalMin * 60))" AriaLabel="@Strings.Stats_WeeklyLabel" />
         </section>
     </MudItem>
     <MudItem xs="12" lg="4">

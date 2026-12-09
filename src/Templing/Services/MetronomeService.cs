@@ -342,7 +342,7 @@ public class MetronomeService : IAsyncDisposable
                 StartFactor: ToFactor(tr.Start),
                 EndFactor: ToFactor(tr.End),
                 Mode: tr.Mode.ToEngine(),
-                DurationSec: tr.DurationMin * 60,
+                DurationSec: tr.DurationSec,
                 EveryBars: tr.EveryBars,
                 Levels: tr.Levels().Select(ToFactor).ToList(),
                 StopAtEnd: tr.StopAtEnd));
