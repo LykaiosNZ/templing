@@ -1,0 +1,23 @@
+{
+  "//": "Every page's route template (Routes.Page in Services/Routes.cs). RoutesTests holds the app to this list; tests/js/analytics.test.js runs the analytics fold in index.html over each, so no id reaches Umami.",
+  "templates": [
+    "/",
+    "/library",
+    "/library/{Id}",
+    "/plans",
+    "/plans/{Id}",
+    "/metronome",
+    "/metronome/free",
+    "/metronome/piece/{PieceId}",
+    "/metronome/piece/{PieceId}/{SectionId}",
+    "/metronome/preset/{PresetId}",
+    "/timer",
+    "/timer/free",
+    "/timer/piece/{PieceId}",
+    "/history",
+    "/stats",
+    "/settings",
+    "/pair",
+    "/not-found"
+  ]
+}

@@ -1,4 +1,4 @@
-@page "/pair"
+@attribute [Route(Routes.Page.Pair)]
 @* A pairing link (…/pair#<secret>, the QR code another device shows): hands the secret to Settings > Devices, which
    joins that pairing. index.html has already taken the secret out of the address (templingTakePairSecret), before the
    analytics tracker or anything else could see it. *@
@@ -14,6 +14,6 @@
         string? secret = null;
         try { secret = await JS.InvokeAsync<string?>("templingTakePairSecret"); } catch (JSException) { }
         Devices.PendingJoin = AppInfo.Demo || string.IsNullOrEmpty(secret) ? null : secret;
-        Nav.NavigateTo("settings", replace: true);
+        Nav.NavigateTo(Routes.Settings, replace: true);
     }
 }

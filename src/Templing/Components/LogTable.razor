@@ -43,7 +43,7 @@ else
                         @if (ShowPiece)
                         {
                             <td>
-                                @if (piece != null) { <a class="row-name" href="library/@piece.Id" @onclick:stopPropagation="true">@l.PieceName</a> } else { <span class="row-name">@l.PieceName</span> }
+                                @if (piece != null) { <a class="row-name" href="@Routes.Piece(piece.Id)" @onclick:stopPropagation="true">@l.PieceName</a> } else { <span class="row-name">@l.PieceName</span> }
                                 @if (section != null) { <span class="muted small"> · @section</span> }
                                 @if (ShowPlan) { <PlanTag Log="l" /> }
                             </td>

@@ -37,7 +37,7 @@ else
                 <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" Edge="Edge.Start" Class="app-menu"
                                aria-label="@Strings.Nav_Toggle" OnClick="ToggleNav" />
             </MudTooltip>
-            <a href="" class="brand" aria-label="@Strings.Nav_Home">
+            <a href="@Routes.Dashboard" class="brand" aria-label="@Strings.Nav_Home">
                 <span class="brand-mark" aria-hidden="true"><LogoMark Rooted /></span>
                 <span class="brand-name">Templing</span>
             </a>
@@ -95,16 +95,16 @@ else
     RenderFragment NavMenu(bool rail) =>
         @<MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2" aria-label="@Strings.Nav_Main">
             @NavItem(rail, "", NavLinkMatch.All, Icons.Material.Rounded.SpaceDashboard, Strings.Nav_Dashboard)
-            @NavItem(rail, "library", NavLinkMatch.Prefix, Icons.Material.Rounded.LibraryMusic, Strings.Nav_Library)
-            @NavItem(rail, "plans", NavLinkMatch.Prefix, Icons.Material.Rounded.ChecklistRtl, Strings.Nav_Plans)
+            @NavItem(rail, Routes.Library, NavLinkMatch.Prefix, Icons.Material.Rounded.LibraryMusic, Strings.Nav_Library)
+            @NavItem(rail, Routes.Plans, NavLinkMatch.Prefix, Icons.Material.Rounded.ChecklistRtl, Strings.Nav_Plans)
             <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Practice</div>
-            @NavItem(rail, "metronome", NavLinkMatch.Prefix, Mdi.Metronome, Strings.Nav_Metronome)
-            @NavItem(rail, "timer", NavLinkMatch.Prefix, Icons.Material.Rounded.HourglassBottom, Strings.Nav_Timer)
+            @NavItem(rail, Routes.Metronome, NavLinkMatch.Prefix, Mdi.Metronome, Strings.Nav_Metronome)
+            @NavItem(rail, Routes.Timer, NavLinkMatch.Prefix, Icons.Material.Rounded.HourglassBottom, Strings.Nav_Timer)
             <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Progress</div>
-            @NavItem(rail, "history", NavLinkMatch.Prefix, Icons.Material.Rounded.History, Strings.Nav_History)
-            @NavItem(rail, "stats", NavLinkMatch.Prefix, Icons.Material.Rounded.Insights, Strings.Nav_Stats)
+            @NavItem(rail, Routes.History, NavLinkMatch.Prefix, Icons.Material.Rounded.History, Strings.Nav_History)
+            @NavItem(rail, Routes.Stats, NavLinkMatch.Prefix, Icons.Material.Rounded.Insights, Strings.Nav_Stats)
             <MudDivider Class="my-2" />
-            @NavItem(rail, "settings", NavLinkMatch.Prefix, Icons.Material.Rounded.Settings, Strings.Nav_Settings)
+            @NavItem(rail, Routes.Settings, NavLinkMatch.Prefix, Icons.Material.Rounded.Settings, Strings.Nav_Settings)
         </MudNavMenu>;
 
     RenderFragment NavItem(bool rail, string href, NavLinkMatch match, string icon, string text) =>
@@ -205,13 +205,13 @@ else
     private void RegisterGlobalKeys()
     {
         void Go(Hotkey key, string url) => _keys.Add(Keys.Register(this, key, () => Nav.NavigateTo(url)));
-        Go(Hotkeys.GoDashboard, ""); Go(Hotkeys.GoLibrary, "library"); Go(Hotkeys.GoMetronome, "metronome"); Go(Hotkeys.GoTimer, "timer");
-        Go(Hotkeys.GoPlans, "plans"); Go(Hotkeys.GoHistory, "history"); Go(Hotkeys.GoStats, "stats"); Go(Hotkeys.GoSettings, "settings");
+        Go(Hotkeys.GoDashboard, Routes.Dashboard); Go(Hotkeys.GoLibrary, Routes.Library); Go(Hotkeys.GoMetronome, Routes.Metronome); Go(Hotkeys.GoTimer, Routes.Timer);
+        Go(Hotkeys.GoPlans, Routes.Plans); Go(Hotkeys.GoHistory, Routes.History); Go(Hotkeys.GoStats, Routes.Stats); Go(Hotkeys.GoSettings, Routes.Settings);
         _keys.Add(Keys.Register(this, Hotkeys.Help, ShowShortcuts));
         _keys.Add(Keys.Register(this, Hotkeys.LogPractice, QuickLog));
         _keys.Add(Keys.Register(this, Hotkeys.SearchLibrary, async () =>
         {
-            if (!Nav.ToBaseRelativePath(Nav.Uri).StartsWith("library", StringComparison.OrdinalIgnoreCase)) Nav.NavigateTo("library");
+            if (!Nav.ToBaseRelativePath(Nav.Uri).StartsWith(Routes.Library, StringComparison.OrdinalIgnoreCase)) Nav.NavigateTo(Routes.Library);
             await Keys.FocusAsync("#library-search"); // waits for the field to render
         }));
         // the practice keys (Space, tempo…) belong to the Metronome and Timer pages: see PracticeKeys

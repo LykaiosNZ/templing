@@ -14,8 +14,8 @@
 <NavigationLock OnBeforeInternalNavigation="Confirm" ConfirmExternalNavigation="Clock.IsRunning || (Settle && Unlogged)" />
 
 @code {
-    /// <summary>This page's routes ("metronome", "timer"): navigating among them isn't leaving.</summary>
-    [Parameter, EditorRequired] public string Route { get; set; } = "";
+    /// <summary>The page it guards: navigating among its addresses isn't leaving.</summary>
+    [Parameter, EditorRequired] public PracticePage Page { get; set; }
     /// <summary>The question ("Stop the metronome?") and what it means, when leaving while practice runs.</summary>
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter, EditorRequired] public string Text { get; set; } = "";
@@ -24,25 +24,20 @@
 
     bool Unlogged => Session.ActiveSec >= 1;
 
-    /// <summary>Opening this part of the page ("/piece/{id}", "/preset/{id}", "/free", "") loads something else in.</summary>
-    bool Replaces(string rest)
+    /// <summary>Opening this address loads something else in (the page as it is doesn't).</summary>
+    bool Replaces(PracticeOpens? opens) => opens switch
     {
-        var parts = rest.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0) return false; // the page as it is
-        return parts[0].ToLowerInvariant() switch
-        {
-            "piece" when parts.Length > 1 => Session.WouldReplace(PracticeSource.Piece, Uri.UnescapeDataString(parts[1])),
-            "preset" when parts.Length > 1 => Session.WouldReplace(PracticeSource.Preset, Uri.UnescapeDataString(parts[1])),
-            "free" => Session.WouldReplace(PracticeSource.Free, null),
-            _ => false,
-        };
-    }
+        null => false,
+        OpensPiece p => Session.WouldReplace(PracticeSource.Piece, p.PieceId),
+        OpensPreset p => Session.WouldReplace(PracticeSource.Preset, p.PresetId),
+        OpensFree => Session.WouldReplace(PracticeSource.Free, null),
+    };
 
     async Task Confirm(LocationChangingContext ctx)
     {
-        var path = Nav.ToBaseRelativePath(ctx.TargetLocation).Split('?', '#')[0];
-        var staying = path.Equals(Route, StringComparison.OrdinalIgnoreCase) || path.StartsWith(Route + "/", StringComparison.OrdinalIgnoreCase);
-        if (staying && (!Settle || !Replaces(path[Route.Length..]))) return; // the same thing, or a plan's step (the plan logs it)
+        var target = Routes.ParsePractice(Nav.ToBaseRelativePath(ctx.TargetLocation));
+        var staying = target?.Page == Page;
+        if (staying && (!Settle || !Replaces(target!.Opens))) return; // the same thing, or a plan's step (the plan logs it)
         // pause first: that also brings the session's time up to date, which decides the question
         var playing = await PauseWhileAskingAsync();
         if (Settle && Unlogged)

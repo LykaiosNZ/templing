@@ -1,4 +1,4 @@
-@page "/plans"
+@attribute [Route(Routes.Page.Plans)]
 @implements IDisposable
 @inject DataStore Store
 @inject PlanRunner Runner
@@ -44,7 +44,7 @@ else if (Store.Settings.PlansList)
             var shown = running ? Runner.Plan! : plan;
             var p = plan;
             <div class="plan-trow @(running ? "running" : "")" role="listitem">
-                <a class="plt-open plt-cols" href="plans/@plan.Id" aria-label="@string.Format(Strings.Plans_Details, shown.Name)">
+                <a class="plt-open plt-cols" href="@Routes.Plan(plan.Id)" aria-label="@string.Format(Strings.Plans_Details, shown.Name)">
                     <span class="plt-name">@shown.Name</span>
                     <PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" Class="slim" />
                     <span class="plt-wide plt-num mono">@shown.Steps.Count</span>
@@ -75,7 +75,7 @@ else
             // the run's own steps, which may have been changed for this session only
             var shown = running ? Runner.Plan! : plan;
             <div class="plan-card @(running ? "running" : "")" role="listitem">
-                <a class="plan-card-open" href="plans/@plan.Id" aria-label="@string.Format(Strings.Plans_Details, shown.Name)">
+                <a class="plan-card-open" href="@Routes.Plan(plan.Id)" aria-label="@string.Format(Strings.Plans_Details, shown.Name)">
                     <span class="plan-card-name">@shown.Name</span>
                     <span class="plan-card-meta">@Meta(shown, running)</span>
                     <PlanStrip Plan="shown" Current="@(running ? Runner.Index : null)" />

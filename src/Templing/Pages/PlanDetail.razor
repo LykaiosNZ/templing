@@ -1,4 +1,4 @@
-@page "/plans/{Id}"
+@attribute [Route(Routes.Page.Plan)]
 @implements IDisposable
 @inject DataStore Store
 @inject PlanRunner Runner
@@ -7,7 +7,7 @@
 
 @if (_plan is null)
 {
-    <MudAlert Severity="Severity.Warning">@Strings.PlanDetail_NotFound <a href="plans">@Strings.PlanDetail_Back</a></MudAlert>
+    <MudAlert Severity="Severity.Warning">@Strings.PlanDetail_NotFound <a href="@Routes.Plans">@Strings.PlanDetail_Back</a></MudAlert>
 }
 else
 {
@@ -15,7 +15,7 @@ else
     // the run's own steps, which may have been changed for this session only
     var shown = running ? Runner.Plan! : _plan;
     <PageTitle>@shown.Name · Templing</PageTitle>
-    <nav aria-label="@Strings.Common_Breadcrumb" class="crumbs"><a href="plans">@Strings.Nav_Plans</a> <span aria-hidden="true">›</span> <span>@shown.Name</span></nav>
+    <nav aria-label="@Strings.Common_Breadcrumb" class="crumbs"><a href="@Routes.Plans">@Strings.Nav_Plans</a> <span aria-hidden="true">›</span> <span>@shown.Name</span></nav>
     <div class="page-head">
         <div>
             <div class="d-flex align-center gap-1">
@@ -38,7 +38,7 @@ else
                     <MudIconButton Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.PlayArrow" aria-label="@string.Format(Strings.Plans_RunName, shown.Name)" OnClick="() => Run()" />
                 </MudTooltip>
             }
-            <PlanMenu Plan="_plan" Size="Size.Medium" Variant="Variant.Outlined" Dense="false" OnDeleted="@(() => Nav.NavigateTo("plans"))" />
+            <PlanMenu Plan="_plan" Size="Size.Medium" Variant="Variant.Outlined" Dense="false" OnDeleted="@(() => Nav.NavigateTo(Routes.Plans))" />
         </div>
     </div>
 
@@ -83,7 +83,7 @@ else
                                 {
                                     <tr>
                                         <th scope="row">
-                                            @if (p.Piece != null) { <a class="row-name" href="library/@p.Piece.Id">@p.Piece.Name</a> }
+                                            @if (p.Piece != null) { <a class="row-name" href="@Routes.Piece(p.Piece.Id)">@p.Piece.Name</a> }
                                             else { <span class="row-name">@p.Name</span> }
                                         </th>
                                         <td class="num mono" title="@(p.First != null ? Strings.PlanDetail_FirstToLatest : null)">@p.Tempo</td>

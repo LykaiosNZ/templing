@@ -8,7 +8,7 @@
     var name = plan?.Name ?? Log.PlanName ?? Strings.PlanTag_Deleted;
     @if (plan != null)
     {
-        <a class="plan-tag" href="plans/@plan.Id" title="@string.Format(Strings.PlanTag_Tip, name)" @onclick:stopPropagation="true">
+        <a class="plan-tag" href="@Routes.Plan(plan.Id)" title="@string.Format(Strings.PlanTag_Tip, name)" @onclick:stopPropagation="true">
             <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" aria-hidden="true" /><span>@name</span>
         </a>
     }

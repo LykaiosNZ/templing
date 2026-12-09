@@ -1,4 +1,4 @@
-@page "/stats"
+@attribute [Route(Routes.Page.Stats)]
 @implements IDisposable
 @inject DataStore Store
 @inject IDialogService Dialogs
@@ -134,7 +134,7 @@
         _byPiece = _logs.GroupBy(l => (l.PieceId, l.PieceName))
             .Select(g => (g.Key, sec: g.Sum(l => l.DurationSec ?? 0)))
             .Where(x => x.sec > 0).OrderByDescending(x => x.sec).Take(12)
-            .Select(x => new HBars.Row(x.Key.PieceName, x.sec, Stats.Duration(x.sec), x.Key.PieceId != null ? $"library/{x.Key.PieceId}" : null)).ToList();
+            .Select(x => new HBars.Row(x.Key.PieceName, x.sec, Stats.Duration(x.sec), x.Key.PieceId != null ? Routes.Piece(x.Key.PieceId) : null)).ToList();
 
         _byType = _logs.GroupBy(l => Store.GetPiece(l.PieceId)?.Type.Label() ?? Strings.Log_FreePractice)
             .Select(g => (g.Key, sec: g.Sum(l => l.DurationSec ?? 0))).Where(x => x.sec > 0).OrderByDescending(x => x.sec)
@@ -150,13 +150,13 @@
             {
                 var first = pts[0].Value!.Value; var best = pts.Max(p => p.Value!.Value);
                 var gain = best - first;
-                if (gain > 0) _gains.Add(new HBars.Row(piece.Name, first > 0 ? gain / first : 0, string.Format(Strings.Stats_Gain, $"{first:0}", $"{best:0}{piece.Unit.Suffix()}", first > 0 ? gain / first : 0), $"library/{piece.Id}"));
+                if (gain > 0) _gains.Add(new HBars.Row(piece.Name, first > 0 ? gain / first : 0, string.Format(Strings.Stats_Gain, $"{first:0}", $"{best:0}{piece.Unit.Suffix()}", first > 0 ? gain / first : 0), Routes.Piece(piece.Id)));
             }
             var st = Store.StatsFor(piece);
             if (!piece.Archived && st.Progress is { } p && st.LastDate >= from)
             {
                 if (p >= 1) _goalsReached++;
-                else _progress.Add(new HBars.Row(piece.Name, p, $"{p:P0}", $"library/{piece.Id}"));
+                else _progress.Add(new HBars.Row(piece.Name, p, $"{p:P0}", Routes.Piece(piece.Id)));
             }
         }
         _gains = _gains.OrderByDescending(g => g.Value).Take(10).ToList();

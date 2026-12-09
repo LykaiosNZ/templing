@@ -1,4 +1,4 @@
-﻿@page "/"
+﻿@attribute [Route(Routes.Page.Dashboard)]
 @* The Dashboard is a launch pad: rows of the same small cards, each one click from practising.
    Jump back in (most recent) · Favourites (starred; a placeholder card until something is) · Closest to goal ·
    Ready for a new goal (at or past it) · Not practised lately. A piece shows in one row at most (Favourites first, then Jump back in, then the rest),
@@ -41,7 +41,7 @@
     <div class="empty-state">
         <MudIcon Icon="@Icons.Material.Rounded.LibraryMusic" Style="font-size:3rem" />
         <MudText Typo="Typo.h6">@Strings.Home_Empty</MudText>
-        <MudText Class="muted">@Strings.Home_EmptyHint.Html(new MarkupString($"<a href=\"settings\">{System.Net.WebUtility.HtmlEncode(Strings.Nav_Settings)}</a>"))</MudText>
+        <MudText Class="muted">@Strings.Home_EmptyHint.Html(new MarkupString($"<a href=\"{Routes.Settings}\">{System.Net.WebUtility.HtmlEncode(Strings.Nav_Settings)}</a>"))</MudText>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="AddPiece" Class="mt-2">@Strings.Library_AddPiece</MudButton>
     </div>
 }
@@ -53,7 +53,7 @@ else
             <section aria-labelledby="dash-recent">
                 <div class="dash-row-head">
                     <h2 class="dash-heading" id="dash-recent">@Strings.Home_JumpBackIn</h2>
-                    <a href="history" class="small">@Strings.Home_HistoryLink</a>
+                    <a href="@Routes.History" class="small">@Strings.Home_HistoryLink</a>
                 </div>
                 <div class="fav-grid one-row">
                     @foreach (var card in _recent)
@@ -210,7 +210,7 @@ else
             <div class="fav-head">
                 <span class="type-icon type-@piece.Type fav-kind" role="img" aria-label="@piece.Type.Label()"><MudIcon Icon="@piece.Type.Icon()" Size="Size.Small" /></span>
                 @* the name's link covers the whole card (fav-open), as a Library card opens its piece *@
-                <a href="library/@piece.Id" class="fav-name fav-open">@piece.Name</a>
+                <a href="@Routes.Piece(piece.Id)" class="fav-name fav-open">@piece.Name</a>
             </div>
             <div class="fav-meta muted small">@meta</div>
             @if (piece.Goal.HasValue)
@@ -219,10 +219,10 @@ else
             }
             <div class="fav-actions">
                 <MudTooltip Text="@Strings.Practise_WithMetronome">
-                    <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@($"metronome/piece/{piece.Id}")" aria-label="@string.Format(Strings.Practise_NameWithMetronome, piece.Name)" />
+                    <MudIconButton Size="Size.Small" Icon="@Mdi.Metronome" Color="Color.Primary" Href="@Routes.MetronomePiece(piece.Id)" aria-label="@string.Format(Strings.Practise_NameWithMetronome, piece.Name)" />
                 </MudTooltip>
                 <MudTooltip Text="@Strings.Practise_WithTimer">
-                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.HourglassBottom" Color="Color.Primary" Href="@($"timer/piece/{piece.Id}")" aria-label="@string.Format(Strings.Practise_NameWithTimer, piece.Name)" />
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.HourglassBottom" Color="Color.Primary" Href="@Routes.TimerPiece(piece.Id)" aria-label="@string.Format(Strings.Practise_NameWithTimer, piece.Name)" />
                 </MudTooltip>
                 @* the star at the end of the buttons, as on a Library card *@
                 <span class="fav-star"><FavouriteToggle On="piece.Favourite" Name="@piece.Name" OnToggle="() => ToggleFavourite(piece)" /></span>
@@ -234,7 +234,7 @@ else
             <div class="fav-head">
                 <MudIcon Icon="@Icons.Material.Rounded.ChecklistRtl" Size="Size.Small" Class="fav-kind" />
                 @* the name's link covers the whole card (fav-open): it opens the plan's page, as a Plans card does *@
-                <a href="plans/@plan.Id" class="fav-name fav-open">@plan.Name</a>
+                <a href="@Routes.Plan(plan.Id)" class="fav-name fav-open">@plan.Name</a>
             </div>
             <div class="fav-meta muted small">@meta</div>
             <div class="fav-actions">
@@ -257,7 +257,7 @@ else
     async Task AddPiece()
     {
         var piece = await PieceDialog.ShowAsync(Dialogs);
-        if (piece != null) Nav.NavigateTo($"library/{piece.Id}");
+        if (piece != null) Nav.NavigateTo(Routes.Piece(piece.Id));
     }
 
     async Task ToggleFavourite(Piece p) { p.Favourite = !p.Favourite; await Store.SavePieceAsync(p); }

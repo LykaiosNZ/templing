@@ -1,4 +1,4 @@
-@page "/settings"
+@attribute [Route(Routes.Page.Settings)]
 @inject DataStore Store
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -309,7 +309,7 @@
         if (Restored == 1)
         {
             Snackbar.Add(string.Format(Strings.Settings_RestoredAll, Strings.Backup_Pieces.Plural(Store.Pieces.Count), Strings.Backup_Logs.Plural(Store.Logs.Count)), Severity.Success);
-            Nav.NavigateTo("settings", replace: true);
+            Nav.NavigateTo(Routes.Settings, replace: true);
         }
     }
 
@@ -407,7 +407,7 @@
             if (includeSettings == true)
             {
                 // services hold references into the old settings; reload so everything picks up the restored ones
-                Nav.NavigateTo("settings?restored=1", forceLoad: true);
+                Nav.NavigateTo(Routes.Settings + "?restored=1", forceLoad: true);
                 return;
             }
             Snackbar.Add(summary, Severity.Success);
