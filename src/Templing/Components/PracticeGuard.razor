@@ -7,8 +7,7 @@
 @implements IDisposable
 @inject PracticeClock Clock
 @inject PracticeSession Session
-@inject IDialogService Dialogs
-@inject ISnackbar Snackbar
+@inject SessionSettler Settler
 @inject NavigationManager Nav
 
 <NavigationLock OnBeforeInternalNavigation="Confirm" ConfirmExternalNavigation="Clock.IsRunning || (Settle && Unlogged)" />
@@ -39,22 +38,14 @@
         var staying = target?.Page == Page;
         if (staying && (!Settle || !Replaces(target!.Opens))) return; // the same thing, or a plan's step (the plan logs it)
         // pause first: that also brings the session's time up to date, which decides the question
-        var playing = await PauseWhileAskingAsync();
+        var playing = await Settler.PauseAsync();
         if (Settle && Unlogged)
         {
             var time = Stats.Clock(Session.ActiveSec);
-            var answer = await ConfirmDialog.ShowAsync(Dialogs, Strings.Settle_Title, string.Format(Strings.Settle_Text, time),
-                string.Format(Strings.Session_Log, time), cancel: Strings.Practice_KeepGoing, alt: Strings.Practice_Discard, altDestructive: true);
-            if (ctx.CancellationToken.IsCancellationRequested) return; // another navigation took over while asking
-            if (answer == true && await SessionPanel.LogAsync(Clock, Session, Dialogs, Snackbar)) return;
-            if (answer == false)
-            {
-                await Clock.StopAsync();
-                Session.Clear();
-                return;
-            }
-            ctx.PreventNavigation();
-            if (answer == null && playing) await Clock.ResumeAsync(); // kept going (a cancelled log stays paused, as it was)
+            var settled = await Settler.AskAsync(Strings.Settle_Title, string.Format(Strings.Settle_Text, time), string.Format(Strings.Session_Log, time),
+                wasPlaying: playing, cancel: ctx.CancellationToken);
+            // another navigation took over while asking; else logged or discarded goes, keep going (or a cancelled log) stays
+            if (!ctx.CancellationToken.IsCancellationRequested && settled is Settled.KeptGoing or Settled.LogCancelled) ctx.PreventNavigation();
             return;
         }
         if (staying || !Clock.IsRunning)
@@ -62,19 +53,8 @@
             if (playing) await Clock.ResumeAsync(); // under a second: nothing to ask
             return;
         }
-        var ok = await ConfirmDialog.ShowAsync(Dialogs, Title, Text, Strings.Guard_StopAndLeave, cancel: Strings.Practice_KeepGoing);
-        if (ctx.CancellationToken.IsCancellationRequested) return;
-        if (ok == true) { await Clock.StopAsync(); return; }
-        ctx.PreventNavigation();
-        if (playing) await Clock.ResumeAsync();
-    }
-
-    /// <summary>Pauses a run that's playing while the question is open. True if it was playing (to carry on after).</summary>
-    async Task<bool> PauseWhileAskingAsync()
-    {
-        var playing = Clock.IsRunning && !Clock.IsPaused;
-        if (playing) await Clock.PauseAsync();
-        return playing;
+        var stop = await Settler.ConfirmStopAsync(Title, Text, Strings.Guard_StopAndLeave, wasPlaying: playing, cancel: ctx.CancellationToken);
+        if (!stop && !ctx.CancellationToken.IsCancellationRequested) ctx.PreventNavigation();
     }
 
     // ConfirmExternalNavigation follows the running state and the session's time

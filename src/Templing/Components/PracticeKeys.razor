@@ -4,9 +4,8 @@
 @implements IDisposable
 @inject Shortcuts Keys
 @inject PracticeClock Clock
-@inject PracticeSession Session
 @inject SoundOutput Sound
-@inject IDialogService Dialogs
+@inject SessionSettler Settler
 @inject ISnackbar Snackbar
 
 @code {
@@ -26,7 +25,7 @@
             await Sound.SetMutedAsync(!Sound.Muted);
             Snackbar.Add(string.Format(Sound.Muted ? Strings.Common_SwitchedOff : Strings.Common_SwitchedOn, Strings.Keys_Sound), Severity.Normal);
         });
-        Key(Hotkeys.LogSession, () => SessionPanel.LogAsync(Clock, Session, Dialogs, Snackbar));
+        Key(Hotkeys.LogSession, () => Settler.LogAsync());
     }
 
     public void Dispose() { foreach (var k in _keys) k.Dispose(); }

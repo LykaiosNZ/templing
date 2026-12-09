@@ -40,6 +40,8 @@ public sealed class FakeJs : IJSRuntime
 public class FakeModule : IJSObjectReference
 {
     public List<(string fn, object?[] args)> Calls { get; } = new();
+    /// <summary>Told each call's name, after it's recorded: for a test to answer as the browser would.</summary>
+    public Action<string>? Called { get; set; }
 
     public virtual ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
         InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -47,6 +49,7 @@ public class FakeModule : IJSObjectReference
     public virtual ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
     {
         Calls.Add((identifier, args ?? []));
+        Called?.Invoke(identifier);
         // a function returning a JS object (metronome.js's clickTrack): a module of its own, to be passed back
         if (typeof(TValue) == typeof(IJSObjectReference)) return ValueTask.FromResult((TValue)(object)new FakeModule());
         return ValueTask.FromResult(default(TValue)!);

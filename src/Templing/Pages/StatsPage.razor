@@ -163,7 +163,7 @@
         _progress = _progress.OrderByDescending(g => g.Value).ToList();
     }
 
-    Task Add() => LogDialog.ShowAsync(Dialogs, new PracticeLog { Unit = TempoUnit.Bpm }, true);
+    Task Add() => LogDialog.ShowAsync(Dialogs, PracticeLog.For(null), true);
 
     public void Dispose() => Store.Changed -= OnChanged;
 }

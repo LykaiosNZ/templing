@@ -27,7 +27,7 @@
     void AfterMenu(Func<Task> action) => _ = InvokeAsync(action);
 
     async Task Log() =>
-        await LogDialog.ShowAsync(Dialogs, new PracticeLog { PieceId = Piece.Id, PieceName = Piece.Name, Unit = Piece.Unit, SectionId = SectionId }, true);
+        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(Piece, SectionId), true);
 
     async Task Edit() => await PieceDialog.ShowAsync(Dialogs, Piece);
 

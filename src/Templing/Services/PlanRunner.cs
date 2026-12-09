@@ -13,7 +13,8 @@ public record PlanSummary(string PlanId, string Name, int Steps, int Done, int L
 /// Walks through a practice plan one step at a time: it controls the practice clock, the metronome and the timer from
 /// outside. Each step loads its piece, pins the step's intervals on the clock (and its tempo / trainer on the metronome),
 /// and starts the Metronome or the Timer; rest steps run a rest countdown. Logs of the session made meanwhile are the plan's.
-/// When a step finishes, <see cref="StepFinished"/> fires so the UI can log it (ask or auto) and move on.
+/// When a step reaches its end, the runner logs it (asking, or by itself with auto-log on) and moves on; leaving a step
+/// with practice time asks to log or discard it. Both go through <see cref="SessionSettler"/>, whose questions the UI answers.
 /// A free practice step pins only its intervals: the user plays anything on the Metronome or Timer, and the step ends
 /// when its intervals do, like a piece step. The runner counts its practice time itself (across pieces, since loading
 /// another piece starts a new practice session), and it's logged at the end, the piece chosen then.
@@ -27,6 +28,7 @@ public class PlanRunner
     private readonly MetronomeService _metro;
     private readonly TimerService _timer;
     private readonly DataStore _store;
+    private readonly SessionSettler _settler;
     private readonly NavigationManager _nav;
     private const string RunKey = "planrun";
 
@@ -35,9 +37,10 @@ public class PlanRunner
     private record RunState(string Id, string PlanId, int Index, List<string> Completed, int Logs, int LoggedSec, PracticePlan? Edited = null,
         double FreeSec = 0, double FreeLoggedSec = 0);
 
-    public PlanRunner(PracticeClock clock, PracticeSession session, MetronomeService metro, TimerService timer, DataStore store, NavigationManager nav)
+    public PlanRunner(PracticeClock clock, PracticeSession session, MetronomeService metro, TimerService timer, DataStore store,
+        SessionSettler settler, NavigationManager nav)
     {
-        _clock = clock; _session = session; _metro = metro; _timer = timer; _store = store; _nav = nav;
+        _clock = clock; _session = session; _metro = metro; _timer = timer; _store = store; _settler = settler; _nav = nav;
         _clock.Finished += OnClockFinished;
         _clock.Changed += OnClockChanged;
         _clock.Banked += OnClockBanked;
@@ -72,10 +75,16 @@ public class PlanRunner
     public double MinutesLeft => Plan == null ? 0
         : Plan.Steps.Skip(Index).Where(s => !Completed.Contains(s.Id)).Sum(s => s.TotalMinutes);
 
+    private bool Free => Current is { Kind: PlanStepKind.Free };
+    /// <summary>The step's practice time so far: a free step's own count (it spans pieces), else the practice session's.</summary>
+    public double StepTimeSec => Free ? FreeElapsedSec : _session.ActiveSec;
+    /// <summary>Practice time on this step that hasn't been logged.</summary>
+    public double UnloggedSec => Free ? FreeUnloggedSec : _session.ActiveSec;
+    /// <summary>The step has practice time to log or discard before leaving it (rests have none).</summary>
+    public bool HasUnlogged => UnloggedSec >= 1 && Current is { Kind: PlanStepKind.Piece or PlanStepKind.Free };
+
     public event Action? Changed;
-    /// <summary>An piece step finished on its own; the handler should log it and then call <see cref="AdvanceAsync"/>.</summary>
-    public event Func<PlanStep, Task>? StepFinished;
-    /// <summary>Somewhere asked to edit the running plan; the plan bar handles it (it owns the "log this step first?" questions).</summary>
+    /// <summary>Somewhere asked to edit the running plan; the plan bar handles it (it opens the plan's editor).</summary>
     public event Func<Task>? EditRequested;
     /// <summary>A run started (not one restored after a refresh). For <see cref="Analytics"/>.</summary>
     public event Action? RunStarted;
@@ -139,15 +148,34 @@ public class PlanRunner
     /// <summary>The previous step. Starts a piece step with <see cref="AppSettings.AutoStartPlanStepsOnSkip"/> on.</summary>
     public Task BackAsync() => GoToAsync(Math.Max(0, Index - 1), _store.Settings.AutoStartPlanStepsOnSkip);
 
-    /// <summary>Record a log saved for the current step (for the end-of-plan summary).</summary>
-    public async Task RecordLoggedAsync(int? seconds)
+    /// <summary>Finish step before its end: log it, always asking (even with auto-log on, since it didn't run its course), and move on. Backing out stays.</summary>
+    public async Task FinishStepAsync()
     {
-        Logs++;
-        LoggedSec += seconds ?? 0;
-        await SaveRunAsync();
+        if (Current is not { } s) return;
+        if (UnloggedSec >= 1 && !await LogStepAsync(s, ask: true)) return;
+        await AdvanceAsync();
     }
 
-    /// <summary>Called after the finished step was logged (or not): move to the next step, or end. With <see cref="AppSettings.AutoStartPlanSteps"/> on, a piece step starts straight away.</summary>
+    /// <summary>
+    /// Before leaving a step that's running or has practice time: log it, discard it, or keep going. Logging always
+    /// shows the log dialog (auto-log is only for steps that reach their end); backing out of it stays. False to stay.
+    /// </summary>
+    /// <param name="verb">What's about to happen, as a button ("Leave this step"); the title asks it.</param>
+    public async Task<bool> ConfirmLeaveAsync(string verb)
+    {
+        if (Current is not { } step) return true;
+        var title = string.Format(Strings.Common_Question, verb);
+        if (HasUnlogged)
+        {
+            var text = Free ? string.Format(Strings.PlanBar_UnloggedFree, Stats.Duration((int)UnloggedSec))
+                : string.Format(Strings.PlanBar_Unlogged, Stats.Duration((int)UnloggedSec), Describe(step));
+            return await _settler.AskAsync(title, text, Strings.Practice_LogIt, () => StepLog(step)) is Settled.Logged or Settled.Discarded;
+        }
+        if (!_clock.IsRunning) return true;
+        return await _settler.ConfirmStopAsync(title, step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning, verb);
+    }
+
+    /// <summary>Move to the next step, or end. With <see cref="AppSettings.AutoStartPlanSteps"/> on, a piece step starts straight away.</summary>
     public async Task AdvanceAsync()
     {
         if (Plan == null) return;
@@ -268,6 +296,39 @@ public class PlanRunner
         await _metro.UnpinTrainingAsync();
     }
 
+    /// <summary>
+    /// The step's log: the session's, as the plan's. A free step's is all its unlogged time (it spans pieces), on whatever
+    /// is loaded, and the piece is picked in the log dialog.
+    /// </summary>
+    private PracticeLog StepLog(PlanStep step)
+    {
+        var log = _session.BuildLog();
+        log.Source = LogSource.Plan;
+        if (step.SectionId != null) log.SectionId = step.SectionId;
+        if (step.Kind == PlanStepKind.Free) log.DurationSec = (int)Math.Round(FreeUnloggedSec);
+        return log;
+    }
+
+    /// <summary>Log the step, through the log dialog or saved as it is. False if backed out of the dialog.</summary>
+    private async Task<bool> LogStepAsync(PlanStep step, bool ask)
+    {
+        var log = StepLog(step);
+        if (ask) return await _settler.LogAsync(log);
+        await _settler.SaveAsync(log, string.Format(Strings.Practice_LoggedOf, Stats.Clock(log.DurationSec ?? 0), Describe(step)));
+        return true;
+    }
+
+    /// <summary>
+    /// The step reached its end: log it (asking, unless auto-log is on) and move on. Backing out of the dialog discards it.
+    /// A free step always asks, since only you know what it was spent on.
+    /// </summary>
+    private async Task SettleFinishedAsync(PlanStep step)
+    {
+        if (UnloggedSec >= 1 && !await LogStepAsync(step, ask: !_store.Settings.AutoLogPlanSteps || step.Kind == PlanStepKind.Free))
+            await _settler.DiscardAsync();
+        await AdvanceAsync();
+    }
+
     /// <summary>A log of the session made while a plan runs is the plan's.</summary>
     private void TagLog(PracticeLog log)
     {
@@ -351,7 +412,7 @@ public class PlanRunner
         {
             State = StepState.Finished;
             Changed?.Invoke();
-            if (StepFinished != null) await StepFinished.Invoke(s);
+            await SettleFinishedAsync(s);
         }
     }
 
@@ -364,21 +425,26 @@ public class PlanRunner
     }
 
     /// <summary>
-    /// Practice logged during a free step (as it ends, or with Log practice meanwhile) is the plan's, and no longer unlogged.
-    /// A log made there without a session (Log practice with nothing loaded) is marked as the plan's here.
+    /// The one place the run counts what was logged (for the summary): the plan's logs, from its steps or with Log
+    /// practice meanwhile. Anything logged during a free step is the plan's, and no longer unlogged; one made there
+    /// without a session (Log practice with nothing loaded) is marked as the plan's here.
     /// </summary>
     private async void OnLogAdded(PracticeLog log)
     {
-        if (Current is not { Kind: PlanStepKind.Free } || Plan is not { } plan) return;
+        if (Plan is not { } plan) return;
+        if (Free)
+        {
+            FreeLoggedSec += log.DurationSec ?? 0;
+            if (log.PlanId == null)
+            {
+                log.PlanId = plan.Id;
+                log.PlanName = plan.Name;
+                await _store.SaveLogAsync(log);
+            }
+        }
+        else if (log.PlanId != plan.Id) return; // something else, logged meanwhile (from the Library, say)
         Logs++;
         LoggedSec += log.DurationSec ?? 0;
-        FreeLoggedSec += log.DurationSec ?? 0;
-        if (log.PlanId == null)
-        {
-            log.PlanId = plan.Id;
-            log.PlanName = plan.Name;
-            await _store.SaveLogAsync(log);
-        }
         await SaveRunAsync();
         Changed?.Invoke();
     }

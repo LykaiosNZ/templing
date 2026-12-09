@@ -303,7 +303,7 @@ else
     async Task AddLogFor(string sectionId)
     {
         if (_piece == null) return;
-        await LogDialog.ShowAsync(Dialogs, new PracticeLog { PieceId = _piece.Id, PieceName = _piece.Name, Unit = _piece.Unit, SectionId = sectionId }, true);
+        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(_piece, sectionId), true);
     }
 
     public void Dispose() => Store.Changed -= OnChanged;
