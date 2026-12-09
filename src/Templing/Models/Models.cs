@@ -538,11 +538,7 @@ public record IntervalPreset
     public int Rounds { get; init; } = 1;
 }
 
-/// <summary>
-/// Practice settings. Most are the metronome's, but it also holds the app-wide volume (<see cref="Volume"/>, used by
-/// SoundOutput) and the Timer's countdown (<see cref="Timer"/>): they were here before the Timer and the sound were
-/// their own, and moving them would need a backup migration for nothing the user sees.
-/// </summary>
+/// <summary>The Metronome page's settings: count-in, click, accents, the beat display, its intervals and the speed trainer.</summary>
 public class MetronomeSettings : IMetronomeSettings
 {
     public bool CountIn { get; set; } = true;
