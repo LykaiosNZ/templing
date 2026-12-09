@@ -162,7 +162,8 @@ public class PlanRunner
     /// </summary>
     /// <param name="verb">What's about to happen, as a button ("Leave this step"); the title asks it.</param>
     /// <param name="why">Why it's asked, said first, if not the user's own press.</param>
-    public async Task<bool> ConfirmLeaveAsync(string verb, string? why = null)
+    /// <param name="cancel">Cancelled while asking (another navigation took over): nothing is done, and it stays.</param>
+    public async Task<bool> ConfirmLeaveAsync(string verb, string? why = null, CancellationToken cancel = default)
     {
         if (Current is not { } step) return true;
         var title = string.Format(Strings.Common_Question, verb);
@@ -170,10 +171,10 @@ public class PlanRunner
         {
             var text = Free ? string.Format(Strings.PlanBar_UnloggedFree, Stats.Duration((int)UnloggedSec))
                 : string.Format(Strings.PlanBar_Unlogged, Stats.Duration((int)UnloggedSec), Describe(step));
-            return await _settler.AskAsync(title, Because(why, text), Strings.Practice_LogIt, () => StepLog(step)) is Settled.Logged or Settled.Discarded;
+            return await _settler.AskAsync(title, Because(why, text), Strings.Practice_LogIt, () => StepLog(step), cancel: cancel) is Settled.Logged or Settled.Discarded;
         }
         if (!_clock.IsRunning) return true;
-        return await _settler.ConfirmStopAsync(title, Because(why, step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning), verb);
+        return await _settler.ConfirmStopAsync(title, Because(why, step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning), verb, cancel: cancel);
     }
 
     /// <summary>Move to the next step, or end. With <see cref="AppSettings.AutoStartPlanSteps"/> on, a piece step starts straight away.</summary>
@@ -294,9 +295,10 @@ public class PlanRunner
 
     /// <summary>
     /// Before opening <paramref name="to"/> (the Metronome's picker, a piece's practise buttons…): if it would leave the
-    /// step (<see cref="WouldLeaveStep"/>), with its intervals still pinned, ask to end the plan, and end it. False to stay.
+    /// step (<see cref="WouldLeaveStep"/>), ask to end the plan, and end it. False to stay. With <paramref name="cancel"/>
+    /// cancelled while asking (Back pressed with the question open), the plan carries on: that navigation isn't happening.
     /// </summary>
-    public async Task<bool> ConfirmOpenAsync(PracticeAddress? to)
+    public async Task<bool> ConfirmOpenAsync(PracticeAddress? to, CancellationToken cancel = default)
     {
         if (Plan is not { } plan || !WouldLeaveStep(to)) return true;
         var name = to!.Opens switch
@@ -306,21 +308,23 @@ public class PlanRunner
             _ => null,
         };
         var why = name != null ? string.Format(Strings.PlanBar_OpeningEnds, name, plan.Name) : string.Format(Strings.PlanBar_OtherEnds, plan.Name);
-        if (!await ConfirmEndAsync(why)) return false;
+        if (!await ConfirmEndAsync(why, cancel) || cancel.IsCancellationRequested) return false;
         await EndAsync();
         return true;
     }
 
     /// <summary>Before ending the plan: log or discard the step's practice time, or keep going (false).</summary>
     /// <param name="why">What ends it, said first, if not the user's own End.</param>
-    public async Task<bool> ConfirmEndAsync(string? why = null)
+    /// <param name="cancel">As <see cref="ConfirmLeaveAsync"/>.</param>
+    public async Task<bool> ConfirmEndAsync(string? why = null, CancellationToken cancel = default)
     {
-        if (HasUnlogged || _clock.IsRunning) return await ConfirmLeaveAsync(Strings.Plan_End, why);
+        if (HasUnlogged || _clock.IsRunning) return await ConfirmLeaveAsync(Strings.Plan_End, why, cancel);
         return await _settler.ConfirmStopAsync(Strings.Plan_EndTitle,
-            Because(why, string.Format(Strings.PlanBar_EndMessage, Index + 1, Plan?.Steps.Count)), Strings.Plan_End);
+            Because(why, string.Format(Strings.PlanBar_EndMessage, Index + 1, Plan?.Steps.Count)), Strings.Plan_End, cancel: cancel);
     }
 
-    private static string Because(string? why, string text) => why == null ? text : $"{why} {text}";
+    /// <summary>A question's text with why it's asked said first (two sentences, joined as the language joins them).</summary>
+    private static string Because(string? why, string text) => why == null ? text : string.Format(Strings.Common_TwoSentences, why, text);
 
     private string Path => _nav.ToBaseRelativePath(_nav.Uri).Split('?', '#')[0];
     private bool OnPage(string url) => string.Equals(Path, url, StringComparison.OrdinalIgnoreCase);

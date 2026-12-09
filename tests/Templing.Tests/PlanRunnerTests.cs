@@ -510,9 +510,55 @@ public class PlanRunnerTests
     public async Task The_runner_s_own_moves_don_t_leave_the_step()
     {
         var (runner, _, _, nav) = await Init();
-        Assert.False(Leaves(runner, nav.ToBaseRelativePath(nav.Uri)));
-        await runner.GoToAsync(2);
-        Assert.False(Leaves(runner, nav.ToBaseRelativePath(nav.Uri)));
+        bool Here() => Leaves(runner, nav.ToBaseRelativePath(nav.Uri));
+        Assert.False(Here()); // started on a piece step
+        await runner.AdvanceAsync();
+        Assert.Equal(PlanStepKind.Rest, runner.Current!.Kind);
+        Assert.False(Here());
+        await runner.AdvanceAsync();
+        Assert.Equal("s3", runner.Current!.Id);
+        Assert.False(Here());
+        var edited = Copy(runner.Plan!);
+        edited.Steps[2].PieceId = "a"; // the current step changed: it loads again, on its new page
+        await runner.ApplyEditAsync(edited, savePlan: false);
+        Assert.False(Here());
+
+        var (free, _, _, _, freeNav) = await InitFree();
+        Assert.False(free.WouldLeaveStep(Routes.ParsePractice(freeNav.ToBaseRelativePath(freeNav.Uri))));
+    }
+
+    [Fact]
+    public async Task Opening_a_piece_in_a_running_rest_asks_to_end_the_plan()
+    {
+        var (runner, p, _) = await InitPlaying(0);
+        await runner.GoToAsync(1);
+        p.Resting();
+
+        Assert.False(await runner.ConfirmOpenAsync(Routes.ParsePractice("metronome/piece/a")));
+        Assert.True(runner.Active);
+        Assert.True(p.Clock.IsRunning && !p.Clock.IsPaused, "Keep going carries on with the rest");
+        p.Prompts.Confirm = true;
+        Assert.True(await runner.ConfirmOpenAsync(Routes.ParsePractice("metronome/piece/a")));
+        Assert.False(runner.Active);
+        Assert.Equal(["End plan?", "End plan?"], p.Prompts.Asked);
+    }
+
+    [Theory]
+    [InlineData(true)]  // log
+    [InlineData(false)] // discard
+    public async Task Another_navigation_while_asking_leaves_the_plan_running(bool answer)
+    {
+        // Back pressed with the question open: that navigation isn't happening, so whatever the answer, nothing ends
+        var (runner, p, store) = await InitPlaying(120);
+        p.Prompts.LogOrDiscard = answer;
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        Assert.False(await runner.ConfirmOpenAsync(Routes.ParsePractice("metronome/piece/b"), cancelled.Token));
+
+        Assert.True(runner.Active);
+        Assert.Equal(120, p.Session.ActiveSec);
+        Assert.Empty(store.Logs);
     }
 
     [Theory]

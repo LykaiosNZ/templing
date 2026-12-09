@@ -241,28 +241,32 @@
 <OptionsRail @ref="_rail">
     <Strip>
         <RailToggle Title="@Strings.Trainer_Name" Icon="@Icons.Material.Rounded.TrendingUp" On="Metro.Training.Enabled" OnToggle="() => SetTraining(!Metro.Training.Enabled)" Disabled="Metro.TrainingPinned" />
-        <RailToggle Title="@Strings.Intervals_Name" Icon="@Icons.Material.Rounded.Timelapse" On="Metro.EffectiveIntervals.Enabled" OnToggle="() => SetIntervals(!Metro.Settings.Interval.Enabled)" Disabled="Clock.IntervalsPinned" />
+        <RailToggle Title="@Strings.Intervals_Name" Icon="@Icons.Material.Rounded.Timelapse" On="Metro.EffectiveIntervals.Enabled" OnToggle="() => SetIntervals(!Metro.Settings.Interval.Enabled)" Disabled="IntervalsLocked" />
         <RailToggle Title="@Strings.CountIn_Name" Icon="@Icons.Material.Rounded.HourglassTop" On="Metro.Settings.CountIn" OnToggle="() => SetCountIn(!Metro.Settings.CountIn)" />
     </Strip>
     <ChildContent>
-        <div class="rail-src">
-            <SourcePicker Label="@Strings.Nav_Metronome" BrowseTitle="@Strings.Metronome_LoadInto" FreeLabel="@Strings.Metronome_Free" Key="@SourceKey" Presets="true" Sections="true" OnPick="LoadSource" />
-            @if (Session.Source == PracticeSource.Preset)
-            {
-                <MoreMenu AriaLabel="@string.Format(Strings.Common_MoreFor, Session.Title)" Variant="Variant.Outlined" Placement="Placement.Left">
-                    <MudMenuItem Icon="@Icons.Material.Rounded.Save" OnClick="() => AfterMenu(SavePreset)">@Strings.Metronome_SaveChanges</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.ViewAgenda" OnClick="() => AfterMenu(EditPresetSections)">@Strings.Metronome_EditSections</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(RenamePreset)">@Strings.Common_RenameMenu</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(DeletePreset)">@Strings.Common_DeleteMenu</MudMenuItem>
-                </MoreMenu>
-            }
-            else if (Session.Source == PracticeSource.Free)
-            {
-                <MudTooltip Text="@Strings.Metronome_SaveAs" Placement="Placement.Left">
-                    <MudIconButton Icon="@Icons.Material.Rounded.Save" Variant="Variant.Outlined" aria-label="@Strings.Metronome_SaveAs" OnClick="SavePreset" />
-                </MudTooltip>
-            }
-        </div>
+        @* a plan holds what's practised: nothing else loads, and nothing is saved or deleted, until it ends *@
+        @if (!Runner.Active)
+        {
+            <div class="rail-src">
+                <SourcePicker Label="@Strings.Nav_Metronome" BrowseTitle="@Strings.Metronome_LoadInto" FreeLabel="@Strings.Metronome_Free" Key="@SourceKey" Presets="true" Sections="true" OnPick="LoadSource" />
+                @if (Session.Source == PracticeSource.Preset)
+                {
+                    <MoreMenu AriaLabel="@string.Format(Strings.Common_MoreFor, Session.Title)" Variant="Variant.Outlined" Placement="Placement.Left">
+                        <MudMenuItem Icon="@Icons.Material.Rounded.Save" OnClick="() => AfterMenu(SavePreset)">@Strings.Metronome_SaveChanges</MudMenuItem>
+                        <MudMenuItem Icon="@Icons.Material.Rounded.ViewAgenda" OnClick="() => AfterMenu(EditPresetSections)">@Strings.Metronome_EditSections</MudMenuItem>
+                        <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(RenamePreset)">@Strings.Common_RenameMenu</MudMenuItem>
+                        <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(DeletePreset)">@Strings.Common_DeleteMenu</MudMenuItem>
+                    </MoreMenu>
+                }
+                else if (Session.Source == PracticeSource.Free)
+                {
+                    <MudTooltip Text="@Strings.Metronome_SaveAs" Placement="Placement.Left">
+                        <MudIconButton Icon="@Icons.Material.Rounded.Save" Variant="Variant.Outlined" aria-label="@Strings.Metronome_SaveAs" OnClick="SavePreset" />
+                    </MudTooltip>
+                }
+            </div>
+        }
 
         @if (Session.Source == PracticeSource.Free)
         {
@@ -307,9 +311,9 @@
             <MudSwitch Disabled="Metro.TrainingPinned" T="bool" Value="tr.StopAtEnd" ValueChanged="v => Metro.ChangeTrainingAsync(t => t.StopAtEnd = v)" Color="Color.Primary" Label="@Strings.Trainer_StopAtEnd" Class="rail-line-switch" />
         </RailSection>
 
-        <RailSection Title="@Strings.Intervals_Name" Icon="@Icons.Material.Rounded.Timelapse" On="Metro.EffectiveIntervals.Enabled" OnChanged="SetIntervals" Disabled="Clock.IntervalsPinned">
+        <RailSection Title="@Strings.Intervals_Name" Icon="@Icons.Material.Rounded.Timelapse" On="Metro.EffectiveIntervals.Enabled" OnChanged="SetIntervals" Disabled="IntervalsLocked">
             <IntervalsEditor Settings="Metro.Settings.Interval" Presets="Settings.Current.MetronomeIntervalPresets ?? IntervalPresets.Metronome" Changed="c => Metro.ChangeSettingsAsync(s => c(s.Interval))"
-                             Locked="Clock.Pinned" LockedNote="@Strings.Plan_SetByStep" />
+                             Locked="LockedIntervals" LockedNote="@LockedNote" />
         </RailSection>
 
         <RailSection Title="@Strings.CountIn_Name" Icon="@Icons.Material.Rounded.HourglassTop" On="Metro.Settings.CountIn" OnChanged="SetCountIn">
@@ -331,6 +335,10 @@
     [Parameter] public string? SectionId { get; set; }
     [Parameter] public string? PresetId { get; set; }
     OptionsRail? _rail;
+    /// <summary>The intervals can't change while a plan runs: a step's pinned ones, else (a rest) your own, as they are.</summary>
+    Intervals? LockedIntervals => Clock.Pinned ?? (Runner.Active ? Metro.EffectiveIntervals : null);
+    bool IntervalsLocked => LockedIntervals != null;
+    string LockedNote => Clock.IntervalsPinned ? Strings.Plan_SetByStep : Strings.Plan_LockedWhileRunning;
     bool HasScore => Session.Source == PracticeSource.Piece && Session.Piece is { ScoreFileId: not null };
 
     int CurStep => Metro.PlayingStep;

@@ -11,7 +11,7 @@
 @code {
     async Task KeepToStep(LocationChangingContext ctx)
     {
-        if (!await Runner.ConfirmOpenAsync(Routes.ParsePractice(Nav, ctx.TargetLocation)) && !ctx.CancellationToken.IsCancellationRequested)
+        if (!await Runner.ConfirmOpenAsync(Routes.ParsePractice(Nav, ctx.TargetLocation), ctx.CancellationToken) && !ctx.CancellationToken.IsCancellationRequested)
             ctx.PreventNavigation();
     }
 }
