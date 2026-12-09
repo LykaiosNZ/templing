@@ -192,7 +192,12 @@
     // parameters above are only there for the router to fill in).
     string? _loaded;
     protected override Task OnParametersSetAsync() => LoadAddressAsync();
-    void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(LoadAddressAsync);
+    // DispatchExceptionAsync: a load that fails here is reported like one from OnParametersSetAsync, not dropped
+    void OnLocationChanged(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(async () =>
+    {
+        try { await LoadAddressAsync(); }
+        catch (Exception ex) { await DispatchExceptionAsync(ex); }
+    });
 
     async Task LoadAddressAsync()
     {

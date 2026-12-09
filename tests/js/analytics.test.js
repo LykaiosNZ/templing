@@ -27,6 +27,10 @@ describe('the analytics fold', () => {
         expect(sent.startsWith(site)).toBe(true);
     });
 
+    it.each(contract.templates)('sends %s/ (a trailing slash) without its ids', template => {
+        expect(fold(address(template) + '/')).not.toContain(ID);
+    });
+
     it.each(contract.templates.filter(t => !t.includes('{')))('sends %s as it is', template => {
         expect(fold(site + template)).toBe(site + template);
     });

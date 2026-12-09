@@ -30,7 +30,8 @@ public class RoutesTests
     /// <summary>Whether a link (base-relative, no leading slash) is an address the router has.</summary>
     static bool Routed(string link)
     {
-        var parts = link.Split('?', '#')[0].Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var path = new Uri(new Uri("https://example.com/templing/"), link).AbsolutePath["/templing/".Length..];
+        var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
         return Templates.Any(t =>
         {
             var segs = t.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -50,6 +51,7 @@ public class RoutesTests
     public void Every_link_is_an_address_the_router_has(string link)
     {
         Assert.False(link.StartsWith('/'), "links are relative to <base href>");
+        Assert.False(string.IsNullOrWhiteSpace(link), "MudBlazor draws a button with a blank Href as a plain button");
         Assert.True(Routed(link), link);
     }
 

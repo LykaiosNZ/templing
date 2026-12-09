@@ -39,7 +39,7 @@
         function templingUmami(type, payload) {
             if (!templingAnalyticsOn) return false;   // switched off after the tracker loaded: send nothing
             if (payload && payload.referrer) payload.referrer = payload.referrer.split(/[?#]/)[0];
-            if (payload && payload.url) payload.url = payload.url.split(/[?#]/)[0].replace(/\/(library|piece|preset|plans)\/[^/]+(\/[^/]+)?$/, function (m, kind, sub) { return '/' + kind + '/:id' + (sub ? '/:section' : ''); });
+            if (payload && payload.url) payload.url = payload.url.split(/[?#]/)[0].replace(/\/(library|piece|preset|plans)\/[^/]+(\/[^/]+)?\/?$/, function (m, kind, sub) { return '/' + kind + '/:id' + (sub ? '/:section' : ''); });
             return payload;
         }
         // on: load the tracker (once), which counts the current page; off: it stays loaded but sends nothing
