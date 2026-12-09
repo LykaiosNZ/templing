@@ -24,7 +24,7 @@ public class SettingsService(DataStore store)
 
     public const int SaveDelayMs = 400;
     private CancellationTokenSource? _save;
-    private Task _pendingSave = Task.CompletedTask;
+    private Task _lastWrite = Task.CompletedTask;
 
     /// <summary>Change the settings and save them now.</summary>
     public async Task ChangeAsync(Action<AppSettings> change)
@@ -42,20 +42,24 @@ public class SettingsService(DataStore store)
         change(store.StoredSettings);
         CancelSave();
         var cts = _save = new CancellationTokenSource();
-        _pendingSave = SaveLaterAsync(cts.Token);
+        _ = SaveLaterAsync(cts.Token);
     }
 
-    /// <summary>Writes a pending <see cref="ChangeSoon"/> now (before a reload; also lets tests wait for it).</summary>
+    /// <summary>
+    /// Writes a pending <see cref="ChangeSoon"/> now, and waits for any write already under way (before a reload, which
+    /// would cut one off; also lets tests wait for them).
+    /// </summary>
     public async Task FlushAsync()
     {
-        if (_save is null) { await _pendingSave; return; }
-        await SaveAsync();
+        if (_save is not null) await SaveAsync();
+        await _lastWrite;
     }
 
     private async Task SaveAsync()
     {
         CancelSave();
-        await store.PutSettingsAsync();
+        var write = _lastWrite = store.PutSettingsAsync(); // each write is of the whole object, so the last one has every change
+        await write;
         Changed?.Invoke();
     }
 

@@ -76,4 +76,20 @@ public class SettingsServiceTests
         Assert.Equal(6, js.Db.Row<AppSettings>("settings", "app")!.MetronomeIntervalPresets![0].Rounds);
         Assert.Equal(4, preset.Rounds); // the old one is as it was
     }
+
+    [Fact]
+    public async Task Flushing_waits_for_a_write_under_way()
+    {
+        var (store, js) = await FakeJs.StoreAsync();
+        var settings = new SettingsService(store);
+        var hold = js.Db.HoldPuts = new TaskCompletionSource();
+        var change = settings.ChangeAsync(s => s.WeeklyGoalMin = 9);
+
+        var flush = settings.FlushAsync();
+        Assert.False(flush.IsCompleted); // a reload now would cut the write off
+        hold.SetResult();
+        await flush;
+        Assert.Equal(9, js.Db.Row<AppSettings>("settings", "app")!.WeeklyGoalMin);
+        await change;
+    }
 }

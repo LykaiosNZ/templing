@@ -223,6 +223,7 @@
         Clock.Changed += OnClockChanged;
         Session.Changed += OnChanged;
         Runner.Changed += OnChanged;
+        Settings.Changed += OnChanged; // the countdown, its cues, the interval presets
         Nav.LocationChanged += OnLocationChanged;
     }
 
@@ -254,6 +255,7 @@
         Clock.Changed -= OnClockChanged;
         Session.Changed -= OnChanged;
         Runner.Changed -= OnChanged;
+        Settings.Changed -= OnChanged;
         Nav.LocationChanged -= OnLocationChanged;
     }
 }

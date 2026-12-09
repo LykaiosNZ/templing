@@ -307,6 +307,7 @@
     protected override void OnInitialized()
     {
         Updates.Changed += OnUpdate;
+        Settings.Changed += OnUpdate; // the app bar changes some (dark mode, the volume)
         if (Restored == 1)
         {
             Snackbar.Add(string.Format(Strings.Settings_RestoredAll, Strings.Backup_Pieces.Plural(Store.Pieces.Count), Strings.Backup_Logs.Plural(Store.Logs.Count)), Severity.Success);
@@ -315,7 +316,7 @@
     }
 
     void OnUpdate() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Updates.Changed -= OnUpdate;
+    public void Dispose() { Updates.Changed -= OnUpdate; Settings.Changed -= OnUpdate; }
 
     Task Change(Action<AppSettings> change) => Settings.ChangeAsync(change);
 
