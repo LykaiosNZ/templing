@@ -349,7 +349,7 @@ public class PlanRunner
         var log = _session.BuildLog();
         log.Source = LogSource.Plan;
         if (step.SectionId != null) log.SectionId = step.SectionId;
-        if (step.Kind == PlanStepKind.Free) log.DurationSec = (int)Math.Round(FreeUnloggedSec);
+        if (step.Kind == PlanStepKind.Free) log.DurationSec = Stats.WholeSeconds(FreeUnloggedSec);
         return log;
     }
 

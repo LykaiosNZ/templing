@@ -159,9 +159,16 @@ public static class Stats
     public static string Sec(int n) => string.Format(Strings.Time_Sec, n);
     static string Join(params string[] parts) => string.Join(Strings.Time_Join, parts);
 
+    /// <summary>
+    /// Elapsed time in whole seconds, as a clock shows it: the seconds that have passed, the part-second not yet.
+    /// <see cref="Clock"/> shows this, and a log of practice time saves it, so the two always agree.
+    /// (The tiny allowance keeps sums of reports like 0.1 + 0.2 from losing a second.)
+    /// </summary>
+    public static int WholeSeconds(double sec) => (int)Math.Floor(Math.Max(0, sec) + 1e-6);
+
     public static string Clock(double sec)
     {
-        var ts = TimeSpan.FromSeconds(Math.Max(0, sec));
+        var ts = TimeSpan.FromSeconds(WholeSeconds(sec));
         return ts.TotalHours >= 1 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
     }
 
