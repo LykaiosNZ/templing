@@ -93,8 +93,8 @@ export function configure(json) {
 export const loadSound = audio.loadSound;
 
 // A new tempo while playing takes effect now, not from the next beat: the beat that's due is moved to where it falls
-// at the new tempo, keeping how far through the beat we are. (The next beat was timed at the old tempo, so a change
-// used to wait for it: laggy and snapped to the beat, and at slow tempos you could hear it.)
+// at the new tempo, keeping how far through the beat we are. Waiting for that beat, timed at the old tempo, would lag
+// and snap the change to the beat, which at slow tempos you can hear.
 function retime(before, after) {
     if (!(before > 0) || !(after > 0) || Math.abs(before - after) < 1e-9) return;
     if (clock.isPaused() || (clock.phase() !== PHASE.work && clock.phase() !== PHASE.countin)) return;
