@@ -85,6 +85,29 @@ public class RoutesTests
     public void A_practice_page_with_nothing_to_load_reads_as_the_page_as_it_is(string path, PracticePage page) =>
         Assert.Equal(new PracticeAddress(page, null), Routes.ParsePractice(path));
 
+    sealed class SubpathNav : NavigationManager
+    {
+        public SubpathNav() => Initialize("https://example.com/templing/", "https://example.com/templing/metronome");
+    }
+
+    /// <summary>
+    /// A navigation's target is the address as the app gave it: relative from NavigateTo (a plan moving to its next
+    /// step), absolute from a link. Both read the same, under the subpath the app is served from.
+    /// </summary>
+    [Theory]
+    [InlineData("timer")]
+    [InlineData("https://example.com/templing/timer")]
+    public void A_navigation_target_reads_relative_or_absolute(string target) =>
+        Assert.Equal(new PracticeAddress(PracticePage.Timer, null), Routes.ParsePractice(new SubpathNav(), target));
+
+    [Fact]
+    public void A_relative_target_with_an_id_reads_back_as_what_it_opens()
+    {
+        var link = Routes.MetronomePiece("a b/c", "s1");
+        Assert.Equal(new PracticeAddress(PracticePage.Metronome, new OpensPiece("a b/c", "s1")), Routes.ParsePractice(new SubpathNav(), link));
+        Assert.Null(Routes.ParsePractice(new SubpathNav(), Routes.Library));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("library")]
