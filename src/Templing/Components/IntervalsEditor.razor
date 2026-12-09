@@ -33,7 +33,7 @@
 
 @code {
     /// <summary>The settings to show (changed by whoever handles <see cref="Changed"/>).</summary>
-    [Parameter, EditorRequired] public IntervalSettings Settings { get; set; } = default!;
+    [Parameter, EditorRequired] public IIntervalSettings Settings { get; set; } = default!;
     /// <summary>The presets "Load preset" offers.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<IntervalPreset> Presets { get; set; } = [];
     /// <summary>A change to make to the settings: make it (and save it) and pass them on.</summary>
@@ -44,7 +44,7 @@
     [Parameter] public string? LockedNote { get; set; }
 
     /// <summary>What the fields show: the locked intervals (a copy, never saved), else the settings.</summary>
-    IntervalSettings Shown => Locked is { } e
+    IIntervalSettings Shown => Locked is { } e
         ? new IntervalSettings { Enabled = true, WorkMin = e.WorkSec / 60, RestMin = e.RestSec / 60, Rounds = e.Rounds, VoiceCues = Settings.VoiceCues }
         : Settings;
 

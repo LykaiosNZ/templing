@@ -62,4 +62,18 @@ public class SettingsServiceTests
         await Task.Delay(SettingsService.SaveDelayMs + 300, TestContext.Current.CancellationToken);
         Assert.Equal(1, js.Db.Calls.Count(c => c.fn == "put"));
     }
+
+    [Fact]
+    public async Task Saved_interval_presets_load_and_a_change_replaces_them()
+    {
+        var saved = new AppSettings { MetronomeIntervalPresets = [new IntervalPreset { WorkMin = 3, RestMin = 0.5, Rounds = 4 }] };
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("settings", saved));
+        var settings = new SettingsService(store);
+        var preset = Assert.Single(settings.Current.MetronomeIntervalPresets!);
+        Assert.Equal((3.0, 0.5, 4), (preset.WorkMin, preset.RestMin, preset.Rounds));
+
+        await settings.ChangeAsync(s => s.MetronomeIntervalPresets = [preset with { Rounds = 6 }]);
+        Assert.Equal(6, js.Db.Row<AppSettings>("settings", "app")!.MetronomeIntervalPresets![0].Rounds);
+        Assert.Equal(4, preset.Rounds); // the old one is as it was
+    }
 }

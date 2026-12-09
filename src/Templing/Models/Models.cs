@@ -466,7 +466,93 @@ public enum NewBarStyle { Clear, Fade, EmptyOut }
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PulseIntensity { Subtle, Medium, Strong }
 
-public class TrainingSettings
+// ---- Settings, and the read-only views of them that everything but SettingsService's changes gets.
+// The classes are what's stored and backed up (with setters, for JSON); SettingsService.Current hands out the views, so
+// a write that doesn't go through the service doesn't compile.
+
+/// <summary>A speed trainer, read only (the user's own is in settings; a piece's or a plan step's is the metronome's).</summary>
+public interface ITrainingSettings
+{
+    bool Enabled { get; }
+    double Start { get; }
+    double End { get; }
+    RampMode Mode { get; }
+    double DurationMin { get; }
+    int EveryBars { get; }
+    double Increment { get; }
+    int? Steps { get; }
+    int StepCount { get; }
+    int MaxSteps { get; }
+    IReadOnlyList<double> Levels();
+    bool StopAtEnd { get; }
+}
+
+/// <summary>Work / rest intervals, read only.</summary>
+public interface IIntervalSettings
+{
+    bool Enabled { get; }
+    double WorkMin { get; }
+    double RestMin { get; }
+    int Rounds { get; }
+    bool VoiceCues { get; }
+}
+
+/// <summary>The practice settings, read only. See <see cref="MetronomeSettings"/>.</summary>
+public interface IMetronomeSettings
+{
+    bool CountIn { get; }
+    int CountInBars { get; }
+    double Volume { get; }
+    string Sound { get; }
+    bool AccentFirst { get; }
+    bool Flash { get; }
+    bool TempoSlider { get; }
+    BeatDisplayStyle BeatDisplay { get; }
+    BeatFill BeatFill { get; }
+    NewBarStyle NewBar { get; }
+    bool BarPulse { get; }
+    PulseIntensity BarPulseIntensity { get; }
+    bool MarkFirstBeat { get; }
+    bool ShowSubdivisions { get; }
+    bool ThinSubdivisions { get; }
+    ITrainingSettings Training { get; }
+    IIntervalSettings Interval { get; }
+    IIntervalSettings Timer { get; }
+}
+
+/// <summary>Custom theme colours, read only. See <see cref="CustomColours"/>.</summary>
+public interface ICustomColours
+{
+    IReadOnlyDictionary<string, string> Light { get; }
+    IReadOnlyDictionary<string, string> Dark { get; }
+    IReadOnlyDictionary<string, string> For(bool dark);
+}
+
+/// <summary>The app's settings, read only (<c>SettingsService.Current</c>). See <see cref="AppSettings"/>.</summary>
+public interface IAppSettings
+{
+    bool DarkMode { get; }
+    bool NavFolded { get; }
+    IMetronomeSettings Metronome { get; }
+    /// <summary>The free metronome's tempo map, as a copy: a <see cref="Section"/> can be changed in place.</summary>
+    List<Section> CopyFreeSections();
+    bool FreePlayThrough { get; }
+    string? FreeSound { get; }
+    int WeeklyGoalMin { get; }
+    bool LibraryList { get; }
+    bool PlansList { get; }
+    IReadOnlyList<IntervalPreset>? MetronomeIntervalPresets { get; }
+    IReadOnlyList<IntervalPreset>? TimerIntervalPresets { get; }
+    bool AutoLogPlanSteps { get; }
+    bool AutoStartPlanSteps { get; }
+    bool AutoStartPlanStepsOnSkip { get; }
+    bool CompressBackups { get; }
+    ICustomColours? Colours { get; }
+    bool Analytics { get; }
+    string? Language { get; }
+}
+
+public class TrainingSettings : ITrainingSettings
 {
     public bool Enabled { get; set; }
     public double Start { get; set; } = 80;
@@ -506,7 +592,7 @@ public class TrainingSettings
     public bool StopAtEnd { get; set; }
 }
 
-public class IntervalSettings
+public class IntervalSettings : IIntervalSettings
 {
     public bool Enabled { get; set; }
     public double WorkMin { get; set; } = 5;
@@ -515,12 +601,15 @@ public class IntervalSettings
     public bool VoiceCues { get; set; } = true;
 }
 
-/// <summary>A "Load preset" choice for intervals (Settings > Interval presets): work / rest minutes, rounds (0 = endless).</summary>
-public class IntervalPreset
+/// <summary>
+/// A "Load preset" choice for intervals (Settings > Interval presets): work / rest minutes, rounds (0 = endless).
+/// Immutable: an edit is a new preset (<c>with</c>), in a new list given to SettingsService.
+/// </summary>
+public record IntervalPreset
 {
-    public double WorkMin { get; set; } = 5;
-    public double RestMin { get; set; }
-    public int Rounds { get; set; } = 1;
+    public double WorkMin { get; init; } = 5;
+    public double RestMin { get; init; }
+    public int Rounds { get; init; } = 1;
 }
 
 /// <summary>
@@ -528,7 +617,7 @@ public class IntervalPreset
 /// SoundOutput) and the Timer's countdown (<see cref="Timer"/>): they were here before the Timer and the sound were
 /// their own, and moving them would need a backup migration for nothing the user sees.
 /// </summary>
-public class MetronomeSettings
+public class MetronomeSettings : IMetronomeSettings
 {
     public bool CountIn { get; set; } = true;
     public int CountInBars { get; set; } = 1;
@@ -564,9 +653,13 @@ public class MetronomeSettings
     public IntervalSettings Interval { get; set; } = new();
     /// <summary>The Timer page's countdown (always on; separate from the metronome's intervals).</summary>
     public IntervalSettings Timer { get; set; } = new() { Enabled = true, WorkMin = 10, RestMin = 0, Rounds = 1 };
+
+    ITrainingSettings IMetronomeSettings.Training => Training;
+    IIntervalSettings IMetronomeSettings.Interval => Interval;
+    IIntervalSettings IMetronomeSettings.Timer => Timer;
 }
 
-public class AppSettings
+public class AppSettings : IAppSettings
 {
     public string Id { get; set; } = "app";
     public bool DarkMode { get; set; } = true;
@@ -603,14 +696,24 @@ public class AppSettings
     /// in index.html, which starts Blazor in it; changing it reloads the app.
     /// </summary>
     public string? Language { get; set; }
+
+    IMetronomeSettings IAppSettings.Metronome => Metronome;
+    List<Section> IAppSettings.CopyFreeSections() => FreeSections.Select(s => s.Clone()).ToList();
+    IReadOnlyList<IntervalPreset>? IAppSettings.MetronomeIntervalPresets => MetronomeIntervalPresets;
+    IReadOnlyList<IntervalPreset>? IAppSettings.TimerIntervalPresets => TimerIntervalPresets;
+    ICustomColours? IAppSettings.Colours => Colours;
 }
 
 /// <summary>Colours the user picked, per mode: slot key (ThemeColours.Slots) → "#rrggbb". Slots not listed use the built-in colour.</summary>
-public class CustomColours
+public class CustomColours : ICustomColours
 {
     public Dictionary<string, string> Light { get; set; } = new();
     public Dictionary<string, string> Dark { get; set; } = new();
     public Dictionary<string, string> For(bool dark) => dark ? Dark : Light;
+
+    IReadOnlyDictionary<string, string> ICustomColours.Light => Light;
+    IReadOnlyDictionary<string, string> ICustomColours.Dark => Dark;
+    IReadOnlyDictionary<string, string> ICustomColours.For(bool dark) => For(dark);
 
     /// <summary>
     /// "#rrggbb" (or "#rrggbbaa"), the only form a colour may take. Colours are written into a style sheet

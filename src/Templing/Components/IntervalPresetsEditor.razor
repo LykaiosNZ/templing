@@ -1,6 +1,6 @@
 @* Settings > Interval presets: the "Load preset" choices for the Metronome's intervals or the Timer's countdown.
    Rows of Work / Rest / Rounds, plus Add preset and Reset to defaults. A null list means the built-in defaults; the
-   first edit saves a copy, so the shared defaults are never changed. *@
+   first edit saves a copy. Each edit hands on a new list (ListChanged) and never changes the one it was given. *@
 
 <div class="preset-editor">
     <div class="preset-list" role="list" aria-label="@Name">
@@ -10,11 +10,11 @@
             var p = Items[i];
             var n = i + 1;
             <div class="preset-row" role="listitem">
-                <DurationInput Seconds="p.WorkMin * 60" SecondsChanged="v => Edit(idx, x => x.WorkMin = (v ?? 15) / 60)" Label="@Strings.Intervals_Work" AriaLabel="@string.Format(Strings.Presets_Work, n)"
+                <DurationInput Seconds="p.WorkMin * 60" SecondsChanged="v => Edit(idx, x => x with { WorkMin = (v ?? 15) / 60 })" Label="@Strings.Intervals_Work" AriaLabel="@string.Format(Strings.Presets_Work, n)"
                                MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <DurationInput Seconds="p.RestMin * 60" SecondsChanged="v => Edit(idx, x => x.RestMin = (v ?? 0) / 60)" Label="@Strings.Intervals_Rest" AriaLabel="@string.Format(Strings.Presets_Rest, n)"
+                <DurationInput Seconds="p.RestMin * 60" SecondsChanged="v => Edit(idx, x => x with { RestMin = (v ?? 0) / 60 })" Label="@Strings.Intervals_Rest" AriaLabel="@string.Format(Strings.Presets_Rest, n)"
                                MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <RoundsInput Rounds="p.Rounds" RoundsChanged="v => Edit(idx, x => x.Rounds = v)" AriaName="@string.Format(Strings.Presets_Rounds, n)" />
+                <RoundsInput Rounds="p.Rounds" RoundsChanged="v => Edit(idx, x => x with { Rounds = v })" AriaName="@string.Format(Strings.Presets_Rounds, n)" />
                 <MudTooltip Text="@Strings.Common_Remove">
                     <MudIconButton Icon="@Icons.Material.Rounded.Close" Size="Size.Small" aria-label="@string.Format(Strings.Presets_Remove, n)" OnClick="() => Remove(idx)" />
                 </MudTooltip>
@@ -33,7 +33,7 @@
 
 @code {
     /// <summary>The saved presets, or null for <see cref="Defaults"/>.</summary>
-    [Parameter] public List<IntervalPreset>? List { get; set; }
+    [Parameter] public IReadOnlyList<IntervalPreset>? List { get; set; }
     [Parameter] public EventCallback<List<IntervalPreset>?> ListChanged { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<IntervalPreset> Defaults { get; set; } = Array.Empty<IntervalPreset>();
     /// <summary>Accessible name of the list, e.g. "Metronome interval presets".</summary>
@@ -41,13 +41,13 @@
 
     IReadOnlyList<IntervalPreset> Items => List ?? Defaults;
 
-    // the saved list, copying the defaults on the first edit
-    List<IntervalPreset> Own() => List ?? Defaults.Select(d => new IntervalPreset { WorkMin = d.WorkMin, RestMin = d.RestMin, Rounds = d.Rounds }).ToList();
+    // a new list to change and hand on (the defaults on the first edit): presets are immutable, so a copy of the list is enough
+    List<IntervalPreset> Own() => [.. Items];
 
-    Task Edit(int i, Action<IntervalPreset> change)
+    Task Edit(int i, Func<IntervalPreset, IntervalPreset> change)
     {
         var list = Own();
-        change(list[i]);
+        list[i] = change(list[i]);
         return ListChanged.InvokeAsync(list);
     }
 

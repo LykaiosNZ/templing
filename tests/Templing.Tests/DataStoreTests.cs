@@ -56,9 +56,11 @@ public class DataStoreTests
     [Fact]
     public async Task An_empty_database_gets_default_settings()
     {
-        var (store, _) = await FakeJs.StoreAsync();
-        Assert.Equal("app", store.Settings.Id);
+        var (store, js) = await FakeJs.StoreAsync();
+        Assert.Equal(new AppSettings().WeeklyGoalMin, store.Settings.WeeklyGoalMin);
         Assert.Empty(store.Pieces);
+        await store.ChangeSettingsAsync(s => s.DarkMode = false);
+        Assert.NotNull(js.Db.Row<AppSettings>("settings", "app")); // saved as the one settings row
     }
 
     [Fact]

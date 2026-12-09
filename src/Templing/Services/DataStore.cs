@@ -28,8 +28,11 @@ public class DataStore(IJSRuntime js)
     private List<PieceGroup> _groups = new();
     /// <summary>Read only: change it through the save and delete methods, which keep the lookups and <see cref="Changed"/> in step.</summary>
     public IReadOnlyList<PieceGroup> Groups => _groups;
-    /// <summary>The settings, as loaded. Change them only through <see cref="SettingsService"/> (the UI reads them there too).</summary>
-    public AppSettings Settings { get; private set; } = new();
+    private AppSettings _settings = new();
+    /// <summary>The settings, read only. The UI reads them through <see cref="SettingsService.Current"/>, and changes them there.</summary>
+    public IAppSettings Settings => _settings;
+    /// <summary>The settings object itself: for <see cref="SettingsService"/> to change and <see cref="Backup"/> to write out. Nothing else.</summary>
+    internal AppSettings StoredSettings => _settings;
     public bool Loaded { get; private set; }
     /// <summary>
     /// The demo build (<see cref="AppInfo.Demo"/>): db.js keeps everything in memory, seeded with sample data
@@ -74,8 +77,8 @@ public class DataStore(IJSRuntime js)
         _groups = await GetAll<PieceGroup>("groups");
         SortGroups();
         var settings = await GetAll<AppSettings>("settings");
-        Settings = settings.FirstOrDefault() ?? new AppSettings();
-        Settings.Colours?.Clean();
+        _settings = settings.FirstOrDefault() ?? new AppSettings();
+        _settings.Colours?.Clean();
         _pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         Loaded = true;
         Notify();
@@ -272,15 +275,15 @@ public class DataStore(IJSRuntime js)
     // Only SettingsService changes and saves them (it raises its own Changed, not this store's).
 
     /// <summary>Writes the settings as they are. For <see cref="SettingsService"/>.</summary>
-    internal Task PutSettingsAsync() => Put("settings", Settings);
+    internal Task PutSettingsAsync() => Put("settings", _settings);
 
     /// <summary>Replaces all settings (<see cref="Backup.RestoreAsync"/>). Reload the app afterwards: open pages hold the old ones.</summary>
     internal async Task ReplaceSettingsAsync(AppSettings settings)
     {
         settings.Id = "app";
         settings.Colours?.Clean();   // a backup's colours go into a style sheet: only real colours
-        Settings = settings;
-        await Put("settings", Settings);
+        _settings = settings;
+        await Put("settings", _settings);
     }
 
     // ---------- Bulk ----------
