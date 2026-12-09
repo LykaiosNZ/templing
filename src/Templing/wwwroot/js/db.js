@@ -78,16 +78,6 @@ export function clear(store) {
     return tx(store, 'readwrite', os => os.clear());
 }
 
-// data: a string, or UTF-8 bytes (a backup), which Blazor passes as they are
-export function download(filename, data, mime) {
-    const blob = new Blob([data], { type: mime || 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 // ---- rows kept as they are (structured clone, not JSON): link.js's 'devices', whose keys are CryptoKeys
 export async function getRows(store) {
     return (await tx(store, 'readonly', os => os.getAll())) || [];

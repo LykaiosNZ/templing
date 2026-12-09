@@ -28,6 +28,7 @@ public class PlanRunner
     private readonly MetronomeService _metro;
     private readonly TimerService _timer;
     private readonly DataStore _store;
+    private readonly SessionStore _saved;
     private readonly SessionSettler _settler;
     private readonly NavigationManager _nav;
     private readonly FireAndForget _fire;
@@ -39,9 +40,9 @@ public class PlanRunner
         double FreeSec = 0, double FreeLoggedSec = 0);
 
     public PlanRunner(PracticeClock clock, PracticeSession session, MetronomeService metro, TimerService timer, DataStore store,
-        SessionSettler settler, NavigationManager nav, FireAndForget fire)
+        SessionStore saved, SessionSettler settler, NavigationManager nav, FireAndForget fire)
     {
-        _clock = clock; _session = session; _metro = metro; _timer = timer; _store = store; _settler = settler; _nav = nav; _fire = fire;
+        _clock = clock; _session = session; _metro = metro; _timer = timer; _store = store; _saved = saved; _settler = settler; _nav = nav; _fire = fire;
         _clock.Finished += OnClockFinished;
         _clock.Changed += OnClockChanged;
         _clock.Banked += OnClockBanked;
@@ -124,11 +125,9 @@ public class PlanRunner
     public async Task RestoreAsync()
     {
         if (Plan != null) return;
-        RunState? run;
-        try { run = JsonSerializer.Deserialize<RunState>(await _store.GetSessionAsync(RunKey) ?? "null", DataStore.Json); }
-        catch (JsonException) { run = null; }
+        var run = await _saved.GetAsync<RunState>(RunKey);
         var plan = _store.GetPlan(run?.PlanId);
-        if (run == null || plan == null || plan.Steps.Count == 0) { await _store.RemoveSessionAsync(RunKey); return; }
+        if (run == null || plan == null || plan.Steps.Count == 0) { await _saved.RemoveAsync(RunKey); return; }
         EditedForSession = run.Edited is { Steps.Count: > 0 };
         if (EditedForSession) plan = run.Edited!;
         Plan = plan;
@@ -245,7 +244,7 @@ public class PlanRunner
         Summary = finished && Plan != null ? new PlanSummary(Plan.Id, Plan.Name, Plan.Steps.Count, Completed.Count, Logs, LoggedSec) : null;
         Plan = null;
         EditedForSession = false;
-        await _store.RemoveSessionAsync(RunKey);
+        await _saved.RemoveAsync(RunKey);
         Changed?.Invoke();
         if (Summary != null) RunFinished?.Invoke();
     }
@@ -387,7 +386,7 @@ public class PlanRunner
     }
 
     private Task SaveRunAsync() => Plan == null ? Task.CompletedTask
-        : _store.PutSessionAsync(new RunState(RunKey, Plan.Id, Index, Completed.ToList(), Logs, LoggedSec, EditedForSession ? Plan : null, FreeBankedSec, FreeLoggedSec));
+        : _saved.PutAsync(new RunState(RunKey, Plan.Id, Index, Completed.ToList(), Logs, LoggedSec, EditedForSession ? Plan : null, FreeBankedSec, FreeLoggedSec));
 
     /// <summary>
     /// Load the current step. Rests start on their own unless restoring; a piece step only when the plan moved on by itself and the setting is on.

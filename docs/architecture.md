@@ -27,6 +27,10 @@ flowchart TB
     PracticeSession --> PracticeClock
     SettingsService --> DataStore
     PracticeSession --> DataStore
+    PlanRunner --> SessionStore
+    DataStore --> IndexedDb
+    SessionStore --> IndexedDb
+    MetronomeService --> TrainerChoice
     Analytics
     Devices
   end
@@ -46,7 +50,7 @@ flowchart TB
   clock.js --> audio.js
   views -. watch .-> clock.js
   views -. watch .-> metronome.js
-  DataStore --> db.js
+  IndexedDb --> db.js
   Devices --> link.js
 ```
 
@@ -62,12 +66,14 @@ flowchart TB
 
 | Data | Owner | Everyone else |
 | --- | --- | --- |
-| Pieces, logs, custom metronomes, plans, groups | `DataStore` (in memory, written through to IndexedDB) | read `IReadOnlyList`s, and change them only with its save and delete methods |
+| Pieces, logs, custom metronomes, plans, groups | `DataStore` (in memory, written through to IndexedDB); its lookups and per-piece stats are `StoreLookups`, started afresh after each change | read `IReadOnlyList`s, and change them only with its save and delete methods |
 | Settings | `SettingsService` (stored by `DataStore`) | read views (`IAppSettings`, `IMetronomeSettings`…); change them with `ChangeAsync` / `ChangeSoon`, or through the Metronome's and the Timer's own `Change…Async` |
 | What's loaded, and its practice time | `PracticeSession` (`Current` is an `IPracticeSource`) | load through it; each source keeps its own tempo map (`SaveAsync`) |
 | The run: work, rest, pause, practice time | `PracticeClock` + `clock.js` | start it with a `ClockRun` and, optionally, a track to play |
-| Tempo, trainer, the click track | `MetronomeService` + `metronome.js` | — |
-| The running plan | `PlanRunner` (saved in the `session` store, so a refresh resumes it) | — |
+| Tempo, the click track | `MetronomeService` + `metronome.js` | — |
+| Which speed trainer is in use (pinned, a piece's, the user's) | `TrainerChoice`, inside `MetronomeService` | change it with `Metro.ChangeTrainingAsync`, pin it with `PinTrainingAsync` |
+| The running plan | `PlanRunner` (saved through `SessionStore`, the `session` store, so a refresh resumes it) | — |
+| Reading and writing IndexedDB rows | `IndexedDb` (`db.js`; in the demo build, in memory) | `DataStore` and `SessionStore` go through it |
 | Logging or discarding the session | `SessionSettler` | everything that logs goes through it |
 | This device and its pairings | `link.js` (the `devices` store) | `Devices` speaks for it in C# |
 | Score files | `ScoreImport` (the `files` store) | pieces keep a `ScoreFileId` |

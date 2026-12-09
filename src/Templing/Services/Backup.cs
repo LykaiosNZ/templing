@@ -70,7 +70,7 @@ public static class Backup
 
     private static readonly JsonSerializerOptions Indented = new(DataStore.Json) { WriteIndented = true };
 
-    /// <summary>The backup file as UTF-8 JSON, ready to save (<see cref="DataStore.DownloadAsync(string, byte[], string)"/>).</summary>
+    /// <summary>The backup file as UTF-8 JSON, ready to save (<see cref="Downloads.SaveAsync(string, byte[], string)"/>).</summary>
     public static byte[] ExportUtf8(DataStore store, DateTimeOffset? now = null) =>
         JsonSerializer.SerializeToUtf8Bytes(new BackupFile(Format, AppInfo.InformationalVersion, now ?? DateTimeOffset.Now,
             [.. store.Pieces], [.. store.Logs], [.. store.Presets], store.StoredSettings, [.. store.Plans], [.. store.Groups]), Indented);

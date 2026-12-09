@@ -84,6 +84,54 @@ public sealed record TrainingConfig(
     bool Enabled, double StartFactor, double EndFactor, TrainingMode Mode, double DurationSec, int EveryBars,
     IReadOnlyList<double> Levels, bool StopAtEnd);
 
+/// <summary>What the metronome's click track reports with each clock state (metronome.js: the track's snapshot).</summary>
+public class ClickState
+{
+    /// <summary>The section the scheduler is on (it runs ahead of what's heard): the one the app keeps as current.</summary>
+    public int step { get; set; }
+    /// <summary>The section sounding now, for display. <see cref="bar"/>, <see cref="beats"/> and <see cref="unit"/> are what's sounding too.</summary>
+    public int? heardStep { get; set; }
+    public int bar { get; set; }
+    public double factor { get; set; } = 1;
+    /// <summary>The count-in's countdown, while it plays.</summary>
+    public int? count { get; set; }
+    public int beats { get; set; } = 4;
+    public int unit { get; set; } = 4;
+    public int barInPart { get; set; }
+    public double? trainingProgress { get; set; }
+    public TrainingNext? trainingNext { get; set; }
+}
+
+public class TrainingNext
+{
+    public int? bars { get; set; }
+    public int? beats { get; set; }
+    public double? sec { get; set; }
+    /// <summary>The level the change lands on: an index into <see cref="TrainingSettings.Levels"/>. Over time, it can skip levels when they're shorter than a bar.</summary>
+    public int? level { get; set; }
+
+    /// <summary>The speed trainer's next step, as the Metronome shows it while it ramps: "+5 bpm in 4 bars".</summary>
+    /// <param name="training">The trainer that's ramping.</param>
+    /// <param name="unit">The tempo unit (a % piece's steps are in %).</param>
+    /// <param name="current">The tempo now, in <paramref name="unit"/>.</param>
+    public string Describe(ITrainingSettings training, TempoUnit unit, double current)
+    {
+        var u = unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
+        var up = training.End >= training.Start;
+        // steps are whole numbers but not all the same size (+5, +6, +5…), and over time a bar line can take several at
+        // once when they're shorter than a bar: the engine says which level comes next
+        var cur = Math.Round(current);
+        var levels = training.Levels();
+        var next = level is int li && li >= 0 && li < levels.Count ? levels[li]
+                 : levels.FirstOrDefault(l => up ? l > cur : l < cur, cur);
+        var step = $"{(up ? "+" : "−")}{Math.Abs(next - cur):0}{u}";
+        var when = bars is int b && b > 1 ? Strings.Common_Bars.Plural(b)
+                 : beats is int bt ? Strings.Trainer_Beats.Plural(bt)
+                 : Stats.Clock(Math.Ceiling(sec ?? 0));
+        return string.Format(Strings.Trainer_Next, step, when);
+    }
+}
+
 public static class EngineContract
 {
     /// <summary>How configs are written for JS: camelCase names, nulls kept.</summary>
