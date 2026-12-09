@@ -8,7 +8,7 @@ public class BackupTests
     static async Task<DataStore> Filled()
     {
         var group = new PieceGroup { Name = "Chick Corea", Colour = "teal" };
-        var piece = new Piece { Name = "Spain", Goal = 140, GroupId = group.Id, Sections = [new Section { Name = "Intro", Bpm = 90, ScoreBars = [[0, 4, 4], [1, 3, 4]] }] };
+        var piece = new Piece { Name = "Spain", Goal = 140, GroupId = group.Id, Map = { Sections = [new Section { Name = "Intro", Bpm = 90, ScoreBars = [[0, 4, 4], [1, 3, 4]] }] } };
         var (store, _) = await FakeJs.StoreAsync(db =>
         {
             db.Seed("pieces", piece);
@@ -181,7 +181,7 @@ public class BackupTests
         var piece = Assert.Single(store.Pieces);
         Assert.Equal("Spain", piece.Name);
         Assert.Equal(140, piece.Goal);
-        var section = Assert.Single(piece.Sections);
+        var section = Assert.Single(piece.Map.Sections);
         Assert.Equal(("Intro", 90), (section.Name, section.Bpm));
         Assert.Equal([[0, 4, 4], [1, 3, 4]], section.ScoreBars!);
 

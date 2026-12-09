@@ -38,7 +38,7 @@
                 <MudAlert Severity="Severity.Info" Dense="true">@Strings.PieceDialog_NowPercent@(HasBpmLogs ? Strings.Common_SentenceJoin + Strings.PieceDialog_BpmLogsDontCount : "")</MudAlert>
             }
             <div class="pd-divider"></div>
-            <SectionsEditor Sections="_m.Sections" BpmLabel="@(_m.Unit == TempoUnit.Percent ? Strings.Sections_FullBpm : Strings.Sections_Bpm)" ReplaceDefault="IsNew" SameTempo="_sameTempo" SameTempoChanged="v => _sameTempo = v" OnChanged="SectionsChanged">
+            <SectionsEditor Sections="_m.Map.Sections" BpmLabel="@(_m.Unit == TempoUnit.Percent ? Strings.Sections_FullBpm : Strings.Sections_Bpm)" ReplaceDefault="IsNew" SameTempo="_sameTempo" SameTempoChanged="v => _sameTempo = v" OnChanged="SectionsChanged">
                 <HeaderContent>
                     @if (_m.ScoreFileName != null)
                     {
@@ -74,7 +74,7 @@
     string UnitText => _m.Unit == TempoUnit.Percent ? Strings.Unit_Percent : Strings.Unit_Bpm;
 
     bool HasBpmLogs => !IsNew && Store.LogsFor(_m.Id).Any(l => l.Value.HasValue && l.Unit == TempoUnit.Bpm);
-    bool TemposDiffer => _m.Sections.Select(s => s.Bpm).Distinct().Count() > 1;
+    bool TemposDiffer => _m.Map.Sections.Select(s => s.Bpm).Distinct().Count() > 1;
     bool _sameTempo;
     bool _switchedToPercent;
 
@@ -91,7 +91,7 @@
     void SetUnit(TempoUnit unit)
     {
         if (unit == _m.Unit) return;
-        var first = Math.Max(1, _m.Sections.FirstOrDefault()?.Bpm ?? 120);
+        var first = Math.Max(1, _m.Map.Sections.FirstOrDefault()?.Bpm ?? 120);
         double? Convert(double? v) => v is not { } x ? null
             : unit == TempoUnit.Percent ? Math.Clamp(Math.Round(x / first * 100), TempoLimits.MinPercent, TempoLimits.MaxPercent)
             : Math.Clamp(Math.Round(x * first / 100), TempoLimits.MinBpm, TempoLimits.MaxBpm);
@@ -102,7 +102,7 @@
 
     public static async Task<Piece?> ShowAsync(IDialogService dialogs, Piece? piece = null)
     {
-        var p = new DialogParameters<PieceDialog> { { x => x.Piece, piece ?? new Piece { Sections = [new Section { Name = Strings.Section_DefaultName }] } }, { x => x.IsNew, piece == null } };
+        var p = new DialogParameters<PieceDialog> { { x => x.Piece, piece ?? new Piece { Map = new() { Sections = [new Section { Name = Strings.Section_DefaultName }] } } }, { x => x.IsNew, piece == null } };
         var r = await dialogs.ShowAsync<PieceDialog>(piece == null ? Strings.Library_AddPiece : Strings.PieceDialog_EditPiece, p,
             new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
         var res = await r.Result;
@@ -133,10 +133,10 @@
     async Task ImportScore()
     {
         // only warn about replacing sections when there's something real to replace
-        var replacing = !IsNew || _m.ScoreFileId != null || _m.Sections.Count > 1 || _m.Sections.FirstOrDefault()?.Name != Strings.Section_DefaultName;
+        var replacing = !IsNew || _m.ScoreFileId != null || _m.Map.Sections.Count > 1 || _m.Map.Sections.FirstOrDefault()?.Name != Strings.Section_DefaultName;
         var r = await ScoreImportDialog.ShowAsync(Dialogs, forExisting: true, replacing: replacing);
         if (r == null) return;
-        _m.Sections = r.Sections;
+        _m.Map.Sections = r.Sections;
         _m.ScoreFileId = r.FileId;
         _m.ScoreFileName = r.FileName;
         _m.ScoreTrack = r.Track;
@@ -152,14 +152,14 @@
     void DetachScore()
     {
         _m.ScoreFileId = null; _m.ScoreFileName = null;
-        foreach (var s in _m.Sections) { s.Bars = s.Length; s.ScoreBars = null; }
+        foreach (var s in _m.Map.Sections) { s.Bars = s.Length; s.ScoreBars = null; }
     }
 
     async Task Save()
     {
         if (string.IsNullOrWhiteSpace(_m.Name)) { _nameTouched = true; return; }
         _m.Name = _m.Name.Trim();
-        if (_m.Sections.Count == 0) _m.Sections.Add(new Section { Name = Strings.Section_DefaultName });
+        if (_m.Map.Sections.Count == 0) _m.Map.Sections.Add(new Section { Name = Strings.Section_DefaultName });
         await Store.SavePieceAsync(_m);
         Dialog.Close(DialogResult.Ok(_m));
     }

@@ -38,7 +38,7 @@ public class LogCsvTests
 
     static async Task Export()
     {
-        var piece = new Piece { Name = "Scales, major", Sections = [new Section { Id = "s1", Name = "Up" }] };
+        var piece = new Piece { Name = "Scales, major", Map = { Sections = [new Section { Id = "s1", Name = "Up" }] } };
         var (store, _) = await FakeJs.StoreAsync(db =>
         {
             db.Seed("pieces", piece);

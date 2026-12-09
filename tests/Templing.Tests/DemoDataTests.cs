@@ -45,14 +45,14 @@ public class DemoDataTests
             var piece = pieces[log.PieceId!];
             Assert.Equal(piece.Name, log.PieceName);
             Assert.Equal(piece.Unit, log.Unit);
-            if (log.SectionId != null) Assert.Contains(piece.Sections, s => s.Id == log.SectionId);
+            if (log.SectionId != null) Assert.Contains(piece.Map.Sections, s => s.Id == log.SectionId);
         }
         foreach (var step in d.Plans.SelectMany(p => p.Steps).Where(s => s.Kind == PlanStepKind.Piece))
         {
             var piece = pieces[step.PieceId!];
-            if (step.SectionId != null) Assert.Contains(piece.Sections, s => s.Id == step.SectionId);
+            if (step.SectionId != null) Assert.Contains(piece.Map.Sections, s => s.Id == step.SectionId);
         }
-        Assert.All(d.Pieces, p => Assert.Equal(p.Sections.Count, p.Sections.Select(s => s.Id).Distinct().Count()));
+        Assert.All(d.Pieces, p => Assert.Equal(p.Map.Sections.Count, p.Map.Sections.Select(s => s.Id).Distinct().Count()));
         Assert.All(d.Pieces.Where(p => p.GroupId != null), p => Assert.Contains(d.Groups, g => g.Id == p.GroupId));
         Assert.Contains(d.Pieces, p => p.GroupId == null);   // the Library shows "No group" too
         Assert.All(d.Logs.Where(l => l.Value != null), l => Assert.InRange(l.Value!.Value, TempoLimits.Min(l.Unit), TempoLimits.Max(l.Unit)));

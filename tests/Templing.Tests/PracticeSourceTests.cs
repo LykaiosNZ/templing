@@ -12,7 +12,7 @@ public class PracticeSourceTests
     [Fact]
     public async Task A_custom_metronome_keeps_its_click_straight_away_and_its_tempo_map_when_saved()
     {
-        var preset = new MetronomePreset { Name = "Drill", Sections = [new Section { Bpm = 100 }] };
+        var preset = new MetronomePreset { Name = "Drill", Map = { Sections = [new Section { Bpm = 100 }] } };
         var (p, store, js) = await Start(db => db.Seed("presets", preset));
         var loaded = store.Presets[0];
         await p.Metro.LoadPresetAsync(loaded);
@@ -22,17 +22,17 @@ public class PracticeSourceTests
         await p.Metro.SetSoundAsync("wood");
         Assert.Equal(130, p.Metro.Sections[0].Bpm); // a lone section's tempo is the tempo
         var row = js.Db.Row<MetronomePreset>("presets", preset.Id)!;
-        Assert.Equal("wood", row.Sound);
-        Assert.Equal(100, row.Sections[0].Bpm);
+        Assert.Equal("wood", row.Map.Sound);
+        Assert.Equal(100, row.Map.Sections[0].Bpm);
 
         await new MetronomePresets(store, p.Session, p.Metro).SaveChangesAsync(loaded);
-        Assert.Equal(130, js.Db.Row<MetronomePreset>("presets", preset.Id)!.Sections[0].Bpm);
+        Assert.Equal(130, js.Db.Row<MetronomePreset>("presets", preset.Id)!.Map.Sections[0].Bpm);
     }
 
     [Fact]
     public async Task A_pieces_tempo_scales_its_sections_and_is_never_written_to_it()
     {
-        var piece = new Piece { StartTempo = 100, Sections = [new Section { Bpm = 100 }, new Section { Bpm = 80 }] };
+        var piece = new Piece { StartTempo = 100, Map = { Sections = [new Section { Bpm = 100 }, new Section { Bpm = 80 }] } };
         var (p, store, js) = await Start(db => db.Seed("pieces", piece));
         await p.Metro.LoadPieceAsync(store.GetPiece(piece.Id)!);
 
@@ -40,19 +40,19 @@ public class PracticeSourceTests
         Assert.Equal(1.2, p.Metro.Factor, 9);
         Assert.Equal(100, p.Metro.Sections[0].Bpm);
         await p.Metro.ApplyAsync();
-        Assert.Equal(100, js.Db.Row<Piece>("pieces", piece.Id)!.Sections[0].Bpm);
+        Assert.Equal(100, js.Db.Row<Piece>("pieces", piece.Id)!.Map.Sections[0].Bpm);
     }
 
     [Fact]
     public async Task A_plan_steps_playback_isnt_kept()
     {
-        var piece = new Piece { Sections = [new Section(), new Section()], PlayThrough = true };
+        var piece = new Piece { Map = { Sections = [new Section(), new Section()], PlayThrough = true } };
         var (p, store, js) = await Start(db => db.Seed("pieces", piece));
         await p.Metro.LoadPieceAsync(store.GetPiece(piece.Id)!);
 
         await p.Metro.SetPlaybackAsync(false, true, remember: false);
         Assert.False(p.Metro.PlayThrough);
-        Assert.True(js.Db.Row<Piece>("pieces", piece.Id)!.PlayThrough);
+        Assert.True(js.Db.Row<Piece>("pieces", piece.Id)!.Map.PlayThrough);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class PracticeSourceTests
         var saved = await presets.SaveAsAsync("Mine");
         Assert.Equal(PracticeSource.Preset, p.Session.Source);
         Assert.Same(saved, Assert.IsType<PresetSource>(p.Session.Current).Preset);
-        Assert.Equal(128, store.Presets.Single().Sections[0].Bpm);
+        Assert.Equal(128, store.Presets.Single().Map.Sections[0].Bpm);
         Assert.Equal(["Mine"], presets.NamesTaken());
         Assert.Empty(presets.NamesTaken(except: saved));
     }

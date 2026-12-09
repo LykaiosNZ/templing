@@ -36,7 +36,7 @@ public static partial class LogCsv
         foreach (var l in store.Logs.OrderBy(l => l.Date))
         {
             var piece = store.GetPiece(l.PieceId);
-            var section = piece?.Sections.FirstOrDefault(s => s.Id == l.SectionId)?.Name;
+            var section = piece?.Map.Sections.FirstOrDefault(s => s.Id == l.SectionId)?.Name;
             var suf = l.Unit == TempoUnit.Percent ? "%" : "";
             var speed = l.Value is null ? "" : l.ValueMin is { } mn && mn != l.Value ? $"{mn:0} - {l.Value:0}{suf}" : $"{l.Value:0}{suf}";
             var mins = l.DurationSec is { } d ? (d / 60.0).ToString("0.#", CultureInfo.InvariantCulture) : "";

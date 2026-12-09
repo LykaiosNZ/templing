@@ -2,29 +2,19 @@ using Templing.Models;
 
 namespace Templing.Services;
 
-/// <summary>
-/// A tempo map: the sections a metronome plays, how it moves between them, its click and its tempo unit. A piece, a
-/// custom metronome and the free metronome each keep one their own way (<see cref="IPracticeSource"/>); the metronome
-/// plays a copy.
-/// </summary>
-public sealed class TempoMap
+/// <summary>The tempo map as the metronome plays it.</summary>
+public static class PlayableMap
 {
-    /// <summary>Never empty.</summary>
-    public List<Section> Sections { get; set; } = [new Section { Name = Strings.Section_DefaultName }];
-    /// <summary>Play the sections in order rather than repeat one (only ever on with more than one).</summary>
-    public bool PlayThrough { get; set; }
-    /// <summary>Playing through: after the last section, start again from the first.</summary>
-    public bool Loop { get; set; } = true;
-    /// <summary>Its own click (a <see cref="ClickSounds"/> id); null = the default from Settings.</summary>
-    public string? Sound { get; set; }
-    public TempoUnit Unit { get; set; } = TempoUnit.Bpm;
-
-    /// <summary>A map of copies of <paramref name="sections"/> (a new section if there are none).</summary>
-    public static TempoMap Of(IEnumerable<Section> sections, bool playThrough, bool loop, string? sound, TempoUnit unit = TempoUnit.Bpm)
+    /// <summary>
+    /// A copy of <paramref name="map"/> to play: never empty (a new section if it has none), and playing through only
+    /// with more than one section.
+    /// </summary>
+    public static TempoMap ToPlay(this TempoMap map)
     {
-        var list = sections.Select(s => s.Clone()).ToList();
-        if (list.Count == 0) list.Add(new Section { Name = Strings.Section_DefaultName });
-        return new() { Sections = list, PlayThrough = playThrough && list.Count > 1, Loop = loop, Sound = sound, Unit = unit };
+        var copy = map.Clone();
+        if (copy.Sections.Count == 0) copy.Sections.Add(new Section { Name = Strings.Section_DefaultName });
+        copy.PlayThrough &= copy.Sections.Count > 1;
+        return copy;
     }
 }
 
@@ -55,8 +45,11 @@ public readonly record struct Opening(int Step = 0, double? Tempo = null, double
 /// </summary>
 public interface IPracticeSource
 {
-    /// <summary>A copy of its tempo map, as kept.</summary>
+    /// <summary>A copy of its tempo map, as kept, to play (<see cref="PlayableMap.ToPlay"/>).</summary>
     TempoMap Map();
+
+    /// <summary>What its tempos are in.</summary>
+    TempoUnit Unit { get; }
 
     /// <summary>Where it opens on <paramref name="map"/>: on <paramref name="step"/> if given, else where it starts.</summary>
     Opening Open(TempoMap map, int? step = null);
@@ -82,7 +75,8 @@ public sealed class PieceSource(Piece piece, string? sectionId, DataStore store)
 {
     public Piece Piece => piece;
 
-    public TempoMap Map() => TempoMap.Of(piece.Sections, piece.PlayThrough, piece.Loop, piece.Sound, piece.Unit);
+    public TempoMap Map() => piece.Map.ToPlay();
+    public TempoUnit Unit => piece.Unit;
 
     public Opening Open(TempoMap map, int? step = null)
     {
@@ -98,8 +92,8 @@ public sealed class PieceSource(Piece piece, string? sectionId, DataStore store)
     public async Task SaveAsync(TempoMap map, MapChange change)
     {
         if ((change & (MapChange.Playback | MapChange.Sound)) == 0) return;
-        if (change.HasFlag(MapChange.Playback)) { piece.PlayThrough = map.PlayThrough; piece.Loop = map.Loop; }
-        if (change.HasFlag(MapChange.Sound)) piece.Sound = map.Sound;
+        if (change.HasFlag(MapChange.Playback)) { piece.Map.PlayThrough = map.PlayThrough; piece.Map.Loop = map.Loop; }
+        if (change.HasFlag(MapChange.Sound)) piece.Map.Sound = map.Sound;
         await store.SavePieceAsync(piece);
     }
 
@@ -130,7 +124,8 @@ public sealed class PresetSource(MetronomePreset preset, DataStore store) : IPra
 {
     public MetronomePreset Preset => preset;
 
-    public TempoMap Map() => TempoMap.Of(preset.Sections, preset.PlayThrough, preset.Loop, preset.Sound);
+    public TempoMap Map() => preset.Map.ToPlay();
+    public TempoUnit Unit => TempoUnit.Bpm;
     public Opening Open(TempoMap map, int? step = null) => new(step ?? 0);
     public bool TempoInSection => true;
     public bool LogsSection => false;
@@ -138,7 +133,7 @@ public sealed class PresetSource(MetronomePreset preset, DataStore store) : IPra
     public async Task SaveAsync(TempoMap map, MapChange change)
     {
         if (!change.HasFlag(MapChange.Sound)) return;
-        preset.Sound = map.Sound;
+        preset.Map.Sound = map.Sound;
         await store.SavePresetAsync(preset);
     }
 }
@@ -149,9 +144,16 @@ public sealed class PresetSource(MetronomePreset preset, DataStore store) : IPra
 /// </summary>
 public sealed class FreeSource(SettingsService settings) : IPracticeSource
 {
-    public TempoMap Map() => TempoMap.Of(
-        [settings.Current.CopyFreeSections().FirstOrDefault() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }],
-        playThrough: false, loop: true, settings.Current.FreeSound);
+    public TempoMap Map()
+    {
+        var map = settings.Current.CopyFreeMap();
+        map.Sections = [map.Sections.FirstOrDefault() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }];
+        map.PlayThrough = false;
+        map.Loop = true;
+        return map;
+    }
+
+    public TempoUnit Unit => TempoUnit.Bpm;
 
     public Opening Open(TempoMap map, int? step = null) => new(step ?? 0);
     public bool TempoInSection => true;
@@ -164,8 +166,8 @@ public sealed class FreeSource(SettingsService settings) : IPracticeSource
             // a copy: the one playing keeps changing. Soon: +/− and sliders change it many times a second
             var sections = map.Sections.Select(s => s.Clone()).ToList();
             var playThrough = map.PlayThrough;
-            settings.ChangeSoon(s => { s.FreeSections = sections; s.FreePlayThrough = playThrough; });
+            settings.ChangeSoon(s => { s.FreeMap.Sections = sections; s.FreeMap.PlayThrough = playThrough; });
         }
-        if (change.HasFlag(MapChange.Sound)) await settings.ChangeAsync(s => s.FreeSound = map.Sound);
+        if (change.HasFlag(MapChange.Sound)) await settings.ChangeAsync(s => s.FreeMap.Sound = map.Sound);
     }
 }

@@ -18,7 +18,7 @@ public class MetronomeServiceTests
     [Fact]
     public async Task A_piece_opens_at_its_Start_at()
     {
-        var piece = new Piece { StartTempo = 70, Sections = [new Section { Bpm = 140 }] };
+        var piece = new Piece { StartTempo = 70, Map = { Sections = [new Section { Bpm = 140 }] } };
         var (metro, _) = await Init(piece, new PracticeLog { Value = 120, ValueMin = 100 });
         await metro.LoadPieceAsync(piece);
         Assert.Equal(70, metro.Value);
@@ -27,7 +27,7 @@ public class MetronomeServiceTests
     [Fact]
     public async Task Without_Start_at_a_piece_opens_at_the_low_end_of_the_last_range()
     {
-        var piece = new Piece { Sections = [new Section { Bpm = 140 }] };
+        var piece = new Piece { Map = { Sections = [new Section { Bpm = 140 }] } };
         var (metro, _) = await Init(piece,
             new PracticeLog { Date = new(2026, 1, 1), Value = 130, ValueMin = 110 },
             new PracticeLog { Date = new(2026, 1, 2), Value = 120, ValueMin = 95 });
@@ -38,17 +38,17 @@ public class MetronomeServiceTests
     [Fact]
     public async Task Then_at_the_last_tempo_then_the_section_tempo()
     {
-        var piece = new Piece { Sections = [new Section { Bpm = 140 }] };
+        var piece = new Piece { Map = { Sections = [new Section { Bpm = 140 }] } };
         var (metro, _) = await Init(piece, new PracticeLog { Value = 118 });
         await metro.LoadPieceAsync(piece);
         Assert.Equal(118, metro.Value);
 
-        var fresh = new Piece { Sections = [new Section { Bpm = 140 }] };
+        var fresh = new Piece { Map = { Sections = [new Section { Bpm = 140 }] } };
         (metro, _) = await Init(fresh);
         await metro.LoadPieceAsync(fresh);
         Assert.Equal(140, metro.Value);
 
-        var percent = new Piece { Unit = TempoUnit.Percent, Sections = [new Section { Bpm = 140 }] };
+        var percent = new Piece { Unit = TempoUnit.Percent, Map = { Sections = [new Section { Bpm = 140 }] } };
         (metro, _) = await Init(percent);
         await metro.LoadPieceAsync(percent);
         Assert.Equal(80, metro.Value);
@@ -57,7 +57,7 @@ public class MetronomeServiceTests
     [Fact]
     public async Task A_pieces_trainer_ramps_from_where_it_opens_to_its_goal()
     {
-        var piece = new Piece { Goal = 130, StartTempo = 90, Sections = [new Section { Bpm = 100 }] };
+        var piece = new Piece { Goal = 130, StartTempo = 90, Map = { Sections = [new Section { Bpm = 100 }] } };
         var (metro, _) = await Init(piece);
         await metro.LoadPieceAsync(piece);
         Assert.Equal(90, metro.Training.Start);
@@ -70,8 +70,7 @@ public class MetronomeServiceTests
         var piece = new Piece
         {
             StartTempo = 80,
-            Sections = [new Section { Bpm = 100, BeatsPerBar = 7, BeatUnit = 8, Subdivision = 2, Bars = 4 }, new Section { Bpm = 160 }],
-            PlayThrough = true,
+            Map = { Sections = [new Section { Bpm = 100, BeatsPerBar = 7, BeatUnit = 8, Subdivision = 2, Bars = 4 }, new Section { Bpm = 160 }], PlayThrough = true },
         };
         var (metro, js) = await Init(piece);
         await metro.LoadPieceAsync(piece);
@@ -122,13 +121,13 @@ public class MetronomeServiceTests
     [Fact]
     public async Task Editing_the_loaded_piece_reaches_the_metronome()
     {
-        var piece = new Piece { StartTempo = 95, Sections = [new Section { Id = "a", Bpm = 100 }, new Section { Id = "b", Bpm = 100 }] };
+        var piece = new Piece { StartTempo = 95, Map = { Sections = [new Section { Id = "a", Bpm = 100 }, new Section { Id = "b", Bpm = 100 }] } };
         var (metro, store, js, loaded) = await LoadStored(piece);
         await metro.SetStepAsync(1);
 
         var edit = Copy(loaded);
-        edit.Sections[1].Bpm = 120; edit.Sections[1].Bars = 2; edit.Sections[1].Subdivision = 2;
-        edit.PlayThrough = true;
+        edit.Map.Sections[1].Bpm = 120; edit.Map.Sections[1].Bars = 2; edit.Map.Sections[1].Subdivision = 2;
+        edit.Map.PlayThrough = true;
         await store.SavePieceAsync(edit);
 
         Assert.Equal(1, metro.CurrentStep);
@@ -144,22 +143,22 @@ public class MetronomeServiceTests
     [Fact]
     public async Task Changing_playback_after_an_edit_keeps_the_edit()
     {
-        var piece = new Piece { Sections = [new Section { Bpm = 100 }, new Section { Bpm = 100 }] };
+        var piece = new Piece { Map = { Sections = [new Section { Bpm = 100 }, new Section { Bpm = 100 }] } };
         var (metro, store, js, loaded) = await LoadStored(piece);
 
         var edit = Copy(loaded);
-        edit.Sections[0].Bpm = 60;
+        edit.Map.Sections[0].Bpm = 60;
         await store.SavePieceAsync(edit);
         await metro.SetPlaybackAsync(true, true);
 
-        Assert.Equal(60, store.GetPiece(piece.Id)!.Sections[0].Bpm);
-        Assert.Equal(60, js.Db.Row<Piece>("pieces", piece.Id)!.Sections[0].Bpm);
+        Assert.Equal(60, store.GetPiece(piece.Id)!.Map.Sections[0].Bpm);
+        Assert.Equal(60, js.Db.Row<Piece>("pieces", piece.Id)!.Map.Sections[0].Bpm);
     }
 
     [Fact]
     public async Task A_new_unit_opens_the_piece_again()
     {
-        var piece = new Piece { StartTempo = 90, Sections = [new Section { Bpm = 120 }] };
+        var piece = new Piece { StartTempo = 90, Map = { Sections = [new Section { Bpm = 120 }] } };
         var (metro, store, _, loaded) = await LoadStored(piece);
 
         var edit = Copy(loaded);
@@ -174,7 +173,7 @@ public class MetronomeServiceTests
     [Fact]
     public async Task Play_as_written_plays_every_section_at_its_own_tempo()
     {
-        var piece = new Piece { StartTempo = 96, Sections = [new Section { Bpm = 120 }, new Section { Bpm = 90 }], PlayThrough = true };
+        var piece = new Piece { StartTempo = 96, Map = { Sections = [new Section { Bpm = 120 }, new Section { Bpm = 90 }], PlayThrough = true } };
         var (metro, js) = await Init(piece);
         await metro.LoadPieceAsync(piece);
         Assert.Equal(0.8, Config(js).GetProperty("factor").GetDouble(), 9);
@@ -196,16 +195,16 @@ public class MetronomeServiceTests
         var changed = 0;
         p.Settings.Changed += () => changed++;
         await p.Metro.SetValueAsync(133);
-        Assert.Equal(133, p.Settings.Current.CopyFreeSections()[0].Bpm);
+        Assert.Equal(133, p.Settings.Current.CopyFreeMap().Sections[0].Bpm);
         await p.Settings.FlushAsync();
-        Assert.Equal(133, js.Db.Row<AppSettings>("settings", "app")!.FreeSections[0].Bpm);
+        Assert.Equal(133, js.Db.Row<AppSettings>("settings", "app")!.FreeMap.Sections[0].Bpm);
         Assert.Equal(1, changed);
     }
 
     [Fact]
     public async Task A_pieces_trainer_changes_arent_saved_but_switching_it_sets_the_users_own()
     {
-        var piece = new Piece { StartTempo = 80, Goal = 120, Sections = [new Section { Bpm = 120 }] };
+        var piece = new Piece { StartTempo = 80, Goal = 120, Map = { Sections = [new Section { Bpm = 120 }] } };
         var (store, js) = await FakeJs.StoreAsync(db => db.Seed("pieces", piece));
         var p = await Practice.StartAsync(js, store);
         var own = p.Settings.Current.Metronome.Training;

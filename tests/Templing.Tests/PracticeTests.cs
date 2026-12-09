@@ -132,7 +132,7 @@ public class PracticeTests
     [Fact]
     public async Task A_metronome_session_logs_its_tempo_and_a_timer_session_doesn_t()
     {
-        var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Sections = [new Section { Bpm = 120 }, new Section { Bpm = 100 }] };
+        var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Map = { Sections = [new Section { Bpm = 120 }, new Section { Bpm = 100 }] } };
         var (p, store, _) = await Init(piece);
         await p.Metro.LoadPieceAsync(store.GetPiece("a")!);
 
@@ -178,7 +178,7 @@ public class PracticeTests
     [Fact]
     public async Task Loading_on_the_timer_sets_the_metronome_up_too()
     {
-        var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Sections = [new Section { Bpm = 120 }, new Section { Bpm = 100 }] };
+        var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Map = { Sections = [new Section { Bpm = 120 }, new Section { Bpm = 100 }] } };
         var (p, store, _) = await Init(piece);
         await p.Session.LoadPieceAsync(store.GetPiece("a")!);
         Assert.Equal(PracticeSource.Piece, p.Session.Source);
@@ -189,7 +189,7 @@ public class PracticeTests
     [Fact]
     public async Task Editing_the_loaded_piece_reaches_the_session()
     {
-        var piece = new Piece { Id = "a", Name = "A", Sections = [new Section { Bpm = 100 }] };
+        var piece = new Piece { Id = "a", Name = "A", Map = { Sections = [new Section { Bpm = 100 }] } };
         var (p, store, _) = await Init(piece);
         await p.Metro.LoadPieceAsync(store.GetPiece("a")!);
         var edit = JsonSerializer.Deserialize<Piece>(JsonSerializer.Serialize(store.GetPiece("a"), DataStore.Json), DataStore.Json)!;

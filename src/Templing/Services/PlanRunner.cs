@@ -105,7 +105,7 @@ public class PlanRunner
         if (s.Kind == PlanStepKind.Rest) return Strings.PlanStep_KindRest;
         if (s.Kind == PlanStepKind.Free) return Strings.Log_FreePractice;
         var piece = _store.GetPiece(s.PieceId);
-        var part = piece?.Sections.FirstOrDefault(x => x.Id == s.SectionId)?.Name;
+        var part = piece?.Map.Sections.FirstOrDefault(x => x.Id == s.SectionId)?.Name;
         return piece == null ? Strings.Plan_MissingPiece : part != null ? string.Format(Strings.Common_PieceSection, piece.Name, part) : piece.Name;
     }
 

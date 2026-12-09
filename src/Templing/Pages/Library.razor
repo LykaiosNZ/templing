@@ -319,7 +319,7 @@ else
         var piece = new Piece
         {
             Name = r.Name, Type = PieceType.Song, Unit = TempoUnit.Percent, Goal = 100,
-            Sections = r.Sections, ScoreFileId = r.FileId, ScoreFileName = r.FileName, ScoreTrack = r.Track,
+            Map = new() { Sections = r.Sections }, ScoreFileId = r.FileId, ScoreFileName = r.FileName, ScoreTrack = r.Track,
             Notes = string.IsNullOrWhiteSpace(r.Artist) ? null : r.Artist.Trim()
         };
         await Store.SavePieceAsync(piece);

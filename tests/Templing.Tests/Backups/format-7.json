@@ -1,43 +1,46 @@
 {
   "Format": 7,
-  "AppVersion": "0.1.0\u002Bf7f2458ee73030b3e7d2ec191a1c69b714a2984c",
+  "AppVersion": "0.1.0\u002Ba4e9b2eb85b2fc00ab1eccdcda08681ee52a1467",
   "Exported": "2026-12-10T09:00:00+13:00",
   "Pieces": [
     {
-      "Id": "1cae9b3b828d44de864151a66f5d9c9c",
+      "Id": "2e91244ab315471980940c411e2005ad",
       "Name": "Spain",
       "Type": "Exercise",
       "Unit": "Bpm",
       "Goal": 140,
       "StartTempo": null,
-      "Sections": [
-        {
-          "Id": "c2b593dd",
-          "Name": "Intro",
-          "Bpm": 90,
-          "BeatsPerBar": 4,
-          "BeatUnit": 4,
-          "Subdivision": 1,
-          "Bars": 0,
-          "ScoreBars": [
-            [
-              0,
-              4,
-              4
+      "Map": {
+        "Sections": [
+          {
+            "Id": "0f4bc206",
+            "Name": "Intro",
+            "Bpm": 90,
+            "BeatsPerBar": 4,
+            "BeatUnit": 4,
+            "Subdivision": 1,
+            "Bars": 0,
+            "ScoreBars": [
+              [
+                0,
+                4,
+                4
+              ],
+              [
+                1,
+                3,
+                4
+              ]
             ],
-            [
-              1,
-              3,
-              4
-            ]
-          ],
-          "FromScore": true,
-          "Length": 2,
-          "MixedMeter": true
-        }
-      ],
-      "PlayThrough": true,
-      "Loop": false,
+            "FromScore": true,
+            "Length": 2,
+            "MixedMeter": true
+          }
+        ],
+        "PlayThrough": true,
+        "Loop": false,
+        "Sound": null
+      },
       "Notes": null,
       "Link": null,
       "ScoreFileId": null,
@@ -46,16 +49,15 @@
       "ScoreStave": "tab",
       "Archived": false,
       "Favourite": false,
-      "Sound": null,
-      "GroupId": "86705694fa924c8481996ce198d36b17",
-      "Created": "2026-12-10T09:25:18.6328216+13:00"
+      "GroupId": "769ba29972664c51aa0845652b85f9d1",
+      "Created": "2026-12-10T09:44:36.1537345+13:00"
     }
   ],
   "Logs": [
     {
-      "Id": "f18deff2572646f8baf97f341a490983",
+      "Id": "4cf24f591dbb4aa2b9d4be2a22980d3f",
       "Date": "2026-12-10T00:00:00+13:00",
-      "PieceId": "1cae9b3b828d44de864151a66f5d9c9c",
+      "PieceId": "2e91244ab315471980940c411e2005ad",
       "PieceName": "Spain",
       "SectionId": null,
       "Unit": "Bpm",
@@ -72,27 +74,29 @@
   ],
   "Presets": [
     {
-      "Id": "bfdbc9bbbb75452f8e1994e8e16040cf",
+      "Id": "f049015727a24b8a9b0a3d669d219853",
       "Name": "Odd",
-      "Sections": [
-        {
-          "Id": "f1fd42fd",
-          "Name": "",
-          "Bpm": 120,
-          "BeatsPerBar": 4,
-          "BeatUnit": 4,
-          "Subdivision": 1,
-          "Bars": 0,
-          "ScoreBars": null,
-          "FromScore": false,
-          "Length": 0,
-          "MixedMeter": false
-        }
-      ],
-      "PlayThrough": true,
-      "Loop": false,
-      "Sound": null,
-      "Created": "2026-12-10T09:25:18.7331966+13:00",
+      "Map": {
+        "Sections": [
+          {
+            "Id": "6b884a95",
+            "Name": "",
+            "Bpm": 120,
+            "BeatsPerBar": 4,
+            "BeatUnit": 4,
+            "Subdivision": 1,
+            "Bars": 0,
+            "ScoreBars": null,
+            "FromScore": false,
+            "Length": 0,
+            "MixedMeter": false
+          }
+        ],
+        "PlayThrough": true,
+        "Loop": false,
+        "Sound": null
+      },
+      "Created": "2026-12-10T09:44:36.2604227+13:00",
       "Favourite": false
     }
   ],
@@ -142,9 +146,12 @@
       "Rounds": 1,
       "VoiceCues": true
     },
-    "FreeSections": [],
-    "FreePlayThrough": false,
-    "FreeSound": null,
+    "FreeMap": {
+      "Sections": [],
+      "PlayThrough": false,
+      "Loop": false,
+      "Sound": null
+    },
     "WeeklyGoalMin": 99,
     "LibraryList": false,
     "PlansList": false,
@@ -160,13 +167,13 @@
   },
   "Plans": [
     {
-      "Id": "f7009ed989ff4761b7b549517d9ad608",
+      "Id": "3a15291bd416484495bc0fc563ea7dc8",
       "Name": "",
       "Steps": [
         {
-          "Id": "c301747a",
+          "Id": "3de487fa",
           "Kind": "Piece",
-          "PieceId": "1cae9b3b828d44de864151a66f5d9c9c",
+          "PieceId": "2e91244ab315471980940c411e2005ad",
           "SectionId": null,
           "Mode": "Metronome",
           "Minutes": 10,
@@ -188,7 +195,7 @@
           "TotalMinutes": 10
         }
       ],
-      "Created": "2026-12-10T09:25:18.7351418+13:00",
+      "Created": "2026-12-10T09:44:36.2617913+13:00",
       "LastRun": null,
       "Favourite": false,
       "TotalMinutes": 10
@@ -196,7 +203,7 @@
   ],
   "Groups": [
     {
-      "Id": "86705694fa924c8481996ce198d36b17",
+      "Id": "769ba29972664c51aa0845652b85f9d1",
       "Name": "Chick Corea",
       "Colour": "teal"
     }

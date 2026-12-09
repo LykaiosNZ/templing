@@ -17,11 +17,11 @@
             {
                 <MudTextField @bind-Value="_name" Label="@Strings.Log_WhatPractised" />
             }
-            else if (_piece.Sections.Count > 1)
+            else if (_piece.Map.Sections.Count > 1)
             {
                 <MudSelect T="string" Label="@Strings.Common_Section" @bind-Value="SectionPick">
                     <MudSelectItem T="string" Value="@("")">@Strings.Section_FullRun</MudSelectItem>
-                    @foreach (var s in _piece.Sections)
+                    @foreach (var s in _piece.Map.Sections)
                     {
                         <MudSelectItem T="string" Value="@s.Id">@string.Format(Strings.Log_SectionOption, s.Name, s.Bpm.ToString("0") + Strings.Unit_BpmSuffix, s.Meter)</MudSelectItem>
                     }
@@ -96,7 +96,7 @@
     {
         (_pieceId, var section) = SourceOption.PieceOf(key);
         _piece = Store.GetPiece(_pieceId);
-        _sectionId = _piece?.Sections.Any(s => s.Id == section) == true ? section : null;
+        _sectionId = _piece?.Map.Sections.Any(s => s.Id == section) == true ? section : null;
         if (_piece != null) _name = _piece.Name;
     }
 

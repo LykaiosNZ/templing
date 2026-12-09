@@ -29,7 +29,7 @@ else
                     var newDay = prev != l.Date.Date;
                     prev = l.Date.Date;
                     var piece = Store.GetPiece(l.PieceId);
-                    var section = piece?.Sections.Count > 1 ? piece.Sections.FirstOrDefault(s => s.Id == l.SectionId)?.Name : null;
+                    var section = piece?.Map.Sections.Count > 1 ? piece.Map.Sections.FirstOrDefault(s => s.Id == l.SectionId)?.Name : null;
                     var log = l;
                     var dayTotal = _dayTotals.GetValueOrDefault(l.Date.Date);
                     <tr class="clickable @(newDay ? "day-start" : "")" @onclick="() => Edit(log)">
@@ -77,7 +77,7 @@ else
                 @foreach (var l in day)
                 {
                     var piece = Store.GetPiece(l.PieceId);
-                    var section = piece?.Sections.Count > 1 ? piece.Sections.FirstOrDefault(s => s.Id == l.SectionId)?.Name : null;
+                    var section = piece?.Map.Sections.Count > 1 ? piece.Map.Sections.FirstOrDefault(s => s.Id == l.SectionId)?.Name : null;
                     var what = ShowPiece ? l.PieceName + (section != null ? $" · {section}" : "") : _hasParts ? section ?? Strings.Section_FullRun : null;
                     var log = l;
                     <div class="log-row clickable" @onclick="() => Edit(log)">
@@ -123,7 +123,7 @@ else
     // single-piece view: show a Part column when the piece is split into sections
     protected override void OnParametersSet()
     {
-        _hasParts = !ShowPiece && Logs.Select(l => l.PieceId).Distinct().Any(id => Store.GetPiece(id)?.Sections.Count > 1);
+        _hasParts = !ShowPiece && Logs.Select(l => l.PieceId).Distinct().Any(id => Store.GetPiece(id)?.Map.Sections.Count > 1);
         _ordered = Logs.OrderByDescending(l => l.Date.Date).ThenBy(l => l.Logged ?? DateTime.MinValue).ThenBy(l => l.PieceName).ToList();
         _dayTotals = Logs.GroupBy(l => l.Date.Date).ToDictionary(g => g.Key, g => g.Sum(l => l.DurationSec ?? 0));
         // the same page after an edit, unless the list got shorter than it (the parent's @key starts a new list on page 1)
