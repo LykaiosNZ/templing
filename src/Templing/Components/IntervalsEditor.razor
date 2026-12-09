@@ -1,5 +1,6 @@
-@* Work / rest interval settings: the Metronome's Intervals section and the Timer's Countdown. It edits the settings it's
-   given and says when they change; what they're for is the page's business. *@
+@* Work / rest interval settings: the Metronome's Intervals section and the Timer's Countdown. It shows the settings it's
+   given and hands each change to the page (Changed), which makes it (settings change only through SettingsService);
+   what they're for is the page's business. *@
 
 @if (Locked != null)
 {
@@ -21,22 +22,22 @@
 }
 @* Work · Rounds (a Repeat toggle for "until stopped", else a count), then Rest only when there's more than one round *@
 <div class="form-grid interval-grid">
-    <DurationInput Seconds="iv.WorkMin * 60" SecondsChanged="async v => { iv.WorkMin = (v ?? 15) / 60; await Apply(); }" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
-    <RoundsInput Rounds="iv.Rounds" RoundsChanged="async v => { iv.Rounds = v; await Apply(); }" Disabled="Locked != null" />
+    <DurationInput Seconds="iv.WorkMin * 60" SecondsChanged="v => Change(s => s.WorkMin = (v ?? 15) / 60)" Label="@Strings.Intervals_Work" MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
+    <RoundsInput Rounds="iv.Rounds" RoundsChanged="v => Change(s => s.Rounds = v)" Disabled="Locked != null" />
     @if (iv.Rounds != 1)
     {
-        <DurationInput Seconds="iv.RestMin * 60" SecondsChanged="async v => { iv.RestMin = (v ?? 0) / 60; await Apply(); }" Label="@Strings.Intervals_Rest" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
+        <DurationInput Seconds="iv.RestMin * 60" SecondsChanged="v => Change(s => s.RestMin = (v ?? 0) / 60)" Label="@Strings.Intervals_Rest" MaxSeconds="3600" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="Locked != null" />
     }
 </div>
-<MudSwitch T="bool" @bind-Value="Settings.VoiceCues" @bind-Value:after="Apply" Color="Color.Primary" Label="@Strings.Intervals_AudioCues" Class="rail-line-switch" />
+<MudSwitch T="bool" Value="Settings.VoiceCues" ValueChanged="v => Change(s => s.VoiceCues = v)" Color="Color.Primary" Label="@Strings.Intervals_AudioCues" Class="rail-line-switch" />
 
 @code {
-    /// <summary>The settings to edit (saved by whoever handles <see cref="Changed"/>).</summary>
+    /// <summary>The settings to show (changed by whoever handles <see cref="Changed"/>).</summary>
     [Parameter, EditorRequired] public IntervalSettings Settings { get; set; } = default!;
     /// <summary>The presets "Load preset" offers.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<IntervalPreset> Presets { get; set; } = [];
-    /// <summary>The settings changed: save them and pass them on.</summary>
-    [Parameter] public EventCallback Changed { get; set; }
+    /// <summary>A change to make to the settings: make it (and save it) and pass them on.</summary>
+    [Parameter] public EventCallback<Action<IntervalSettings>> Changed { get; set; }
     /// <summary>Intervals set elsewhere for now (a plan step's): shown, locked, instead of <see cref="Settings"/>.</summary>
     [Parameter] public Intervals? Locked { get; set; }
     /// <summary>Why they're locked, shown above them.</summary>
@@ -59,10 +60,8 @@
     {
         if (i is not { } idx || idx < 0 || idx >= Presets.Count) return;
         var p = Presets[idx];
-        var iv = Settings;
-        iv.WorkMin = p.WorkMin; iv.RestMin = p.RestMin; iv.Rounds = p.Rounds;
-        await Apply();
+        await Change(s => { s.WorkMin = p.WorkMin; s.RestMin = p.RestMin; s.Rounds = p.Rounds; });
     }
 
-    Task Apply() => Changed.InvokeAsync();
+    Task Change(Action<IntervalSettings> change) => Changed.InvokeAsync(change);
 }

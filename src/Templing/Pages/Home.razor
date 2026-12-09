@@ -5,6 +5,7 @@
    and empty rows hide. The header keeps this week's goal and the streak; other statistics live on Stats. *@
 @implements IDisposable
 @inject DataStore Store
+@inject SettingsService Settings
 @inject PlanRunner Runner
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -22,7 +23,7 @@
         <div class="dash-strip" role="group" aria-label="@Strings.Stats_ThisWeek">
             <div class="dash-week">
                 <div class="stat-label">@Strings.Stats_ThisWeek</div>
-                <div class="dash-week-value">@Strings.Home_WeekOf.Html(TextExtensions.Strong(Stats.Duration(_weekSec)), Stats.DurationMin(Store.Settings.WeeklyGoalMin))</div>
+                <div class="dash-week-value">@Strings.Home_WeekOf.Html(TextExtensions.Strong(Stats.Duration(_weekSec)), Stats.DurationMin(Settings.Current.WeeklyGoalMin))</div>
                 <GoalBar Progress="_weekPct" AriaLabel="@Strings.Home_WeeklyGoal" />
             </div>
             <div class="dash-streak" title="@Strings.Home_LongestStreak.Plural(_streak.longest)">
@@ -136,7 +137,7 @@ else
 
     string Greeting => DateTime.Now.Hour switch { < 12 => Strings.Home_Morning, < 18 => Strings.Home_Afternoon, _ => Strings.Home_Evening };
 
-    protected override void OnInitialized() { Store.Changed += OnChanged; Runner.Changed += OnRunnerChanged; Refresh(); }
+    protected override void OnInitialized() { Store.Changed += OnChanged; Settings.Changed += OnChanged; Runner.Changed += OnRunnerChanged; Refresh(); }
     void OnChanged() { Refresh(); InvokeAsync(StateHasChanged); }
     void OnRunnerChanged() => InvokeAsync(StateHasChanged);
 
@@ -146,7 +147,7 @@ else
         var logs = Store.Logs;
         var ws = Stats.WeekStart(today);
         _weekSec = logs.Where(l => l.Date >= ws).Sum(l => l.DurationSec ?? 0);
-        _weekPct = Store.Settings.WeeklyGoalMin > 0 ? _weekSec / 60.0 / Store.Settings.WeeklyGoalMin : 0;
+        _weekPct = Settings.Current.WeeklyGoalMin > 0 ? _weekSec / 60.0 / Settings.Current.WeeklyGoalMin : 0;
         _streak = Stats.Streaks(logs, today);
 
         var pieces = Store.Pieces.Where(p => !p.Archived).ToList();
@@ -263,5 +264,5 @@ else
     async Task ToggleFavourite(Piece p) { p.Favourite = !p.Favourite; await Store.SavePieceAsync(p); }
     async Task ToggleFavourite(PracticePlan p) { p.Favourite = !p.Favourite; await Store.SavePlanAsync(p); }
 
-    public void Dispose() { Store.Changed -= OnChanged; Runner.Changed -= OnRunnerChanged; }
+    public void Dispose() { Store.Changed -= OnChanged; Settings.Changed -= OnChanged; Runner.Changed -= OnRunnerChanged; }
 }

@@ -1,6 +1,7 @@
 @attribute [Route(Routes.Page.Stats)]
 @implements IDisposable
 @inject DataStore Store
+@inject SettingsService Settings
 @inject IDialogService Dialogs
 
 <PageTitle>@Strings.Nav_Stats · Templing</PageTitle>
@@ -48,7 +49,7 @@
         <section class="card">
             <h2 class="card-title">@Strings.Stats_Weekly</h2>
             <BarChart Labels="_weekLabels" TipLabels="_weekTips" Values="_weekValues" Minutes="true" HighlightLast="true"
-                      Goal="Store.Settings.WeeklyGoalMin" GoalLabel="@string.Format(Strings.Stats_WeeklyGoal, Stats.DurationMin(Store.Settings.WeeklyGoalMin))" AriaLabel="@Strings.Stats_WeeklyLabel" />
+                      Goal="Settings.Current.WeeklyGoalMin" GoalLabel="@string.Format(Strings.Stats_WeeklyGoal, Stats.DurationMin(Settings.Current.WeeklyGoalMin))" AriaLabel="@Strings.Stats_WeeklyLabel" />
         </section>
     </MudItem>
     <MudItem xs="12" lg="4">
@@ -102,7 +103,8 @@
     string PiecesADay => Math.Round(_piecesPerDay, 1) == 1 ? Strings.Stats_PiecesADay.Plural(1)
         : string.Format(Strings.Stats_PiecesADayFraction, _piecesPerDay);
 
-    protected override void OnInitialized() { Store.Changed += OnChanged; Refresh(); }
+    protected override void OnInitialized() { Store.Changed += OnChanged; Settings.Changed += OnSettingsChanged; Refresh(); }
+    void OnSettingsChanged() => InvokeAsync(StateHasChanged); // the weekly goal (charts follow the theme themselves)
     void OnChanged() { Refresh(); InvokeAsync(StateHasChanged); }
 
     void Refresh()
@@ -165,5 +167,5 @@
 
     Task Add() => LogDialog.ShowAsync(Dialogs, PracticeLog.For(null), true);
 
-    public void Dispose() => Store.Changed -= OnChanged;
+    public void Dispose() { Store.Changed -= OnChanged; Settings.Changed -= OnSettingsChanged; }
 }

@@ -12,12 +12,23 @@ public class DataStore(IJSRuntime js)
     private IJSObjectReference? _db;
     private Task? _loading;
 
-    public List<Piece> Pieces { get; private set; } = new();
-    public List<PracticeLog> Logs { get; private set; } = new();
-    public List<MetronomePreset> Presets { get; private set; } = new();
-    public List<PracticePlan> Plans { get; private set; } = new();
+    private List<Piece> _pieces = new();
+    /// <summary>Read only: change it through the save and delete methods, which keep the lookups and <see cref="Changed"/> in step.</summary>
+    public IReadOnlyList<Piece> Pieces => _pieces;
+    private List<PracticeLog> _logs = new();
+    /// <summary>Read only: change it through the save and delete methods, which keep the lookups and <see cref="Changed"/> in step.</summary>
+    public IReadOnlyList<PracticeLog> Logs => _logs;
+    private List<MetronomePreset> _presets = new();
+    /// <summary>Read only: change it through the save and delete methods, which keep the lookups and <see cref="Changed"/> in step.</summary>
+    public IReadOnlyList<MetronomePreset> Presets => _presets;
+    private List<PracticePlan> _plans = new();
+    /// <summary>Read only: change it through the save and delete methods, which keep the lookups and <see cref="Changed"/> in step.</summary>
+    public IReadOnlyList<PracticePlan> Plans => _plans;
     /// <summary>Library groups, in name order.</summary>
-    public List<PieceGroup> Groups { get; private set; } = new();
+    private List<PieceGroup> _groups = new();
+    /// <summary>Read only: change it through the save and delete methods, which keep the lookups and <see cref="Changed"/> in step.</summary>
+    public IReadOnlyList<PieceGroup> Groups => _groups;
+    /// <summary>The settings, as loaded. Change them only through <see cref="SettingsService"/> (the UI reads them there too).</summary>
     public AppSettings Settings { get; private set; } = new();
     public bool Loaded { get; private set; }
     /// <summary>
@@ -56,16 +67,16 @@ public class DataStore(IJSRuntime js)
         await _db.InvokeVoidAsync("useMemory");   // loads js/memorydb.js
         await SeedDemoAsync(DemoData.Create(DateTime.Today));
 #endif
-        Pieces = await GetAll<Piece>("pieces");
-        Logs = await GetAll<PracticeLog>("logs");
-        Presets = await GetAll<MetronomePreset>("presets");
-        Plans = await GetAll<PracticePlan>("plans");
-        Groups = await GetAll<PieceGroup>("groups");
+        _pieces = await GetAll<Piece>("pieces");
+        _logs = await GetAll<PracticeLog>("logs");
+        _presets = await GetAll<MetronomePreset>("presets");
+        _plans = await GetAll<PracticePlan>("plans");
+        _groups = await GetAll<PieceGroup>("groups");
         SortGroups();
         var settings = await GetAll<AppSettings>("settings");
         Settings = settings.FirstOrDefault() ?? new AppSettings();
         Settings.Colours?.Clean();
-        Pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        _pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         Loaded = true;
         Notify();
     }
@@ -96,19 +107,19 @@ public class DataStore(IJSRuntime js)
 
     // ---------- Pieces ----------
     public Piece? GetPiece(string? id) =>
-        id is null ? null : (_pieceById ??= Pieces.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First())).GetValueOrDefault(id);
+        id is null ? null : (_pieceById ??= _pieces.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First())).GetValueOrDefault(id);
 
     public Piece? FindPieceByName(string name) =>
-        Pieces.FirstOrDefault(i => string.Equals(i.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+        _pieces.FirstOrDefault(i => string.Equals(i.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public async Task SavePieceAsync(Piece piece)
     {
-        var idx = Pieces.FindIndex(i => i.Id == piece.Id);
-        if (idx >= 0) Pieces[idx] = piece; else Pieces.Add(piece);
+        var idx = _pieces.FindIndex(i => i.Id == piece.Id);
+        if (idx >= 0) _pieces[idx] = piece; else _pieces.Add(piece);
         Invalidate();
-        Pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        _pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         // keep log name snapshots in sync after a rename
-        var renamed = Logs.Where(l => l.PieceId == piece.Id && l.PieceName != piece.Name).ToList();
+        var renamed = _logs.Where(l => l.PieceId == piece.Id && l.PieceName != piece.Name).ToList();
         foreach (var l in renamed) l.PieceName = piece.Name;
         await Put("pieces", piece);
         if (renamed.Count > 0) await PutMany("logs", renamed);
@@ -118,15 +129,15 @@ public class DataStore(IJSRuntime js)
 
     public async Task DeletePieceAsync(Piece piece, bool deleteLogs)
     {
-        if (piece.ScoreFileId != null && !Pieces.Any(i => i.Id != piece.Id && i.ScoreFileId == piece.ScoreFileId))
+        if (piece.ScoreFileId != null && !_pieces.Any(i => i.Id != piece.Id && i.ScoreFileId == piece.ScoreFileId))
             await _db!.InvokeVoidAsync("removeFile", piece.ScoreFileId);
-        Pieces.RemoveAll(i => i.Id == piece.Id);
+        _pieces.RemoveAll(i => i.Id == piece.Id);
         Invalidate();
         await Remove("pieces", piece.Id);
-        var logs = Logs.Where(l => l.PieceId == piece.Id).ToList();
+        var logs = _logs.Where(l => l.PieceId == piece.Id).ToList();
         foreach (var l in logs)
         {
-            if (deleteLogs) Logs.Remove(l);
+            if (deleteLogs) _logs.Remove(l);
             else l.PieceId = null;
         }
         Invalidate();
@@ -136,18 +147,18 @@ public class DataStore(IJSRuntime js)
     }
 
     // ---------- Groups ----------
-    public PieceGroup? GetGroup(string? id) => id is null ? null : Groups.FirstOrDefault(g => g.Id == id);
+    public PieceGroup? GetGroup(string? id) => id is null ? null : _groups.FirstOrDefault(g => g.Id == id);
 
     /// <summary>The group with this name (ignoring case and spaces at the ends), if there is one.</summary>
     public PieceGroup? FindGroupByName(string name) =>
-        Groups.FirstOrDefault(g => string.Equals(g.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
+        _groups.FirstOrDefault(g => string.Equals(g.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    private void SortGroups() => Groups.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
+    private void SortGroups() => _groups.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
 
     public async Task SaveGroupAsync(PieceGroup group)
     {
-        var idx = Groups.FindIndex(g => g.Id == group.Id);
-        if (idx >= 0) Groups[idx] = group; else Groups.Add(group);
+        var idx = _groups.FindIndex(g => g.Id == group.Id);
+        if (idx >= 0) _groups[idx] = group; else _groups.Add(group);
         SortGroups();
         await Put("groups", group);
         Notify();
@@ -156,8 +167,8 @@ public class DataStore(IJSRuntime js)
     /// <summary>Deletes a group. Its pieces stay in the library, in no group.</summary>
     public async Task DeleteGroupAsync(PieceGroup group)
     {
-        Groups.RemoveAll(g => g.Id == group.Id);
-        var pieces = Pieces.Where(p => p.GroupId == group.Id).ToList();
+        _groups.RemoveAll(g => g.Id == group.Id);
+        var pieces = _pieces.Where(p => p.GroupId == group.Id).ToList();
         foreach (var p in pieces) p.GroupId = null;
         Invalidate();
         await Remove("groups", group.Id);
@@ -171,13 +182,13 @@ public class DataStore(IJSRuntime js)
     /// <summary>A piece's logs, oldest first. Pass these to <see cref="Stats"/> rather than <see cref="Logs"/>.</summary>
     public IReadOnlyList<PracticeLog> LogsFor(string? pieceId) =>
         pieceId is null ? NoLogs
-        : (_logsByPiece ??= Logs.Where(l => l.PieceId != null).OrderBy(l => l.Date).GroupBy(l => l.PieceId!).ToDictionary(g => g.Key, g => g.ToList()))
+        : (_logsByPiece ??= _logs.Where(l => l.PieceId != null).OrderBy(l => l.Date).GroupBy(l => l.PieceId!).ToDictionary(g => g.Key, g => g.ToList()))
             .GetValueOrDefault(pieceId, NoLogs);
 
     /// <summary>The logs practised in a plan (<see cref="PracticeLog.PlanId"/>), oldest first.</summary>
     public IReadOnlyList<PracticeLog> LogsForPlan(string? planId) =>
         planId is null ? NoLogs
-        : (_logsByPlan ??= Logs.Where(l => l.PlanId != null).OrderBy(l => l.Date).GroupBy(l => l.PlanId!).ToDictionary(g => g.Key, g => g.ToList()))
+        : (_logsByPlan ??= _logs.Where(l => l.PlanId != null).OrderBy(l => l.Date).GroupBy(l => l.PlanId!).ToDictionary(g => g.Key, g => g.ToList()))
             .GetValueOrDefault(planId, NoLogs);
 
     /// <summary>The piece's stats over all its logs (<see cref="Stats.ForPiece"/>), kept until the data changes.</summary>
@@ -194,9 +205,9 @@ public class DataStore(IJSRuntime js)
 
     public async Task SaveLogAsync(PracticeLog log)
     {
-        var idx = Logs.FindIndex(l => l.Id == log.Id);
-        if (idx >= 0) { log.Logged ??= Logs[idx].Logged; Logs[idx] = log; }
-        else { log.Logged ??= DateTime.Now; Logs.Add(log); }
+        var idx = _logs.FindIndex(l => l.Id == log.Id);
+        if (idx >= 0) { log.Logged ??= _logs[idx].Logged; _logs[idx] = log; }
+        else { log.Logged ??= DateTime.Now; _logs.Add(log); }
         Invalidate();
         await Put("logs", log);
         Notify();
@@ -205,7 +216,7 @@ public class DataStore(IJSRuntime js)
 
     public async Task DeleteLogAsync(PracticeLog log)
     {
-        Logs.RemoveAll(l => l.Id == log.Id);
+        _logs.RemoveAll(l => l.Id == log.Id);
         Invalidate();
         await Remove("logs", log.Id);
         Notify();
@@ -214,15 +225,15 @@ public class DataStore(IJSRuntime js)
     // ---------- Presets ----------
     public async Task SavePresetAsync(MetronomePreset p)
     {
-        var idx = Presets.FindIndex(x => x.Id == p.Id);
-        if (idx >= 0) Presets[idx] = p; else Presets.Add(p);
+        var idx = _presets.FindIndex(x => x.Id == p.Id);
+        if (idx >= 0) _presets[idx] = p; else _presets.Add(p);
         await Put("presets", p);
         Notify();
     }
 
     public async Task DeletePresetAsync(MetronomePreset p)
     {
-        Presets.RemoveAll(x => x.Id == p.Id);
+        _presets.RemoveAll(x => x.Id == p.Id);
         await Remove("presets", p.Id);
         Notify();
     }
@@ -230,24 +241,24 @@ public class DataStore(IJSRuntime js)
     /// <summary>Pieces for pickers: most recently logged first, never-logged last (see DESIGN.md).</summary>
     public List<Piece> PiecesByRecent(bool includeArchived = false, string? keepId = null)
     {
-        return Pieces.Where(i => includeArchived || !i.Archived || i.Id == keepId)
+        return _pieces.Where(i => includeArchived || !i.Archived || i.Id == keepId)
             .OrderByDescending(i => LogsFor(i.Id) is { Count: > 0 } l ? l[^1].Date : DateTime.MinValue).ThenBy(i => i.Name).ToList();
     }
 
     // ---------- Plans ----------
-    public PracticePlan? GetPlan(string? id) => Plans.FirstOrDefault(p => p.Id == id);
+    public PracticePlan? GetPlan(string? id) => _plans.FirstOrDefault(p => p.Id == id);
 
     public async Task SavePlanAsync(PracticePlan p)
     {
-        var idx = Plans.FindIndex(x => x.Id == p.Id);
-        if (idx >= 0) Plans[idx] = p; else Plans.Add(p);
+        var idx = _plans.FindIndex(x => x.Id == p.Id);
+        if (idx >= 0) _plans[idx] = p; else _plans.Add(p);
         await Put("plans", p);
         Notify();
     }
 
     public async Task DeletePlanAsync(PracticePlan p)
     {
-        Plans.RemoveAll(x => x.Id == p.Id);
+        _plans.RemoveAll(x => x.Id == p.Id);
         await Remove("plans", p.Id);
         Notify();
     }
@@ -258,54 +269,19 @@ public class DataStore(IJSRuntime js)
     public Task RemoveSessionAsync(string id) => Remove("session", id);
 
     // ---------- Settings ----------
-    /// <summary>Replaces all settings (backup restore). Reload the app afterwards.</summary>
-    public async Task ReplaceSettingsAsync(AppSettings settings)
+    // Only SettingsService changes and saves them (it raises its own Changed, not this store's).
+
+    /// <summary>Writes the settings as they are. For <see cref="SettingsService"/>.</summary>
+    internal Task PutSettingsAsync() => Put("settings", Settings);
+
+    /// <summary>Replaces all settings (<see cref="Backup.RestoreAsync"/>). Reload the app afterwards: open pages hold the old ones.</summary>
+    internal async Task ReplaceSettingsAsync(AppSettings settings)
     {
-        CancelSettingsSave();
         settings.Id = "app";
         settings.Colours?.Clean();   // a backup's colours go into a style sheet: only real colours
         Settings = settings;
         await Put("settings", Settings);
-        Changed?.Invoke(); // settings don't feed the lookups
     }
-
-    public async Task SaveSettingsAsync()
-    {
-        CancelSettingsSave();
-        await Put("settings", Settings);
-        Changed?.Invoke(); // settings don't feed the lookups
-    }
-
-    private CancellationTokenSource? _settingsSave;
-    private Task _pendingSettingsSave = Task.CompletedTask;
-    public const int SettingsSaveDelayMs = 400;
-
-    /// <summary>
-    /// Saves settings once they stop changing for <see cref="SettingsSaveDelayMs"/>: for controls that change many times a second
-    /// (tempo +/−, sliders). The in-memory settings are already current, so only the write (and <see cref="Changed"/>) waits.
-    /// </summary>
-    public void SaveSettingsSoon()
-    {
-        CancelSettingsSave();
-        var cts = _settingsSave = new CancellationTokenSource();
-        _pendingSettingsSave = SaveLaterAsync(cts.Token);
-    }
-
-    private async Task SaveLaterAsync(CancellationToken ct)
-    {
-        try { await Task.Delay(SettingsSaveDelayMs, ct); }
-        catch (OperationCanceledException) { return; }
-        await SaveSettingsAsync();
-    }
-
-    /// <summary>Writes a pending <see cref="SaveSettingsSoon"/> now (also lets tests wait for it).</summary>
-    public async Task FlushSettingsAsync()
-    {
-        if (_settingsSave is null) { await _pendingSettingsSave; return; }
-        await SaveSettingsAsync();
-    }
-
-    private void CancelSettingsSave() { _settingsSave?.Cancel(); _settingsSave = null; }
 
     // ---------- Bulk ----------
     /// <summary>Bulk upsert used by backup restore. New persisted entity? Add it here and in Backup.cs (see CLAUDE.md).</summary>
@@ -314,10 +290,10 @@ public class DataStore(IJSRuntime js)
     {
         var il = pieces.ToList(); var ll = logs.ToList(); var pl = presets?.ToList() ?? new(); var pp = plans?.ToList() ?? new();
         var gl = groups?.ToList() ?? new();
-        Replace(Pieces, il, x => x.Id); Replace(Logs, ll, x => x.Id); Replace(Presets, pl, x => x.Id); Replace(Plans, pp, x => x.Id);
-        Replace(Groups, gl, x => x.Id);
+        Replace(_pieces, il, x => x.Id); Replace(_logs, ll, x => x.Id); Replace(_presets, pl, x => x.Id); Replace(_plans, pp, x => x.Id);
+        Replace(_groups, gl, x => x.Id);
         Invalidate();
-        Pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        _pieces.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
         SortGroups();
         if (il.Count > 0) await PutMany("pieces", il);
         if (ll.Count > 0) await PutMany("logs", ll);
@@ -340,7 +316,7 @@ public class DataStore(IJSRuntime js)
     {
         // "devices" (js/link.js: this device's identity and its pairings) goes too; Devices.ResetAsync starts the link afresh
         foreach (var s in new[] { "pieces", "logs", "presets", "files", "plans", "session", "devices", "groups" }) await _db!.InvokeVoidAsync("clear", s);
-        Pieces.Clear(); Logs.Clear(); Presets.Clear(); Plans.Clear(); Groups.Clear();
+        _pieces.Clear(); _logs.Clear(); _presets.Clear(); _plans.Clear(); _groups.Clear();
         Invalidate();
         Notify();
     }

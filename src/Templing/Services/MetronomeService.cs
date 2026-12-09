@@ -43,6 +43,7 @@ public class MetronomeService : IAsyncDisposable
 {
     private readonly IJSRuntime js;
     private readonly DataStore store;
+    private readonly SettingsService settings;
     private readonly PracticeClock clock;
     private readonly PracticeSession session;
     private IJSObjectReference? _mod;
@@ -50,9 +51,9 @@ public class MetronomeService : IAsyncDisposable
     private IJSObjectReference? _track;
     private readonly List<DateTime> _taps = new();
 
-    public MetronomeService(IJSRuntime js, DataStore store, PracticeClock clock, PracticeSession session)
+    public MetronomeService(IJSRuntime js, DataStore store, SettingsService settings, PracticeClock clock, PracticeSession session)
     {
-        this.js = js; this.store = store; this.clock = clock; this.session = session;
+        this.js = js; this.store = store; this.settings = settings; this.clock = clock; this.session = session;
         session.Loaded += OnLoadedAsync;
         session.PieceEdited += () => AdoptPieceAsync(session.Piece!);
         session.Cleared += () => { SessionMax = null; SessionMin = null; };
@@ -68,7 +69,8 @@ public class MetronomeService : IAsyncDisposable
     public double Factor { get; private set; } = 1;
     /// <summary>The tempo unit: a piece's own (bpm or %), else bpm.</summary>
     public TempoUnit Unit { get; private set; } = TempoUnit.Bpm;
-    public MetronomeSettings Settings => store.Settings.Metronome;
+    /// <summary>The user's metronome settings: read only, change them with <see cref="ChangeSettingsAsync"/>.</summary>
+    public MetronomeSettings Settings => settings.Current.Metronome;
 
     /// <summary>The loaded piece's, custom metronome's or free metronome's own click; null = the default from Settings.</summary>
     public string? SourceSound { get; private set; }
@@ -191,9 +193,10 @@ public class MetronomeService : IAsyncDisposable
     private void LoadFreeInternal()
     {
         _pieceTraining = null; Unit = TempoUnit.Bpm;
-        SourceSound = store.Settings.FreeSound;
-        // the free metronome is a single click: tempo maps belong to custom metronomes and pieces
-        Sections = [store.Settings.FreeSections.FirstOrDefault() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }];
+        SourceSound = settings.Current.FreeSound;
+        // the free metronome is a single click: tempo maps belong to custom metronomes and pieces. A copy: playing it
+        // changes it, and that's saved to settings only through RememberFree
+        Sections = [settings.Current.FreeSections.FirstOrDefault()?.Clone() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }];
         PlayThrough = false;
         CurrentStep = 0; Factor = 1;
     }
@@ -233,11 +236,49 @@ public class MetronomeService : IAsyncDisposable
     }
 
     /// <summary>Switches the speed trainer on or off. With a piece loaded this also sets (and saves) the user's own switch.</summary>
-    public async Task SetTrainingEnabledAsync(bool on)
+    public Task SetTrainingEnabledAsync(bool on) => ChangeTrainingAsync(t => t.Enabled = on);
+
+    /// <summary>
+    /// Changes the trainer in use: a pinned one (a plan step's), else a loaded piece's (never saved: the piece only
+    /// lays its Start at / goal over the user's own), else the user's own, saved. Switching it on or off also sets the
+    /// user's own switch under a piece's.
+    /// </summary>
+    public async Task ChangeTrainingAsync(Action<TrainingSettings> change)
     {
-        Training.Enabled = on;
-        if (_pieceTraining != null && _pinnedTraining == null) Settings.Training.Enabled = on;
+        if (_pinnedTraining != null) change(_pinnedTraining);
+        else
+        {
+            var wasOn = Training.Enabled;
+            if (_pieceTraining != null) change(_pieceTraining);
+            if (_pieceTraining == null) settings.ChangeSoon(s => change(s.Metronome.Training));
+            else if (_pieceTraining.Enabled != wasOn) settings.ChangeSoon(s => s.Metronome.Training.Enabled = _pieceTraining.Enabled);
+        }
         await ApplyAsync();
+    }
+
+    /// <summary>Changes the user's metronome settings (saved) and sends them on.</summary>
+    public async Task ChangeSettingsAsync(Action<MetronomeSettings> change)
+    {
+        settings.ChangeSoon(s => change(s.Metronome));
+        await ApplyAsync();
+    }
+
+    /// <summary>A manual tempo change mid-run ends a speed-trainer ramp.</summary>
+    private void EndRamp()
+    {
+        if (!Training.Enabled || !IsRunning) return;
+        if (_pinnedTraining != null) _pinnedTraining.Enabled = false;
+        else if (_pieceTraining != null) _pieceTraining.Enabled = false;
+        else settings.ChangeSoon(s => s.Metronome.Training.Enabled = false);
+    }
+
+    /// <summary>The free metronome's tempo map is remembered in settings (a copy: the one playing keeps changing).</summary>
+    private void RememberFree()
+    {
+        if (session.Source != PracticeSource.Free) return;
+        var sections = Sections.Select(s => s.Clone()).ToList();
+        var playThrough = PlayThrough;
+        settings.ChangeSoon(s => { s.FreeSections = sections; s.FreePlayThrough = playThrough; }); // +/− and sliders change it many times a second
     }
 
     public Task LoadFreeAsync() => session.LoadFreeAsync();
@@ -354,10 +395,10 @@ public class MetronomeService : IAsyncDisposable
         {
             // single-section free metronome: tempo *is* the section tempo
             Sections[0].Bpm = value; Factor = 1;
-            if (session.Source == PracticeSource.Free) store.SaveSettingsSoon(); // +/− and held keys change it many times a second
+            RememberFree();
         }
         else Factor = ToFactor(value);
-        if (Training.Enabled && IsRunning) Training.Enabled = false; // manual override ends ramp
+        EndRamp();
         // the engine plays the new tempo straight away: show it now, not the old one until its next update
         // (which also made + and - step from a stale value when pressed quickly)
         if (IsRunning) Click.factor = Factor;
@@ -387,26 +428,22 @@ public class MetronomeService : IAsyncDisposable
     public async Task ResetFactorAsync()
     {
         Factor = 1;
-        if (IsRunning)
-        {
-            if (Training.Enabled) Training.Enabled = false;
-            Click.factor = Factor;
-        }
+        EndRamp();
+        if (IsRunning) Click.factor = Factor;
         await PushConfig(); Changed?.Invoke();
     }
 
     // ------------------------------------------------------------ config
-    /// <summary>The settings changed (the metronome's, or its intervals): send them on, and save them unless <paramref name="persist"/> is false.</summary>
+    /// <summary>
+    /// What plays changed (the settings, the trainer, the free metronome's meter): send it on, and remember the free
+    /// metronome's tempo map unless <paramref name="persist"/> is false.
+    /// </summary>
     public async Task ApplyAsync(bool persist = true)
     {
         if (CurrentStep >= Sections.Count) CurrentStep = Math.Max(0, Sections.Count - 1);
         await PushConfig();
         if (IsRunning) await clock.UpdateAsync(Run);
-        if (persist)
-        {
-            if (session.Source == PracticeSource.Free) { store.Settings.FreeSections = Sections; store.Settings.FreePlayThrough = PlayThrough; }
-            store.SaveSettingsSoon(); // sliders call this on every step
-        }
+        if (persist) RememberFree();
         Changed?.Invoke();
     }
 
@@ -452,7 +489,7 @@ public class MetronomeService : IAsyncDisposable
         {
             case PracticeSource.Piece when session.Piece is { } piece: piece.Sound = id; await store.SavePieceAsync(piece); break;
             case PracticeSource.Preset when session.Preset is { } preset: preset.Sound = id; await store.SavePresetAsync(preset); break;
-            default: store.Settings.FreeSound = id; await store.SaveSettingsAsync(); break;
+            default: await settings.ChangeAsync(s => s.FreeSound = id); break;
         }
         await PushConfig();
         Changed?.Invoke();

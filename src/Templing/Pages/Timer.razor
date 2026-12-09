@@ -7,6 +7,7 @@
 @* the page's class is Timer, so the service goes by Service here *@
 @inject TimerService Service
 @inject DataStore Store
+@inject SettingsService Settings
 @inject NavigationManager Nav
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -110,7 +111,7 @@
     </Strip>
     <ChildContent>
         <RailSection Title="@Strings.Timer_Countdown" Icon="@Icons.Material.Rounded.Timelapse">
-            <IntervalsEditor Settings="Service.Settings" Presets="Store.Settings.TimerIntervalPresets ?? IntervalPresets.Timer" Changed="Apply"
+            <IntervalsEditor Settings="Service.Settings" Presets="Settings.Current.TimerIntervalPresets ?? IntervalPresets.Timer" Changed="Service.ChangeSettingsAsync"
                              Locked="Clock.Pinned" LockedNote="@Strings.Plan_SetByStep" />
         </RailSection>
     </ChildContent>
@@ -244,9 +245,8 @@
         return Service.StartAsync();
     }
 
-    Task Apply() => Service.ApplyAsync();
     OptionsRail? _rail;
-    Task ToggleCues() { Service.Settings.VoiceCues = !Service.Settings.VoiceCues; return Service.ApplyAsync(); }
+    Task ToggleCues() => Service.ChangeSettingsAsync(s => s.VoiceCues = !s.VoiceCues);
 
 
     public void Dispose()

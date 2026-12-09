@@ -8,6 +8,7 @@
 @inject PracticeClock Clock
 @inject PracticeSession Session
 @inject DataStore Store
+@inject SettingsService Settings
 @inject NavigationManager Nav
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -239,7 +240,7 @@
     @if (HasScore && Session.Piece is { } scorePiece)
     {
         <div>
-            <TabView Piece="scorePiece" Part="Metro.PlayingSection" Dark="Store.Settings.DarkMode" />
+            <TabView Piece="scorePiece" Part="Metro.PlayingSection" Dark="Settings.Current.DarkMode" />
         </div>
     }
 </div>
@@ -290,43 +291,43 @@
                 <MudAlert Severity="Severity.Info" Dense="true">@Strings.Plan_SetByStep</MudAlert>
             }
             <div class="form-grid">
-                <MudNumericField Disabled="Metro.TrainingPinned" T="double" @bind-Value="tr.Start" @bind-Value:after="Apply" Label="@string.Format(Strings.Metronome_TrainerStartIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                <MudNumericField Disabled="Metro.TrainingPinned" T="double" @bind-Value="tr.End" @bind-Value:after="Apply" Label="@string.Format(Strings.Metronome_TrainerEndIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudNumericField Disabled="Metro.TrainingPinned" T="double" Value="tr.Start" ValueChanged="v => Metro.ChangeTrainingAsync(t => t.Start = v)" Label="@string.Format(Strings.Metronome_TrainerStartIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudNumericField Disabled="Metro.TrainingPinned" T="double" Value="tr.End" ValueChanged="v => Metro.ChangeTrainingAsync(t => t.End = v)" Label="@string.Format(Strings.Metronome_TrainerEndIn, u)" Min="Metro.Min" Max="Metro.Max" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
-            <MudToggleGroup Disabled="Metro.TrainingPinned" T="RampMode" @bind-Value="tr.Mode" @bind-Value:after="Apply" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="rail-seg">
+            <MudToggleGroup Disabled="Metro.TrainingPinned" T="RampMode" Value="tr.Mode" ValueChanged="v => Metro.ChangeTrainingAsync(t => t.Mode = v)" Color="Color.Primary" Size="Size.Small" Outlined="true" CheckMark="false" Class="rail-seg">
                 <MudToggleItem Value="RampMode.OverTime" Text="@Strings.Trainer_OverTime" />
                 <MudToggleItem Value="RampMode.EveryNBars" Text="@Strings.Trainer_EveryNBars" />
             </MudToggleGroup>
             <div class="form-grid">
-                <MudNumericField Disabled="Metro.TrainingPinned" T="int" Value="tr.StepCount" ValueChanged="async v => { tr.Steps = v; await Apply(); }" Label="@Strings.Trainer_Increments" Min="1" Max="tr.MaxSteps"
+                <MudNumericField Disabled="Metro.TrainingPinned" T="int" Value="tr.StepCount" ValueChanged="v => Metro.ChangeTrainingAsync(t => t.Steps = v)" Label="@Strings.Trainer_Increments" Min="1" Max="tr.MaxSteps"
                                  Variant="Variant.Outlined" Margin="Margin.Dense" />
                 @if (tr.Mode == RampMode.OverTime)
                 {
-                    <DurationInput Disabled="Metro.TrainingPinned" Seconds="tr.DurationMin * 60" SecondsChanged="async v => { tr.DurationMin = (v ?? 300) / 60; await Apply(); }" Label="@Strings.Trainer_Over"
+                    <DurationInput Disabled="Metro.TrainingPinned" Seconds="tr.DurationMin * 60" SecondsChanged="v => Metro.ChangeTrainingAsync(t => t.DurationMin = (v ?? 300) / 60)" Label="@Strings.Trainer_Over"
                                    MinSeconds="15" MaxSeconds="7200" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 }
                 else
                 {
-                    <MudNumericField Disabled="Metro.TrainingPinned" T="int" @bind-Value="tr.EveryBars" @bind-Value:after="Apply" Label="@Strings.Trainer_EveryBars" Min="1" Max="64" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudNumericField Disabled="Metro.TrainingPinned" T="int" Value="tr.EveryBars" ValueChanged="v => Metro.ChangeTrainingAsync(t => t.EveryBars = v)" Label="@Strings.Trainer_EveryBars" Min="1" Max="64" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 }
             </div>
-            <MudSwitch Disabled="Metro.TrainingPinned" T="bool" @bind-Value="tr.StopAtEnd" @bind-Value:after="Apply" Color="Color.Primary" Label="@Strings.Trainer_StopAtEnd" Class="rail-line-switch" />
+            <MudSwitch Disabled="Metro.TrainingPinned" T="bool" Value="tr.StopAtEnd" ValueChanged="v => Metro.ChangeTrainingAsync(t => t.StopAtEnd = v)" Color="Color.Primary" Label="@Strings.Trainer_StopAtEnd" Class="rail-line-switch" />
         </RailSection>
 
         <RailSection Title="@Strings.Intervals_Name" Icon="@Icons.Material.Rounded.Timelapse" On="Metro.EffectiveIntervals.Enabled" OnChanged="SetIntervals" Disabled="Clock.IntervalsPinned">
-            <IntervalsEditor Settings="Metro.Settings.Interval" Presets="Store.Settings.MetronomeIntervalPresets ?? IntervalPresets.Metronome" Changed="Apply"
+            <IntervalsEditor Settings="Metro.Settings.Interval" Presets="Settings.Current.MetronomeIntervalPresets ?? IntervalPresets.Metronome" Changed="c => Metro.ChangeSettingsAsync(s => c(s.Interval))"
                              Locked="Clock.Pinned" LockedNote="@Strings.Plan_SetByStep" />
         </RailSection>
 
         <RailSection Title="@Strings.CountIn_Name" Icon="@Icons.Material.Rounded.HourglassTop" On="Metro.Settings.CountIn" OnChanged="SetCountIn">
-            <MudNumericField T="int" @bind-Value="Metro.Settings.CountInBars" @bind-Value:after="Apply" Label="@Strings.Sections_Bars" Min="1" Max="16" Variant="Variant.Outlined" Margin="Margin.Dense" Class="rail-num" />
+            <MudNumericField T="int" Value="Metro.Settings.CountInBars" ValueChanged="v => Metro.ChangeSettingsAsync(s => s.CountInBars = v)" Label="@Strings.Sections_Bars" Min="1" Max="16" Variant="Variant.Outlined" Margin="Margin.Dense" Class="rail-num" />
         </RailSection>
 
 
         <RailSection Title="@Strings.Keys_Sound" Icon="@Icons.Material.Rounded.VolumeUp">
             @{ var s = Metro.Settings; }
             <ClickSoundPicker Value="@Metro.SourceSound" ValueChanged="Metro.SetSoundAsync" DefaultOption="true" Label="@Strings.Sound_Label" />
-            <MudSwitch T="bool" @bind-Value="s.AccentFirst" @bind-Value:after="Apply" Color="Color.Primary" Label="@Strings.Metronome_AccentFirst" Class="rail-line-switch" />
+            <MudSwitch T="bool" Value="s.AccentFirst" ValueChanged="v => Metro.ChangeSettingsAsync(m => m.AccentFirst = v)" Color="Color.Primary" Label="@Strings.Metronome_AccentFirst" Class="rail-line-switch" />
         </RailSection>
     </ChildContent>
 </OptionsRail>
@@ -446,10 +447,11 @@
         Metro.Changed += OnChanged;
         Session.Changed += OnChanged;
         Runner.Changed += OnChanged;
+        Settings.Changed += OnChanged; // the score view follows the theme
         Nav.LocationChanged += OnLocationChanged;
     }
     void OnChanged() => InvokeAsync(StateHasChanged);
-    public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; Runner.Changed -= OnChanged; Nav.LocationChanged -= OnLocationChanged; }
+    public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; Runner.Changed -= OnChanged; Settings.Changed -= OnChanged; Nav.LocationChanged -= OnLocationChanged; }
 
     // the beat display draws itself once the engine is loaded (and redraws when its attributes change)
     bool _displayDrawn;
@@ -463,10 +465,9 @@
 
     Task Apply() => Metro.ApplyAsync();
 
-    async Task Toggle(Action a) { a(); await Metro.ApplyAsync(); }
     Task SetTraining(bool on) => Metro.SetTrainingEnabledAsync(on);
-    Task SetIntervals(bool on) => Toggle(() => Metro.Settings.Interval.Enabled = on);
-    Task SetCountIn(bool on) => Toggle(() => Metro.Settings.CountIn = on);
+    Task SetIntervals(bool on) => Metro.ChangeSettingsAsync(s => s.Interval.Enabled = on);
+    Task SetCountIn(bool on) => Metro.ChangeSettingsAsync(s => s.CountIn = on);
 
     // section playback cycles like a music player's repeat button: play through → repeat all → repeat this section;
     // the tooltip says what a press does next, the icon (lit while repeating) shows what's on now
