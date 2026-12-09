@@ -93,11 +93,17 @@ export async function savePending(id) {
 }
 
 // ------------------------------------------------------------------ rendering + sync
+const latest = new WeakMap(); // host -> its latest mount
+
 // Renders a score file into `host` and follows the click. Returns the view: update(opts), tracks() (null when the file
-// is missing: the host says so), scrollToBar(i) and dispose().
+// is missing: the host says so), scrollToBar(i) and dispose(). A mount that another on the same host overtook while it
+// loaded draws nothing, and its view does nothing.
 export async function mount(host, fileId, opts) {
+    const token = {};
+    latest.set(host, token);
     const at = await loadAlphaTab();
     const bytes = await getFile(fileId);
+    if (latest.get(host) !== token) return { update() { }, tracks: () => null, scrollToBar() { }, dispose() { } };
     if (!bytes) {
         host.innerHTML = '<div class="tab-missing">Score file not found. Re-import it from the piece editor.</div>';
         return { update() { }, tracks: () => null, scrollToBar() { }, dispose() { host.innerHTML = ''; } };

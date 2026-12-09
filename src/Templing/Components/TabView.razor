@@ -42,6 +42,7 @@
     IJSObjectReference? _mod, _view;
     string? _mountedFile, _error;
     bool _ready, _disposed;
+    int _mounts; // a mount still loading when another starts (another file) is released, not shown
     string _lastOpts = "";
     string? _scrolledPart;
 
@@ -51,13 +52,16 @@
         try
         {
             _mod ??= await Importer.ModuleAsync();
+            if (_disposed) return; // left while it loaded: the element is gone
             if (_mountedFile != Piece.ScoreFileId)
             {
                 _mountedFile = Piece.ScoreFileId;
                 _lastOpts = "";
+                var mount = ++_mounts;
                 await ReleaseAsync();
                 var view = await _mod.InvokeAsync<IJSObjectReference>("mount", _host, Piece.ScoreFileId, Opts());
-                if (_disposed) { await ReleaseAsync(view); return; } // left while it loaded
+                // left while it loaded, or another file's mount started meanwhile: that one draws
+                if (_disposed || mount != _mounts) { await ReleaseAsync(view); return; }
                 _view = view;
                 var tracks = await TrackList();
                 _tracks = tracks ?? new();

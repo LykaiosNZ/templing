@@ -597,6 +597,35 @@ describe('watching the click', () => {
         expect(during.mock.calls[0][0]).toMatchObject({ phase: 'work' });
     });
 
+    it('carries on telling the others, and drawing, when one watcher throws', async () => {
+        await configure();
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => { });
+        metro.watchBeats({ beat() { throw new Error('broken view'); } });
+        const ok = { beat: vi.fn() };
+        metro.watchBeats(ok);
+        m.start();
+        advance(1.1);
+        expect(ok.beat).toHaveBeenCalledTimes(3);
+        expect(errors).toHaveBeenCalled();
+        errors.mockRestore();
+    });
+
+    it('hands a watcher that starts mid-run the click sounding now, paused or not', async () => {
+        await configure();
+        m.start();
+        advance(0.6); // beat 2 is sounding
+        m.pause();
+        const w = { click: vi.fn(), frame: vi.fn() };
+        metro.watchBeats(w);
+        expect(w.click).toHaveBeenCalledTimes(1);
+        expect(w.click.mock.calls[0][0]).toMatchObject({ beat: 1, sub: 0 });
+        expect(w.click.mock.invocationCallOrder[0]).toBeLessThan(w.frame.mock.invocationCallOrder[0]);
+        m.stop();
+        const later = { click: vi.fn() };
+        metro.watchBeats(later);
+        expect(later.click).not.toHaveBeenCalled();
+    });
+
     it('tells its watchers when it restarts a section', async () => {
         await configure();
         const restart = vi.fn();
