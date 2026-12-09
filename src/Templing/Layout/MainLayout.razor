@@ -94,7 +94,7 @@ else
     // the main menu, in the overlay (phones) or the rail (wider screens), where a folded link is only its icon and gets a tooltip
     RenderFragment NavMenu(bool rail) =>
         @<MudNavMenu Rounded="true" Margin="Margin.Dense" Color="Color.Primary" Class="pa-2" aria-label="@Strings.Nav_Main">
-            @NavItem(rail, "", NavLinkMatch.All, Icons.Material.Rounded.SpaceDashboard, Strings.Nav_Dashboard)
+            @NavItem(rail, Routes.Dashboard, NavLinkMatch.All, Icons.Material.Rounded.SpaceDashboard, Strings.Nav_Dashboard)
             @NavItem(rail, Routes.Library, NavLinkMatch.Prefix, Icons.Material.Rounded.LibraryMusic, Strings.Nav_Library)
             @NavItem(rail, Routes.Plans, NavLinkMatch.Prefix, Icons.Material.Rounded.ChecklistRtl, Strings.Nav_Plans)
             <div class="nav-heading stat-label" role="presentation">@Strings.Nav_Practice</div>

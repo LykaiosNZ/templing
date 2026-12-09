@@ -51,7 +51,8 @@ public static class Routes
 
     // Links are relative to <base href> (the app is served from /templing/), so none starts with "/".
 
-    public const string Dashboard = "";
+    /// <summary>"./", not "": MudBlazor draws a button with a blank <c>Href</c> as a plain button, which goes nowhere.</summary>
+    public const string Dashboard = "./";
     public const string Library = "library";
     public const string Plans = "plans";
     public const string Metronome = "metronome";
