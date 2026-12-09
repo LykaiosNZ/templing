@@ -146,7 +146,7 @@ public class PracticeSession
             PieceId = piece?.Id,
             PieceName = piece?.Name ?? Preset?.Name ?? Strings.Nav_Metronome,
             Unit = piece?.Unit ?? TempoUnit.Bpm,
-            DurationSec = (int)Math.Round(ActiveSec),
+            DurationSec = Stats.WholeSeconds(ActiveSec), // as the app bar's clock shows it
             Source = LogSource.Metronome,
         };
         Building?.Invoke(log);

@@ -119,6 +119,17 @@ public class PracticeTests
     }
 
     [Fact]
+    public async Task A_session_logs_the_time_its_clock_shows()
+    {
+        var (p, _, _) = await Init();
+        await p.Timer.StartAsync();
+        p.Playing(1.6);
+        p.Stopped(1.6);
+        Assert.Equal("0:01", Stats.Clock(p.Session.ActiveSec)); // the app bar
+        Assert.Equal(1, p.Session.BuildLog().DurationSec);    // not rounded up to 2
+    }
+
+    [Fact]
     public async Task A_metronome_session_logs_its_tempo_and_a_timer_session_doesn_t()
     {
         var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Sections = [new Section { Bpm = 120 }, new Section { Bpm = 100 }] };
