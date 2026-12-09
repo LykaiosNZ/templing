@@ -18,11 +18,15 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
         var prompts = new FakePrompts(store);
         var settler = new SessionSettler(clock, session, store) { Prompts = prompts };
         await metro.InitAsync();
-        // clock.js reports a stop before stop() returns, so whoever stops a run sees its time banked straight after
+        // clock.js reports a stop, pause or resume before the call returns, so whoever made it sees the result straight after
+        // (a stop banks the run's time)
         js.Modules["./js/clock.js"].Called = fn =>
         {
+            var s = clock.State;
             if (fn == "stop" && clock.IsRunning)
-                clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"stopped","active":{{clock.State.active}}}""");
+                clock.OnClockEvent($$"""{"running":false,"phase":"stopped","event":"stopped","active":{{s.active}}}""");
+            else if (fn is "pause" or "resume" && clock.IsRunning)
+                clock.OnClockEvent($$"""{"running":true,"paused":{{(fn == "pause" ? "true" : "false")}},"phase":"{{s.phase.ToJsonName()}}","active":{{s.active}}}""");
         };
         return new(clock, session, metro, timer, settler, prompts);
     }
