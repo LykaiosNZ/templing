@@ -635,6 +635,10 @@
   <data name="Presets_Reset" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>
+  <data name="Plan_LockedWhileRunning" xml:space="preserve">
+    <value>Locked while your plan runs.</value>
+    <comment>Above settings a running plan doesn't set but holds as they are (a rest step's intervals).</comment>
+  </data>
   <data name="Plan_SetByStep" xml:space="preserve">
     <value>Set by your plan for this step.</value>
   </data>
@@ -881,6 +885,10 @@
   </data>
   <data name="Common_Dismiss" xml:space="preserve">
     <value>Dismiss</value>
+  </data>
+  <data name="Common_TwoSentences" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Two sentences said one after the other in a dialog: {0} first ("Opening Scales ends Warmup."), then {1}. Change the joining or the order if the language needs it.</comment>
   </data>
   <data name="Common_Question" xml:space="preserve">
     <value>{0}?</value>

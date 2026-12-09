@@ -111,7 +111,7 @@
     <ChildContent>
         <RailSection Title="@Strings.Timer_Countdown" Icon="@Icons.Material.Rounded.Timelapse">
             <IntervalsEditor Settings="Service.Settings" Presets="Settings.Current.TimerIntervalPresets ?? IntervalPresets.Timer" Changed="Service.ChangeSettingsAsync"
-                             Locked="Clock.Pinned" LockedNote="@Strings.Plan_SetByStep" />
+                             Locked="LockedIntervals" LockedNote="@(Clock.IntervalsPinned ? Strings.Plan_SetByStep : Strings.Plan_LockedWhileRunning)" />
         </RailSection>
     </ChildContent>
 </OptionsRail>
@@ -240,6 +240,8 @@
     }
 
     OptionsRail? _rail;
+    /// <summary>The countdown can't change while a plan runs: a step's pinned intervals, else (a rest) your own, as they are.</summary>
+    Intervals? LockedIntervals => Clock.Pinned ?? (Runner.Active ? Service.EffectiveIntervals : null);
     Task ToggleCues() => Service.ChangeSettingsAsync(s => s.VoiceCues = !s.VoiceCues);
 
 
