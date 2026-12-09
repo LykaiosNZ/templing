@@ -1,0 +1,25 @@
+@* The beat display: a strip and/or ring of segments that fill as the bar plays (DESIGN.md, Beat display). js/beatdisplay.js
+   draws it into this element and follows the click itself; its look and the meter to show while stopped are the data
+   attributes below, which it watches. Blazor renders no children here. *@
+@inherits JsView
+
+<div @ref="Host" class="beat-display" aria-hidden="true"
+     data-style="@(Settings.BeatDisplay switch { BeatDisplayStyle.Ring => "ring", BeatDisplayStyle.Both => "both", _ => "strip" })"
+     data-fill="@(Settings.BeatFill == BeatFill.Sweep ? "sweep" : "click")"
+     data-newbar="@(Settings.NewBar switch { NewBarStyle.Fade => "fade", NewBarStyle.EmptyOut => "empty", _ => "clear" })"
+     data-pulse="@(Settings.BarPulse ? Settings.BarPulseIntensity switch { PulseIntensity.Subtle => "subtle", PulseIntensity.Strong => "strong", _ => "medium" } : "0")"
+     data-mark="@Flag(Settings.MarkFirstBeat)" data-subs-show="@Flag(Settings.ShowSubdivisions)" data-thin="@Flag(Settings.ThinSubdivisions)"
+     data-beats="@Beats" data-subs="@Subs" data-paused="@Flag(Paused)"></div>
+
+@code {
+    /// <summary>The user's metronome settings (its look).</summary>
+    [Parameter, EditorRequired] public IMetronomeSettings Settings { get; set; } = default!;
+    /// <summary>The loaded section's meter, shown while stopped (a click says otherwise as it plays).</summary>
+    [Parameter] public int Beats { get; set; } = 4;
+    [Parameter] public int Subs { get; set; } = 1;
+    [Parameter] public bool Paused { get; set; }
+
+    protected override string Module => "./js/beatdisplay.js";
+
+    static string Flag(bool on) => on ? "1" : "0";
+}

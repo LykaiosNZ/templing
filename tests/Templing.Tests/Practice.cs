@@ -15,7 +15,7 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
         var session = new PracticeSession(clock, store);
         var settings = new SettingsService(store);
         var metro = new MetronomeService(js, store, settings, clock, session);
-        var timer = new TimerService(js, clock, settings);
+        var timer = new TimerService(clock, settings);
         var prompts = new FakePrompts(store);
         var settler = new SessionSettler(clock, session, store) { Prompts = prompts };
         await metro.InitAsync();

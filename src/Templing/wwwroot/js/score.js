@@ -1,7 +1,9 @@
 // Guitar Pro / MusicXML support via alphaTab (MPL-2.0, vendored in lib/alphatab).
 // - parse(): extract the tempo map, time signatures, section markers and repeat-expanded play order
-// - mount()/dispose(): render a track and follow the metronome (window 'templing-beat' events)
+// - mount(): render a track on the element the TabView component hands it, and follow the metronome (it watches the
+//   click itself, metronome.js watchBeats); the view it returns is updated and disposed through its own methods
 import { putFile, getFile } from './db.js';
+import { watchBeats } from './metronome.js';
 
 const LIB = 'lib/alphatab/';
 let loading = null;
@@ -91,15 +93,15 @@ export async function savePending(id) {
 }
 
 // ------------------------------------------------------------------ rendering + sync
-const views = new Map(); // host id -> view
-
-export async function mount(hostId, fileId, opts) {
-    dispose(hostId);
-    const host = document.getElementById(hostId);
-    if (!host) return false;
+// Renders a score file into `host` and follows the click. Returns the view: update(opts), tracks() (null when the file
+// is missing: the host says so), scrollToBar(i) and dispose().
+export async function mount(host, fileId, opts) {
     const at = await loadAlphaTab();
     const bytes = await getFile(fileId);
-    if (!bytes) { host.innerHTML = '<div class="tab-missing">Score file not found. Re-import it from the piece editor.</div>'; return false; }
+    if (!bytes) {
+        host.innerHTML = '<div class="tab-missing">Score file not found. Re-import it from the piece editor.</div>';
+        return { update() { }, tracks: () => null, scrollToBar() { }, dispose() { host.innerHTML = ''; } };
+    }
 
     host.innerHTML = '';
     const scroller = document.createElement('div'); scroller.className = 'tab-scroll';
@@ -109,26 +111,33 @@ export async function mount(hostId, fileId, opts) {
     const cursor = document.createElement('div'); cursor.className = 'tab-cursor';
     wrap.append(surface, barHi, cursor); scroller.append(wrap); host.append(scroller);
 
-    const view = { host, scroller, surface, barHi, cursor, api: null, score: null, opts: {}, ready: false, last: null, at };
-    views.set(hostId, view);
-    view.api = new at.AlphaTabApi(surface, settings(at, { display: { layoutMode: 'page', scale: 0.9 } }));
-    view.score = at.importer.ScoreLoader.loadScoreFromBytes(bytes, view.api.settings);
-    view.api.renderFinished.on(() => {
-        view.ready = true;
-        if (view.pendingScroll) { const f = view.pendingScroll; view.pendingScroll = null; f(); }
-        if (view.last) place(view, view.last, false);
+    const v = { host, scroller, surface, barHi, cursor, api: null, score: null, opts: {}, ready: false, last: null, at };
+    v.api = new at.AlphaTabApi(surface, settings(at, { display: { layoutMode: 'page', scale: 0.9 } }));
+    v.score = at.importer.ScoreLoader.loadScoreFromBytes(bytes, v.api.settings);
+    v.api.renderFinished.on(() => {
+        v.ready = true;
+        if (v.pendingScroll) { const f = v.pendingScroll; v.pendingScroll = null; f(); }
+        if (v.last) place(v, v.last, false);
     });
-    view.onBeat = e => onBeat(view, e.detail);
-    window.addEventListener('templing-beat', view.onBeat);
-    view.onStop = () => { view.barHi.style.opacity = '0'; view.cursor.style.opacity = '0'; };
-    window.addEventListener('templing-stop', view.onStop);
-    update(hostId, opts);
-    return true;
+    const unwatch = watchBeats({
+        beat: d => onBeat(v, d),
+        stop: () => { v.barHi.style.opacity = '0'; v.cursor.style.opacity = '0'; },
+    });
+    update(v, opts);
+    return {
+        update: o => update(v, o),
+        // the app names unnamed tracks
+        tracks: () => JSON.stringify(v.score.tracks.map(t => ({ index: t.index, name: t.name || '' }))),
+        scrollToBar: i => scrollToBar(v, i),
+        dispose() {
+            unwatch();
+            try { v.api.destroy(); } catch { }
+            host.innerHTML = '';
+        },
+    };
 }
 
-export function update(hostId, opts) {
-    const v = views.get(hostId);
-    if (!v) return;
+function update(v, opts) {
     const prev = v.opts;
     v.opts = opts;
     const track = Math.min(opts.track || 0, v.score.tracks.length - 1);
@@ -197,26 +206,8 @@ function place(v, d, scroll) {
     }
 }
 
-export function dispose(hostId) {
-    const v = views.get(hostId);
-    if (!v) return;
-    window.removeEventListener('templing-beat', v.onBeat);
-    window.removeEventListener('templing-stop', v.onStop);
-    try { v.api.destroy(); } catch { }
-    v.host.innerHTML = '';
-    views.delete(hostId);
-}
-
-export function tracks(hostId) {
-    const v = views.get(hostId);
-    if (!v) return '[]';
-    return JSON.stringify(v.score.tracks.map(t => ({ index: t.index, name: t.name || '' })));   // the app names unnamed ones
-}
-
 /** Scroll the tab so a master bar is near the top (used when a part is selected). Waits for layout if needed. */
-export function scrollToBar(hostId, barIndex) {
-    const v = views.get(hostId);
-    if (!v) return;
+function scrollToBar(v, barIndex) {
     const go = () => {
         const lookup = v.api.boundsLookup;
         const mbb = lookup && lookup.findMasterBarByIndex(barIndex);

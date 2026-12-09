@@ -1,52 +1,86 @@
-// Beat display on the Metronome page (#metro-beats): a strip and/or a ring of segments, one per click (or per beat),
-// with a wider gap between beats. Segments fill as the bar plays and reset when the next bar starts.
+// The beat display (the Metronome page's BeatDisplay component): a strip and/or a ring of segments, one per click (or
+// per beat), with a wider gap between beats. Segments fill as the bar plays and reset when the next bar starts. And the
+// flash behind the tempo on each beat (BeatFlash).
 //
-// metronome.js drives it (as the clock's click track): click(e) as each click is heard, frame(state) on every animation
-// frame while running (and once on pause / stop), shift(d) when a pause ends. The host's data-* attributes, rendered by Metronome.razor, carry
-// the user's Settings > Metronome choices and the meter to show while stopped; a change to them redraws.
+// Each is a view mounted on the element its component hands it (mount / mountFlash), which watches the click itself
+// (metronome.js watchBeats): any number can be drawn at once, and the metronome knows none of them. The element's data-*
+// attributes, rendered by the component, carry the user's Settings > Metronome choices and the meter to show while
+// stopped; a change to them redraws.
 //
-// host data: style strip|ring|both · fill click|sweep · newbar clear|fade|empty · pulse 0|subtle|medium|strong · mark, subsShow, thin, paused 0|1
-//            beats, subs: the loaded section's meter (used until a click says otherwise)
+// beat display data: style strip|ring|both · fill click|sweep · newbar clear|fade|empty · pulse 0|subtle|medium|strong ·
+//                    mark, subsShow, thin, paused 0|1 · beats, subs: the loaded section's meter (until a click says otherwise)
+// flash data:        flash, mark 0|1
 
 import { svgEl, shape, setD, sector, bar, RING, countdownRing, countdownBar } from './shapes.js';
+import { watchBeats } from './metronome.js';
 import { PHASE } from './contract.js';
 
 const WATCHED = ['data-style', 'data-fill', 'data-newbar', 'data-pulse', 'data-mark', 'data-subs-show', 'data-thin', 'data-beats', 'data-subs', 'data-paused'];
-
-let view = null;      // what's drawn: { host, observer, sig, segs, ... }
-let last = null;      // the click sounding now: { time, dur, beat, sub, subs, beats, counting }
-let state = { phase: PHASE.stopped }; // from the engine: { phase, now, paused, restStart, restEnd }
-let bars = 0;         // work bars started since the run (or the round) began, for "empty out" and "fade"
-let sonarAt = null;   // when the last bar started, for the pulse
 
 // the pulse at each intensity: brightness, line width and how far it spreads, as a share of the full (strong) pulse
 const PULSE = { subtle: { op: .35, sw: .5, far: .55 }, medium: { op: .6, sw: .75, far: .8 }, strong: { op: 1, sw: 1, far: 1 } };
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// ------------------------------------------------------------------ engine API
-export function click(e) {
-    if (!last || last.counting !== !!e.counting) bars = 0;
+// ------------------------------------------------------------------ views
+// Draws a beat display into `host`, following the click. Returns the view: dispose() stops it and empties the host.
+export function mount(host) {
+    const v = {
+        host,
+        last: null,                   // the click sounding now: { time, dur, beat, sub, subs, beats, counting }
+        state: { phase: PHASE.stopped }, // from the clock: { phase, now, paused, restStart, restEnd }
+        bars: 0,                      // work bars started since the run (or the round) began, for "empty out" and "fade"
+        sonarAt: null,                // when the last bar started, for the pulse
+        sig: null,                    // what the segments were built for
+    };
+    const observer = new MutationObserver(() => draw(v));
+    observer.observe(host, { attributes: true, attributeFilter: WATCHED });
+    const unwatch = watchBeats({
+        click: e => click(v, e),
+        frame: s => frame(v, s),
+        restart: () => { forget(v); draw(v); },
+        shift: d => shift(v, d),
+    });
+    return { dispose() { unwatch(); observer.disconnect(); host.replaceChildren(); } };
+}
+
+// The glow behind the tempo (Settings > Metronome: Flash on each beat) on each beat, stronger on beat 1 while Mark the
+// first beat is on. Returns the view: dispose() stops it.
+export function mountFlash(el) {
+    const unwatch = watchBeats({
+        beat(b) {
+            const d = el.dataset;
+            if (d.flash !== '1') return;
+            el.classList.remove('flash', 'flash-accent');
+            void el.offsetWidth; // start the animation again
+            el.classList.add(b.beat === 0 && d.mark === '1' ? 'flash-accent' : 'flash');
+        },
+    });
+    return { dispose() { unwatch(); } };
+}
+
+function click(v, e) {
+    if (!v.last || v.last.counting !== !!e.counting) v.bars = 0;
     if (e.beat === 0 && e.sub === 0) {
-        if (!e.counting) bars++;
-        sonarAt = e.time;
+        if (!e.counting) v.bars++;
+        v.sonarAt = e.time;
     }
-    last = { time: e.time, dur: e.dur, beat: e.beat, sub: e.sub, subs: e.subs, beats: e.beats, counting: !!e.counting };
+    v.last = { time: e.time, dur: e.dur, beat: e.beat, sub: e.sub, subs: e.subs, beats: e.beats, counting: !!e.counting };
 }
 
-export function frame(s) {
-    state = s;
-    if (s.phase === PHASE.rest || s.phase === PHASE.stopped) { last = null; bars = 0; sonarAt = null; }
-    draw();
+function frame(v, s) {
+    v.state = s;
+    if (s.phase === PHASE.rest || s.phase === PHASE.stopped) forget(v);
+    draw(v);
 }
 
-// a restart or a section jump: nothing is sounding until the next click
-export function restart() { last = null; bars = 0; sonarAt = null; draw(); }
+// nothing is sounding until the next click (a restart, a section jump, a rest, a stop)
+function forget(v) { v.last = null; v.bars = 0; v.sonarAt = null; }
 
-// a pause of d seconds ended: what was sounding carries on from where it stopped
-export function shift(d) {
-    if (last) last.time += d;
-    if (sonarAt != null) sonarAt += d;
+// a pause of d seconds ended
+function shift(v, d) {
+    if (v.last) v.last.time += d;
+    if (v.sonarAt != null) v.sonarAt += d;
 }
 
 // ------------------------------------------------------------------ drawing
@@ -60,21 +94,13 @@ const clockText = s => {
     return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 };
 
-function ensure() {
-    const host = document.getElementById('metro-beats');
-    if (!host) { if (view) view.observer.disconnect(); view = null; return null; }
-    if (!view || view.host !== host) {
-        if (view) view.observer.disconnect();
-        view = { host };
-        view.observer = new MutationObserver(() => draw());
-        view.observer.observe(host, { attributes: true, attributeFilter: WATCHED });
-    }
-    const d = host.dataset;
-    const beats = last ? last.beats : Math.max(1, +d.beats || 4);
-    const subs = last ? last.subs : Math.max(1, +d.subs || 1);
+// (re)builds the segments when what they're built for changed
+function ensure(v) {
+    const host = v.host, d = host.dataset;
+    const beats = v.last ? v.last.beats : Math.max(1, +d.beats || 4);
+    const subs = v.last ? v.last.subs : Math.max(1, +d.subs || 1);
     const sig = [d.style, d.mark, d.subsShow, d.thin, beats, subs].join('|');
-    if (view.sig !== sig || !host.firstChild) { view.sig = sig; build(view, beats, subs); }
-    return view;
+    if (v.sig !== sig || !host.firstChild) { v.sig = sig; build(v, beats, subs); }
 }
 
 function build(v, beats, subs) {
@@ -180,10 +206,9 @@ function build(v, beats, subs) {
     v.cb = undefined;
 }
 
-function draw() {
-    const v = ensure();
-    if (!v) return;
-    const host = v.host, d = host.dataset, s = state;
+function draw(v) {
+    ensure(v);
+    const host = v.host, d = host.dataset, s = v.state, last = v.last;
     const now = s.now ?? 0;
     const paused = d.paused === '1';
 
@@ -211,8 +236,8 @@ function draw() {
         frac = last.dur > 0 ? clamp01((now - last.time) / last.dur) : 1;
         level = d.fill === 'sweep' ? start + span * frac : Math.ceil(start + span - 1e-6);
     }
-    const empties = playing && phase === PHASE.work && d.newbar === 'empty' && bars % 2 === 0; // every other bar
-    const ghost = playing && phase === PHASE.work && d.newbar === 'fade' && bars > 1 ? Math.max(0, 1 - level / v.vs) * .5 : 0;
+    const empties = playing && phase === PHASE.work && d.newbar === 'empty' && v.bars % 2 === 0; // every other bar
+    const ghost = playing && phase === PHASE.work && d.newbar === 'fade' && v.bars > 1 ? Math.max(0, 1 - level / v.vs) * .5 : 0;
     if (v.ring) setOp(v.ring.ghosts, ghost);
     if (v.strip) setOp(v.strip.ghosts, ghost);
 
@@ -240,10 +265,10 @@ function draw() {
 
     // the pulse: two echoes ripple out as a bar starts
     const pk = PULSE[d.pulse]; // undefined while off ('0')
-    const t0 = playing && motion && pk && sonarAt != null ? now - sonarAt : -1;
+    const t0 = playing && motion && pk && v.sonarAt != null ? now - v.sonarAt : -1;
     for (let j = 0; j < 2; j++) {
         const t = t0 - j * .14, p = t / .7, on = t0 >= 0 && t >= 0 && p < 1;
-        const op = on ? Math.pow(1 - p, 1.5) * (j ? .45 : .8) * pk.op : 0, sw = ((3.2 * (1 - p) + .6) * pk.sw).toFixed(2);
+        const op = on ? Math.pow(1 - p, 1.5) * (j ? .45 : .8) * pk.op : 0, sw = on ? ((3.2 * (1 - p) + .6) * pk.sw).toFixed(2) : 0;
         if (v.ring) {
             const c = v.ring.sonar[j];
             if (on) { c.setAttribute('r', (v.ring.R + 2 + p * 24 * pk.far).toFixed(2)); c.setAttribute('stroke-width', sw); }

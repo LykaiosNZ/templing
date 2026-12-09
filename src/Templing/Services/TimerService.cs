@@ -1,4 +1,3 @@
-using Microsoft.JSInterop;
 using Templing.Models;
 
 namespace Templing.Services;
@@ -6,12 +5,10 @@ namespace Templing.Services;
 /// <summary>
 /// The Timer: a countdown of your own work / rest blocks (its settings), or a rest between pieces. Starting it starts the
 /// practice clock with that countdown and nothing to play. Whatever is loaded in the <see cref="PracticeSession"/> is
-/// what's practised. Its ring (countdown.js) watches the clock.
+/// what's practised. Its ring (the CountdownRing component) watches the clock itself.
 /// </summary>
-public class TimerService(IJSRuntime js, PracticeClock clock, SettingsService settings) : IAsyncDisposable
+public class TimerService(PracticeClock clock, SettingsService settings)
 {
-    private IJSObjectReference? _ring;
-
     /// <summary>The Timer's countdown settings (always on: the Timer is its countdown). Read only: change them with <see cref="ChangeSettingsAsync"/>.</summary>
     public IIntervalSettings Settings => settings.Current.Metronome.Timer;
 
@@ -50,17 +47,5 @@ public class TimerService(IJSRuntime js, PracticeClock clock, SettingsService se
     {
         settings.ChangeSoon(s => change(s.Metronome.Timer));
         if (IsRunning) await clock.UpdateAsync(Run);
-    }
-
-    /// <summary>Draws the Timer's ring as the run stands (the page calls this once it has rendered).</summary>
-    public async Task RefreshRingAsync()
-    {
-        _ring ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/countdown.js");
-        await _ring.InvokeVoidAsync("refresh");
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_ring != null) { try { await _ring.DisposeAsync(); } catch { } }
     }
 }

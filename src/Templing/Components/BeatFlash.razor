@@ -1,0 +1,13 @@
+@* The glow behind the tempo on each beat (Settings > Metronome: Flash on each beat; stronger on beat 1 with Mark the first
+   beat). js/beatdisplay.js (mountFlash) flashes this element on each beat it hears. *@
+@inherits JsView
+
+<div @ref="Host" class="pulse" aria-hidden="true" data-flash="@(Flash ? "1" : "0")" data-mark="@(Mark ? "1" : "0")"></div>
+
+@code {
+    [Parameter] public bool Flash { get; set; }
+    [Parameter] public bool Mark { get; set; }
+
+    protected override string Module => "./js/beatdisplay.js";
+    protected override string Mount => "mountFlash";
+}

@@ -1,5 +1,5 @@
-@* Renders an piece's attached score with alphaTab. The metronome engine broadcasts each click
-   (score bar + beat), and js/score.js moves the bar highlight and beat cursor. *@
+@* Renders a piece's attached score with alphaTab. js/score.js mounts a view on this component's element, which watches
+   the click itself (score bar + beat) and moves the bar highlight and beat cursor. *@
 @implements IAsyncDisposable
 @inject ScoreImport Importer
 @inject DataStore Store
@@ -24,7 +24,7 @@
     {
         <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert>
     }
-    <div id="@_hostId" class="tab-host" aria-label="@Strings.Tab_Rendered"></div>
+    <div @ref="_host" class="tab-host" aria-label="@Strings.Tab_Rendered"></div>
     @if (!_ready && _error == null)
     {
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" aria-label="@Strings.Tab_Loading" />
@@ -37,11 +37,11 @@
     [Parameter] public Section? Part { get; set; }
     [Parameter] public bool Dark { get; set; } = true;
 
-    readonly string _hostId = "tab-" + Guid.NewGuid().ToString("N")[..8];
+    ElementReference _host;
     List<ScoreTrackInfo> _tracks = new();
-    IJSObjectReference? _mod;
+    IJSObjectReference? _mod, _view;
     string? _mountedFile, _error;
-    bool _ready;
+    bool _ready, _disposed;
     string _lastOpts = "";
     string? _scrolledPart;
 
@@ -55,26 +55,32 @@
             {
                 _mountedFile = Piece.ScoreFileId;
                 _lastOpts = "";
-                var ok = await _mod.InvokeAsync<bool>("mount", _hostId, Piece.ScoreFileId, Opts());
-                _tracks = ok ? await TrackList() : new();
-                _ready = ok;
-                _error = ok ? null : Strings.Tab_Missing;
+                await ReleaseAsync();
+                var view = await _mod.InvokeAsync<IJSObjectReference>("mount", _host, Piece.ScoreFileId, Opts());
+                if (_disposed) { await ReleaseAsync(view); return; } // left while it loaded
+                _view = view;
+                var tracks = await TrackList();
+                _tracks = tracks ?? new();
+                _ready = tracks != null;
+                _error = _ready ? null : Strings.Tab_Missing;
                 StateHasChanged();
                 return;
             }
             await Push();
-            if (_ready && Part is { FromScore: true } p && p.Id != _scrolledPart)
+            if (_ready && _view != null && Part is { FromScore: true } p && p.Id != _scrolledPart)
             {
                 _scrolledPart = p.Id;
-                await _mod.InvokeVoidAsync("scrollToBar", _hostId, p.ScoreBars![0][0]);
+                await _view.InvokeVoidAsync("scrollToBar", p.ScoreBars![0][0]);
             }
         }
         catch (JSException ex) { _error = ScoreImport.Problem(ex); _ready = false; StateHasChanged(); }
     }
 
-    async Task<List<ScoreTrackInfo>> TrackList()
+    // the score's tracks, or null when its file is missing
+    async Task<List<ScoreTrackInfo>?> TrackList()
     {
-        var json = await _mod!.InvokeAsync<string>("tracks", _hostId);
+        var json = await _view!.InvokeAsync<string?>("tracks");
+        if (json == null) return null;
         return ScoreImport.NameTracks(System.Text.Json.JsonSerializer.Deserialize<List<ScoreTrackInfo>>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new());
     }
 
@@ -83,9 +89,9 @@
     async Task Push()
     {
         var o = System.Text.Json.JsonSerializer.Serialize(Opts());
-        if (o == _lastOpts || _mod == null) return;
+        if (o == _lastOpts || _view == null) return;
         _lastOpts = o;
-        await _mod.InvokeVoidAsync("update", _hostId, Opts());
+        await _view.InvokeVoidAsync("update", Opts());
     }
 
     async Task TrackChanged(int t) { Piece.ScoreTrack = t; await Save(); }
@@ -99,8 +105,18 @@
         await Store.SavePieceAsync(stored ?? Piece);
     }
 
+    async Task ReleaseAsync(IJSObjectReference? view = null)
+    {
+        view ??= _view;
+        if (view == null) return;
+        if (view == _view) _view = null;
+        await view.InvokeVoidAsync("dispose");
+        await view.DisposeAsync();
+    }
+
     public async ValueTask DisposeAsync()
     {
-        if (_mod != null) { try { await _mod.InvokeVoidAsync("dispose", _hostId); } catch { } }
+        _disposed = true;
+        try { await ReleaseAsync(); } catch (JSDisconnectedException) { }
     }
 }

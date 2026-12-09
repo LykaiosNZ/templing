@@ -155,14 +155,6 @@ public class MetronomeService : IAsyncDisposable
         Changed?.Invoke(); // listeners that rendered before init show the loaded tempo
     }
 
-    /// <summary>Draws the Metronome page's beat display as the run stands. False until the metronome has loaded.</summary>
-    public async Task<bool> RefreshDisplayAsync()
-    {
-        if (_mod == null) return false;
-        await _mod.InvokeVoidAsync("refreshDisplay");
-        return true;
-    }
-
     /// <summary>
     /// Takes in an edited copy of the loaded piece, even mid-run: its sections, playback and click. It stays on the same
     /// section (by id) and tempo; a new tempo unit opens it again where it would open (the old tempo means nothing in it).
