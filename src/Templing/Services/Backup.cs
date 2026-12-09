@@ -73,7 +73,7 @@ public static class Backup
     /// <summary>The backup file as UTF-8 JSON, ready to save (<see cref="DataStore.DownloadAsync(string, byte[], string)"/>).</summary>
     public static byte[] ExportUtf8(DataStore store, DateTimeOffset? now = null) =>
         JsonSerializer.SerializeToUtf8Bytes(new BackupFile(Format, AppInfo.InformationalVersion, now ?? DateTimeOffset.Now,
-            [.. store.Pieces], [.. store.Logs], [.. store.Presets], store.Settings, [.. store.Plans], [.. store.Groups]), Indented);
+            [.. store.Pieces], [.. store.Logs], [.. store.Presets], store.StoredSettings, [.. store.Plans], [.. store.Groups]), Indented);
 
     public static string Export(DataStore store, DateTimeOffset? now = null) => Encoding.UTF8.GetString(ExportUtf8(store, now));
 

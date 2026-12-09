@@ -23,8 +23,11 @@ public class PracticeTests
     public async Task Starting_the_metronome_starts_the_clock_with_its_click_and_the_timer_without()
     {
         var (p, store, js) = await Init();
-        store.Settings.Metronome.Interval = new IntervalSettings { Enabled = false, WorkMin = 3 };
-        store.Settings.Metronome.Timer = new IntervalSettings { WorkMin = 20, Rounds = 1, VoiceCues = true };
+        await store.ChangeSettingsAsync(s =>
+        {
+            s.Metronome.Interval = new IntervalSettings { Enabled = false, WorkMin = 3 };
+            s.Metronome.Timer = new IntervalSettings { WorkMin = 20, Rounds = 1, VoiceCues = true };
+        });
 
         await p.Metro.StartAsync();
         Assert.IsType<FakeModule>(LastStart(js)); // the click track
@@ -219,8 +222,7 @@ public class PracticeTests
         var (p, store, js) = await Init();
         await p.Timer.StartAsync();
         p.Playing(1);
-        store.Settings.Metronome.Interval.WorkMin = 7;
-        await p.Metro.ApplyAsync(); // the metronome's intervals: not the Timer's run
+        await p.Metro.ChangeSettingsAsync(s => s.Interval.WorkMin = 7); // the metronome's intervals: not the Timer's run
         Assert.Equal(store.Settings.Metronome.Timer.WorkMin * 60, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());
         await p.Timer.SetTimeAsync(600);
         Assert.Equal(600, ClockConfig(js).GetProperty("interval").GetProperty("workSec").GetDouble());

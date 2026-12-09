@@ -7,7 +7,7 @@ namespace Templing.Services;
 /// <summary>A run's work / rest plan: work blocks of <see cref="WorkSec"/>, <see cref="Rounds"/> of them (0: until stopped), with rests between.</summary>
 public record Intervals(bool Enabled, double WorkSec, double RestSec, int Rounds)
 {
-    public static Intervals From(IntervalSettings s, bool enabled) => new(enabled, s.WorkMin * 60, s.RestMin * 60, s.Rounds);
+    public static Intervals From(IIntervalSettings s, bool enabled) => new(enabled, s.WorkMin * 60, s.RestMin * 60, s.Rounds);
 }
 
 /// <summary>A run of work: its intervals (pinned ones, <see cref="PracticeClock.PinAsync"/>, win), maybe with a track to play.</summary>

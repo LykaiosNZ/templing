@@ -187,17 +187,16 @@ public class MetronomeServiceTests
     }
 
     [Fact]
-    public async Task The_free_metronome_plays_a_copy_and_remembers_its_tempo_in_settings()
+    public async Task The_free_metronome_remembers_its_tempo_in_settings()
     {
         var (store, js) = await FakeJs.StoreAsync();
         var p = await Practice.StartAsync(js, store);
         await p.Metro.LoadFreeAsync();
-        Assert.NotSame(p.Settings.Current.FreeSections[0], p.Metro.Sections[0]);
 
         var changed = 0;
         p.Settings.Changed += () => changed++;
         await p.Metro.SetValueAsync(133);
-        Assert.Equal(133, p.Settings.Current.FreeSections[0].Bpm);
+        Assert.Equal(133, p.Settings.Current.CopyFreeSections()[0].Bpm);
         await p.Settings.FlushAsync();
         Assert.Equal(133, js.Db.Row<AppSettings>("settings", "app")!.FreeSections[0].Bpm);
         Assert.Equal(1, changed);

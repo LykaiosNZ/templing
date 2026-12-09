@@ -242,7 +242,7 @@ else
     private bool ApplyColours()
     {
         var c = Settings.Current.Colours;
-        var key = c == null ? "" : System.Text.Json.JsonSerializer.Serialize(c, DataStore.Json);
+        var key = c == null ? "" : System.Text.Json.JsonSerializer.Serialize((object)c, DataStore.Json); // as the stored type, not the read-only view
         if (key == _coloursKey) return false;
         _coloursKey = key;
         _theme = ThemeColours.Theme(c);

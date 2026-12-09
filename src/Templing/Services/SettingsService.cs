@@ -3,10 +3,10 @@ using Templing.Models;
 namespace Templing.Services;
 
 /// <summary>
-/// The user's settings: the one way to change them. Read <see cref="Current"/>; change it only through
-/// <see cref="ChangeAsync"/> (saved straight away) or <see cref="ChangeSoon"/> (for controls that change many times a
-/// second), never by assigning to it, so every change is saved and announced (<see cref="Changed"/>).
-/// <c>SettingsWritesTests</c> checks the code for writes that go round it.
+/// The user's settings: the one way to change them. <see cref="Current"/> is read only (<see cref="IAppSettings"/> and
+/// the views under it), so the only writes that compile are inside <see cref="ChangeAsync"/> (saved straight away) or
+/// <see cref="ChangeSoon"/> (for controls that change many times a second), and every change is saved and announced
+/// (<see cref="Changed"/>).
 /// </summary>
 /// <remarks>
 /// Settings have their own <see cref="Changed"/>, apart from <see cref="DataStore.Changed"/>: a settings change redraws
@@ -17,7 +17,7 @@ namespace Templing.Services;
 public class SettingsService(DataStore store)
 {
     /// <summary>The settings as they are. Read only: change them with <see cref="ChangeAsync"/> or <see cref="ChangeSoon"/>.</summary>
-    public AppSettings Current => store.Settings;
+    public IAppSettings Current => store.Settings;
 
     /// <summary>Settings were changed and saved (after a <see cref="ChangeSoon"/>, once the write happens).</summary>
     public event Action? Changed;
@@ -29,7 +29,7 @@ public class SettingsService(DataStore store)
     /// <summary>Change the settings and save them now.</summary>
     public async Task ChangeAsync(Action<AppSettings> change)
     {
-        change(Current);
+        change(store.StoredSettings);
         await SaveAsync();
     }
 
@@ -39,7 +39,7 @@ public class SettingsService(DataStore store)
     /// </summary>
     public void ChangeSoon(Action<AppSettings> change)
     {
-        change(Current);
+        change(store.StoredSettings);
         CancelSave();
         var cts = _save = new CancellationTokenSource();
         _pendingSave = SaveLaterAsync(cts.Token);

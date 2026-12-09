@@ -13,7 +13,7 @@ public class TimerService(IJSRuntime js, PracticeClock clock, SettingsService se
     private IJSObjectReference? _ring;
 
     /// <summary>The Timer's countdown settings (always on: the Timer is its countdown). Read only: change them with <see cref="ChangeSettingsAsync"/>.</summary>
-    public IntervalSettings Settings => settings.Current.Metronome.Timer;
+    public IIntervalSettings Settings => settings.Current.Metronome.Timer;
 
     /// <summary>The countdown the next run uses: a pinned one (a plan step's), else the Timer's own.</summary>
     public Intervals EffectiveIntervals => clock.IntervalsFor(Own);

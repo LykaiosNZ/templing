@@ -67,3 +67,9 @@ public sealed class FakePrompts(DataStore store) : IPracticePrompts
     public Task<bool> ConfirmAsync(string title, string text, string yes) { Asked.Add(title); return Task.FromResult(Confirm); }
     public void Done(string message) => Said.Add(message);
 }
+
+public static class StoreSettings
+{
+    /// <summary>Changes the settings as the app does (through <see cref="SettingsService"/>), for a test's setup.</summary>
+    public static Task ChangeSettingsAsync(this DataStore store, Action<AppSettings> change) => new SettingsService(store).ChangeAsync(change);
+}

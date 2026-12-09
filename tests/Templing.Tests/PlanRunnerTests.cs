@@ -128,7 +128,7 @@ public class PlanRunnerTests
     public async Task The_next_piece_step_starts_by_itself_only_with_the_setting_on(bool autoStart, StepState expected)
     {
         var (runner, store, _, nav) = await Init();
-        store.Settings.AutoStartPlanSteps = autoStart;
+        await store.ChangeSettingsAsync(s => s.AutoStartPlanSteps = autoStart);
         await runner.GoToAsync(1); // the rest, which starts by itself either way
         Assert.Equal(StepState.Running, runner.State);
 
@@ -143,7 +143,7 @@ public class PlanRunnerTests
     public async Task Skipping_to_a_piece_step_waits_for_start_even_with_auto_start_on()
     {
         var (runner, store, _, _) = await Init();
-        store.Settings.AutoStartPlanSteps = true;
+        await store.ChangeSettingsAsync(s => s.AutoStartPlanSteps = true);
         await runner.GoToAsync(1);
         await runner.SkipAsync();
         Assert.Equal("s3", runner.Current!.Id);
@@ -156,7 +156,7 @@ public class PlanRunnerTests
     public async Task Skip_and_Back_start_a_piece_step_only_with_their_setting_on(bool onSkip, StepState expected)
     {
         var (runner, store, _, _) = await Init();
-        store.Settings.AutoStartPlanStepsOnSkip = onSkip;
+        await store.ChangeSettingsAsync(s => s.AutoStartPlanStepsOnSkip = onSkip);
         await runner.GoToAsync(1);
 
         await runner.SkipAsync();
@@ -173,7 +173,7 @@ public class PlanRunnerTests
     public async Task Jumping_to_a_step_waits_for_start_with_the_Skip_setting_on()
     {
         var (runner, store, _, _) = await Init();
-        store.Settings.AutoStartPlanStepsOnSkip = true;
+        await store.ChangeSettingsAsync(s => s.AutoStartPlanStepsOnSkip = true);
         await runner.GoToAsync(2);
         Assert.Equal(StepState.Ready, runner.State);
     }
@@ -234,7 +234,7 @@ public class PlanRunnerTests
     public async Task A_free_step_finishes_when_its_intervals_do_and_always_asks()
     {
         var (runner, p, store, _, _) = await InitFree();
-        store.Settings.AutoLogPlanSteps = true; // only you know what a free step was spent on
+        await store.ChangeSettingsAsync(s => s.AutoLogPlanSteps = true); // only you know what a free step was spent on
         p.Prompts.SaveLogs = false;
 
         p.Playing(100);
@@ -270,7 +270,7 @@ public class PlanRunnerTests
     public async Task A_piece_step_that_reaches_its_end_is_logged_once_and_the_plan_moves_on(bool autoLog)
     {
         var (runner, p, store) = await InitPlaying(300);
-        store.Settings.AutoLogPlanSteps = autoLog;
+        await store.ChangeSettingsAsync(s => s.AutoLogPlanSteps = autoLog);
 
         p.Finished(FinishReason.Interval, 300);
 
@@ -300,7 +300,7 @@ public class PlanRunnerTests
     public async Task Finishing_a_step_early_asks_even_with_auto_log_on_and_backing_out_stays()
     {
         var (runner, p, store) = await InitPlaying(120);
-        store.Settings.AutoLogPlanSteps = true;
+        await store.ChangeSettingsAsync(s => s.AutoLogPlanSteps = true);
         p.Stopped(120);
         p.Prompts.SaveLogs = false;
 
@@ -372,7 +372,7 @@ public class PlanRunnerTests
     public async Task A_step_that_logs_itself_needs_nothing_to_answer_questions()
     {
         var (runner, p, store) = await InitPlaying(300);
-        store.Settings.AutoLogPlanSteps = true;
+        await store.ChangeSettingsAsync(s => s.AutoLogPlanSteps = true);
         p.Settler.Prompts = null; // the note that it was logged has nowhere to go: it's dropped
 
         p.Finished(FinishReason.Interval, 300);

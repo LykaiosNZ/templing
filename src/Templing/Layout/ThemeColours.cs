@@ -47,7 +47,7 @@ public static class ThemeColours
     }).Select(c => new MudColor(c)).ToArray();
 
     /// <summary>The colour in use for a slot: the user's, else the built-in one.</summary>
-    public static string Get(CustomColours? custom, string key, bool dark)
+    public static string Get(ICustomColours? custom, string key, bool dark)
     {
         if (custom != null && custom.For(dark).TryGetValue(key, out var c) && CustomColours.IsColour(c)) return c;
         var slot = Slots.First(s => s.Key == key);
@@ -55,17 +55,17 @@ public static class ThemeColours
     }
 
     /// <summary>The user picked a colour for this slot that differs from the built-in one (a saved value can match it once the defaults change).</summary>
-    public static bool IsCustom(CustomColours? custom, string key, bool dark)
+    public static bool IsCustom(ICustomColours? custom, string key, bool dark)
     {
         if (custom == null || !custom.For(dark).TryGetValue(key, out var c)) return false;
         var slot = Slots.First(s => s.Key == key);
         return !string.Equals(c, dark ? slot.Dark : slot.Light, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static bool AnyCustom(CustomColours? custom) => Slots.Any(s => IsCustom(custom, s.Key, false) || IsCustom(custom, s.Key, true));
+    public static bool AnyCustom(ICustomColours? custom) => Slots.Any(s => IsCustom(custom, s.Key, false) || IsCustom(custom, s.Key, true));
 
     /// <summary>The app theme with the user's colours laid over the built-in palettes.</summary>
-    public static MudTheme Theme(CustomColours? custom)
+    public static MudTheme Theme(ICustomColours? custom)
     {
         var t = AppTheme.Create();
         if (custom == null) return t;
@@ -74,7 +74,7 @@ public static class ThemeColours
         return t;
     }
 
-    static void Apply(Palette p, CustomColours custom, bool dark)
+    static void Apply(Palette p, ICustomColours custom, bool dark)
     {
         string? C(string key) => custom.For(dark).TryGetValue(key, out var c) && CustomColours.IsColour(c) ? c : null;
         if (C("accent") is { } a) p.Primary = a;
@@ -91,7 +91,7 @@ public static class ThemeColours
     /// CSS that sets the app's tokens from the user's colours, for the same selectors as templing.css (rendered after it, so it wins).
     /// Derived tokens (accent-soft, heatmap shades, second card shade) follow their slot through color-mix.
     /// </summary>
-    public static string Css(CustomColours? custom)
+    public static string Css(ICustomColours? custom)
     {
         if (custom == null) return "";
         var sb = new StringBuilder();

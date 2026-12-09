@@ -70,7 +70,7 @@ public class MetronomeService : IAsyncDisposable
     /// <summary>The tempo unit: a piece's own (bpm or %), else bpm.</summary>
     public TempoUnit Unit { get; private set; } = TempoUnit.Bpm;
     /// <summary>The user's metronome settings: read only, change them with <see cref="ChangeSettingsAsync"/>.</summary>
-    public MetronomeSettings Settings => settings.Current.Metronome;
+    public IMetronomeSettings Settings => settings.Current.Metronome;
 
     /// <summary>The loaded piece's, custom metronome's or free metronome's own click; null = the default from Settings.</summary>
     public string? SourceSound { get; private set; }
@@ -99,7 +99,7 @@ public class MetronomeService : IAsyncDisposable
     /// Speed trainer used for the next run: a pinned one (a plan step's), else the user's with a piece's Start/End
     /// laid over them while that piece is loaded (<see cref="_pieceTraining"/>), else the user's.
     /// </summary>
-    public TrainingSettings Training => _pinnedTraining ?? _pieceTraining ?? Settings.Training;
+    public ITrainingSettings Training => _pinnedTraining ?? _pieceTraining ?? Settings.Training;
     private TrainingSettings? _pinnedTraining;
     /// <summary>
     /// While a piece is loaded: the user's trainer settings with Start = the piece's opening tempo and End = its goal
@@ -196,7 +196,7 @@ public class MetronomeService : IAsyncDisposable
         SourceSound = settings.Current.FreeSound;
         // the free metronome is a single click: tempo maps belong to custom metronomes and pieces. A copy: playing it
         // changes it, and that's saved to settings only through RememberFree
-        Sections = [settings.Current.FreeSections.FirstOrDefault()?.Clone() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }];
+        Sections = [settings.Current.CopyFreeSections().FirstOrDefault() ?? new Section { Name = Strings.Metronome_FreeSectionName, Bpm = 100 }];
         PlayThrough = false;
         CurrentStep = 0; Factor = 1;
     }
