@@ -19,7 +19,6 @@
 
 import * as audio from './audio.js';
 import * as clock from './clock.js';
-import * as display from './beatdisplay.js';
 import { PHASE, FINISH, TRAINING_MODE } from './contract.js';
 
 // How soon after a section jump its first click can play (seconds): see setStep.
@@ -32,14 +31,33 @@ let ts = null;
 // True while the clock's run is playing this track.
 const playing = () => !!ts && clock.isPlaying(track);
 
-// The beat display follows the clock while the run is this track's, and shows it stopping. When the click stops, the
-// score view (score.js) stops following it ('templing-stop').
-let following = false; // a run has played the click since the score view was last told it stopped
+// ------------------------------------------------------------------ watchers
+// The views of the click (the beat display and its flash, beatdisplay.js; the score view, score.js) watch it, as the
+// clock's displays watch the clock: the metronome draws nothing and knows none of them. A watcher has any of
+//   frame(state)  each animation frame while a run plays the click, and once as it stops (clock.js's display state)
+//   click(e)      each click as it's heard: { time, dur, beat, sub, subs, beats, counting }
+//   beat(b)       each beat (or count-in beat) as it's heard: { scoreBar, beat, beats, unit, counting, step, bar }
+//   restart()     a restart or a section jump: nothing sounds until the next click
+//   shift(d)      a pause of d seconds ended: what was sounding carries on from where it stopped
+//   stop()        the click stopped (once per run that played it)
+const watchers = new Set();
+const tell = (name, ...args) => { for (const w of watchers) w[name]?.(...args); };
+const current = () => playing() ? clock.display() : { phase: PHASE.stopped };
+
+// Watches the click: the watcher is drawn as things stand straight away. Returns what stops it.
+export function watchBeats(w) {
+    watchers.add(w);
+    w.frame?.(current());
+    return () => { watchers.delete(w); };
+}
+
+// The click's views follow the clock while the run is this track's, and see it stop.
+let following = false; // a run has played the click since the watchers were last told it stopped
 clock.watch(s => {
-    if (playing()) { display.frame(s); return; }
+    if (playing()) { tell('frame', s); return; }
     if (s.phase !== PHASE.stopped) return;
-    display.frame(s);
-    if (following) { following = false; window.dispatchEvent(new CustomEvent('templing-stop')); }
+    tell('frame', s);
+    if (following) { following = false; tell('stop'); }
 });
 
 export function configure(json) {
@@ -199,12 +217,12 @@ const track = {
 
     // the clock holds at the end (it pauses once the last bar has sounded): resuming starts from the top
     rewind() { ts.step = 0; cfg.step = 0; },
-    heldAtEnd() { ts.heardBeat = null; display.restart(); },
+    heldAtEnd() { ts.heardBeat = null; tell('restart'); },
 
     // resuming from a pause: the next click plays at r, d after it would have
     resumeAt(r, d) {
         if (ts.lastBarTime != null) ts.lastBarTime += d;
-        display.shift(d);
+        tell('shift', d);
         ts.nextTime = r;
         ts.lastPulse = null; // nothing to retime from until the next click
     },
@@ -213,16 +231,14 @@ const track = {
     consume(e, visual) {
         let changed = false;
         if (visual && (e.kind === 'beat' || e.kind === 'count')) {
-            flashBeat(e.beat);
-            window.dispatchEvent(new CustomEvent('templing-beat', { detail: {
-                scoreBar: e.scoreBar, beat: e.beat, beats: e.beats, unit: e.unit, counting: e.kind === 'count', step: e.step, bar: e.bar } }));
+            tell('beat', { scoreBar: e.scoreBar, beat: e.beat, beats: e.beats, unit: e.unit, counting: e.kind === 'count', step: e.step, bar: e.bar });
             changed = true;
         }
         // what's sounding now (the scheduler runs ahead of it): the trainer countdown counts from here
         if (e.kind === 'beat') ts.heardBeat = { beat: e.beat, beats: e.beats, unit: e.unit, step: e.step, bar: e.bar };
         if (e.kind === 'count') ts.heardBeat = null; // a count-in (or a restart's) starts again from bar 1
         if (e.kind === 'bar') ts.heardBar = { factor: e.factor, trainingBars: e.trainingBars };
-        if (visual && e.kind === 'click') display.click(e);
+        if (visual && e.kind === 'click') tell('click', e);
         if (e.kind === 'bar' || e.kind === 'count') changed = true;
         if (e.kind === 'count') ts.countDisplay = e.num; else if (e.kind !== 'beat') ts.countDisplay = null;
         return changed;
@@ -339,7 +355,7 @@ export function restartSection() {
     if (!playing()) return; // nothing to restart: MetronomeService starts it instead
     const lead = countingIn();
     const working = clock.restartWork(lead); // false while resting
-    display.restart();
+    tell('restart');
     ts.bar = 0; ts.beat = 0; ts.sub = 0; ts.meter = null; ts.heardBeat = null;
     if (working) {
         ts.nextTime = audio.now() + 0.05; ts.lastPulse = null;
@@ -360,25 +376,10 @@ export function setStep(i) {
         // While paused there's nothing to move: resume() sets the next click's time.
         if (!clock.isPaused()) ts.nextTime = Math.max(ts.nextTime, audio.now() + JUMP_LEAD);
         ts.lastPulse = null;
-        display.restart();
+        tell('restart');
     }
     clock.emitState();
 }
-
-// ------------------------------------------------------------------ visuals
-// The glow behind the tempo (Settings > Metronome: Flash on each beat), stronger on beat 1 while Mark the first beat is on.
-// Read from the beat display's attributes, so it follows the settings without a reconfigure.
-function flashBeat(beat) {
-    const opts = document.getElementById('metro-beats')?.dataset;
-    const pulse = document.getElementById('metro-pulse');
-    if (!pulse || !opts || opts.flash !== '1') return;
-    pulse.classList.remove('flash', 'flash-accent');
-    void pulse.offsetWidth;
-    pulse.classList.add(beat === 0 && opts.mark === '1' ? 'flash-accent' : 'flash');
-}
-
-// Draws the beat display as it stands (the Metronome page calls this once it has rendered).
-export function refreshDisplay() { display.frame(playing() ? clock.display() : { phase: PHASE.stopped }); }
 
 // A bar of a click sound, to hear it while picking one; nothing while a run is playing.
 export function previewSound(id) {

@@ -58,8 +58,7 @@
         @* the ring's room: on phones what the transport leaves (a size container, see .practice-col.fit) *@
         <div class="ring-box">
             <div class="timer-ring">
-                @* drawn by countdown.js, with the same ring as the Metronome's rest *@
-                <div id="timer-ring" class="countdown" data-full="@(RingFull ? "1" : "0")" data-paused="@(Clock.IsPaused ? "1" : "0")"></div>
+                <CountdownRing Full="RingFull" Paused="Clock.IsPaused" />
                 <div class="timer-center" role="timer" aria-live="off">
                     <div class="timer-phase" aria-live="polite">@PhaseLabel</div>
                     @if (CanSetTime)
@@ -180,12 +179,6 @@
     // the ring with no countdown running: full before a timed block, empty once it's over (or counting up)
     bool RingFull => Service.IsRunning ? Clock.State.remaining is not null : !ShowEndPanel && Service.EffectiveIntervals.WorkSec > 0;
 
-    bool _ringDrawn;
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender) _ringDrawn = false;
-        if (!_ringDrawn) { await Service.RefreshRingAsync(); _ringDrawn = true; }
-    }
 
 
     // What to load comes from the address, read here and on every move between this page's addresses: two with no

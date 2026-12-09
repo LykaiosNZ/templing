@@ -1,7 +1,7 @@
 // The shared SVG shapes, and the Timer's ring (countdown.js) that draws with them.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { sector, annulus, bar, setD, countdownRing, countdownBar, svgEl, RING, ROUND } from '../../src/Templing/wwwroot/js/shapes.js';
-import { frame } from '../../src/Templing/wwwroot/js/countdown.js';
+import { mount } from '../../src/Templing/wwwroot/js/countdown.js';
 
 // the numbers in a path, to check its geometry
 const nums = d => d.match(/-?\d+(\.\d+)?/g).map(Number);
@@ -87,11 +87,14 @@ describe('countdown ring and bar', () => {
 });
 
 describe('the Timer\'s ring', () => {
-    let host;
+    let host, view;
     beforeEach(() => {
-        document.body.innerHTML = '<div id="timer-ring" data-full="1"></div>';
-        host = document.getElementById('timer-ring');
+        document.body.innerHTML = '<div data-full="1"></div>';
+        host = document.body.firstChild;
+        view = mount(host);
     });
+    afterEach(() => view.dispose());
+    const frame = s => view.frame(s);
     const fill = () => host.querySelector('.cd-fill').getAttribute('d') ?? '';
 
     it('is full before a timed block starts, if the page asks for that', () => {

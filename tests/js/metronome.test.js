@@ -514,27 +514,27 @@ describe('speed trainer', () => {
 });
 
 describe('events to .NET', () => {
-    it('reports start and stop, and tells the page', async () => {
+    it("reports start and stop, and tells the click's watchers", async () => {
         await configure();
-        const stops = vi.fn();
-        window.addEventListener('templing-stop', stops);
+        const stop = vi.fn();
+        const unwatch = metro.watchBeats({ stop });
         m.start();
         expect(last('started')).toMatchObject({ name: 'OnClockEvent', running: true, phase: 'work', step: 0 });
         m.stop();
         expect(last('stopped')).toMatchObject({ running: false, phase: 'stopped' });
-        expect(stops).toHaveBeenCalled();
-        window.removeEventListener('templing-stop', stops);
+        expect(stop).toHaveBeenCalledTimes(1);
+        unwatch();
     });
 
-    it("doesn't tell the page the click stopped when the run had none (the Timer's)", async () => {
+    it("doesn't tell the watchers the click stopped when the run had none (the Timer's)", async () => {
         await configure({ silent: true, interval: { enabled: true, workSec: 60 } });
-        const stops = vi.fn();
-        window.addEventListener('templing-stop', stops);
+        const stop = vi.fn();
+        const unwatch = metro.watchBeats({ stop });
         m.start();
         advance(1);
         m.stop();
-        expect(stops).not.toHaveBeenCalled();
-        window.removeEventListener('templing-stop', stops);
+        expect(stop).not.toHaveBeenCalled();
+        unwatch();
     });
 
     it('a run that has just finished reports it before the next starts, which carries on', async () => {
@@ -565,5 +565,100 @@ describe('events to .NET', () => {
         m.start();
         expect(events).toEqual([]);
         expect(audio.contexts).toBe(0);
+    });
+});
+
+describe('watching the click', () => {
+    it("hands each watcher every beat and click as it's heard, and stops when it unwatches", async () => {
+        await configure();
+        const a = { beat: vi.fn(), click: vi.fn() }, b = { beat: vi.fn() };
+        const unwatchA = metro.watchBeats(a);
+        metro.watchBeats(b);
+        m.start();
+        advance(1.1); // 120 bpm: beats at 0, 0.5 and 1
+        expect(a.beat.mock.calls.map(c => c[0].beat)).toEqual([0, 1, 2]);
+        expect(b.beat).toHaveBeenCalledTimes(3);
+        expect(a.click.mock.calls[0][0]).toMatchObject({ beat: 0, sub: 0, beats: 4 });
+        unwatchA();
+        advance(0.5);
+        expect(a.beat).toHaveBeenCalledTimes(3);
+        expect(b.beat).toHaveBeenCalledTimes(4);
+    });
+
+    it('draws a new watcher as things stand straight away', async () => {
+        await configure();
+        const before = vi.fn();
+        metro.watchBeats({ frame: before });
+        expect(before).toHaveBeenCalledWith({ phase: 'stopped' });
+        m.start();
+        advance(0.2);
+        const during = vi.fn();
+        metro.watchBeats({ frame: during });
+        expect(during.mock.calls[0][0]).toMatchObject({ phase: 'work' });
+    });
+
+    it('tells its watchers when it restarts a section', async () => {
+        await configure();
+        const restart = vi.fn();
+        metro.watchBeats({ restart });
+        m.start();
+        advance(0.6);
+        m.restartSection();
+        expect(restart).toHaveBeenCalled();
+    });
+});
+
+describe('the beat display and the flash', () => {
+    const host = (data = '') => { const el = document.createElement('div'); el.innerHTML = `<div data-style="strip" data-fill="click" data-beats="3" data-subs="1" ${data}></div>`; return el.firstChild; };
+    const filled = el => [...el.querySelectorAll('.bd-fill')].filter(p => (p.getAttribute('d') ?? '') !== '').length;
+
+    it('draws any number of displays at once, each on its own element, until it is disposed', async () => {
+        const bd = await import('../../src/Templing/wwwroot/js/beatdisplay.js');
+        await configure();
+        const a = host(), b = host();
+        const va = bd.mount(a), vb = bd.mount(b);
+        expect(a.querySelectorAll('.bd-track')).toHaveLength(3); // the meter it was handed, while stopped
+        m.start();
+        advance(0.6); // two beats heard
+        vi.advanceTimersByTime(20); // a frame
+        expect(a.querySelectorAll('.bd-track')).toHaveLength(4); // the clicks' meter (4/4)
+        expect(filled(a)).toBeGreaterThan(0);
+        expect(filled(b)).toBe(filled(a));
+        va.dispose();
+        expect(a.childElementCount).toBe(0);
+        advance(0.5);
+        expect(a.childElementCount).toBe(0); // stopped following
+        expect(filled(b)).toBeGreaterThan(0);
+        vb.dispose();
+    });
+
+    it('numbers the beats with the pulse on each new bar off', async () => {
+        const bd = await import('../../src/Templing/wwwroot/js/beatdisplay.js');
+        await configure();
+        const el = host('data-pulse="0"');
+        const v = bd.mount(el);
+        m.start();
+        advance(0.6);
+        vi.advanceTimersByTime(20);
+        expect([...el.querySelectorAll('.bd-labels > *')].map(e => e.className)).toEqual(['past', 'on', '', '']);
+        v.dispose();
+    });
+
+    it('flashes on each beat while Flash is on, and stronger on beat 1 with Mark the first beat', async () => {
+        const bd = await import('../../src/Templing/wwwroot/js/beatdisplay.js');
+        await configure();
+        const el = document.createElement('div');
+        el.dataset.flash = '1'; el.dataset.mark = '1';
+        const v = bd.mountFlash(el);
+        m.start();
+        advance(0.1);
+        expect(el.classList.contains('flash-accent')).toBe(true);
+        advance(0.5);
+        expect(el.classList.contains('flash')).toBe(true);
+        el.dataset.flash = '0';
+        el.classList.remove('flash');
+        advance(0.5);
+        expect(el.className).toBe('');
+        v.dispose();
     });
 });

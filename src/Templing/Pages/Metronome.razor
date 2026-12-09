@@ -92,7 +92,7 @@
                 </MudTooltip>
             </div>
             <div class="tempo-display" aria-live="polite">
-                <div id="metro-pulse" class="pulse" aria-hidden="true"></div>
+                <BeatFlash Flash="Metro.Settings.Flash" Mark="Metro.Settings.MarkFirstBeat" />
                 <MudTooltip Text="@Strings.Tempo_Title">
                     <button type="button" class="tempo-value" aria-label="@string.Format(Strings.Metronome_SetTempoNow, Metro.Value.ToString("0") + Metro.Unit.Suffix())" @onclick="EditTempoAsync">@Metro.Value.ToString("0")<span class="tempo-unit">@(Metro.Unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "")</span></button>
                 </MudTooltip>
@@ -141,15 +141,7 @@
             </div>
         }
 
-        @* drawn by js/beatdisplay.js from these settings; Blazor renders no children here *@
-        @{ var bd = Metro.Settings; }
-        <div id="metro-beats" class="beat-display" aria-hidden="true"
-             data-style="@(bd.BeatDisplay switch { BeatDisplayStyle.Ring => "ring", BeatDisplayStyle.Both => "both", _ => "strip" })"
-             data-fill="@(bd.BeatFill == BeatFill.Sweep ? "sweep" : "click")"
-             data-newbar="@(bd.NewBar switch { NewBarStyle.Fade => "fade", NewBarStyle.EmptyOut => "empty", _ => "clear" })"
-             data-pulse="@(bd.BarPulse ? bd.BarPulseIntensity switch { PulseIntensity.Subtle => "subtle", PulseIntensity.Strong => "strong", _ => "medium" } : "0")" data-mark="@Flag(bd.MarkFirstBeat)" data-flash="@Flag(bd.Flash)"
-             data-subs-show="@Flag(bd.ShowSubdivisions)" data-thin="@Flag(bd.ThinSubdivisions)"
-             data-beats="@Metro.PlayingSection.BeatsPerBar" data-subs="@Metro.PlayingSection.Subdivision" data-paused="@Flag(Metro.IsPaused)"></div>
+        <BeatDisplay Settings="Metro.Settings" Beats="Metro.PlayingSection.BeatsPerBar" Subs="Metro.PlayingSection.Subdivision" Paused="Metro.IsPaused" />
 
         <div class="status-line" role="status" aria-live="polite">
             @if (Metro.IsRunning)
@@ -453,15 +445,6 @@
     void OnChanged() => InvokeAsync(StateHasChanged);
     public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; Runner.Changed -= OnChanged; Settings.Changed -= OnChanged; Nav.LocationChanged -= OnLocationChanged; }
 
-    // the beat display draws itself once the engine is loaded (and redraws when its attributes change)
-    bool _displayDrawn;
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender) _displayDrawn = false;
-        // the beat display (its rests' countdown ring included)
-        if (!_displayDrawn && await Metro.RefreshDisplayAsync()) _displayDrawn = true;
-    }
-    static string Flag(bool on) => on ? "1" : "0";
 
     Task Apply() => Metro.ApplyAsync();
 

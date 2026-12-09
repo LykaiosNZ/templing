@@ -52,8 +52,8 @@ export function isPlaying(t) { return isRunning() && track === t; }
 // The run's "now": while paused, the moment it paused, so countdowns and the trainer read as frozen.
 export function now() { return st && st.paused ? st.pausedAt : audio.now(); }
 
-// Watches the run (a display): fn(state) on each frame, and once on pause, stop and finish.
-export function watch(fn) { watchers.add(fn); }
+// Watches the run (a display): fn(state) on each frame, and once on pause, stop and finish. Returns what stops it.
+export function watch(fn) { watchers.add(fn); return () => { watchers.delete(fn); }; }
 // What a display needs from the run, now.
 export function display() { return displayState(); }
 
