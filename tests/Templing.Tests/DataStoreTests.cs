@@ -288,4 +288,19 @@ public class DataStoreTests
         Assert.Equal(0.45, store.StatsFor(editing).Progress);
         Assert.Equal(0.9, store.StatsFor(p).Progress);
     }
+
+    sealed record Saved(string Id, int Count);
+
+    [Fact]
+    public async Task A_session_row_reads_back_and_one_that_cant_be_read_is_none()
+    {
+        var (_, js) = await FakeJs.StoreAsync(db => db.Seed("session", new { Id = "old", Count = "many" }));
+        var saved = new SessionStore(new IndexedDb(js));
+        await saved.PutAsync(new Saved("run", 3));
+        Assert.Equal(3, (await saved.GetAsync<Saved>("run"))!.Count);
+        Assert.Null(await saved.GetAsync<Saved>("old"));
+        Assert.Null(await saved.GetAsync<Saved>("none"));
+        await saved.RemoveAsync("run");
+        Assert.Null(await saved.GetAsync<Saved>("run"));
+    }
 }

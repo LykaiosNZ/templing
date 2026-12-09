@@ -7,7 +7,7 @@ namespace Templing.Tests;
 /// with <see cref="FakePrompts"/> answering the questions.
 /// </summary>
 public sealed record Practice(PracticeClock Clock, PracticeSession Session, MetronomeService Metro, TimerService Timer,
-    SessionSettler Settler, FakePrompts Prompts, SettingsService Settings)
+    SessionSettler Settler, FakePrompts Prompts, SettingsService Settings, FakeJs Js)
 {
     public static async Task<Practice> StartAsync(FakeJs js, DataStore store)
     {
@@ -29,10 +29,10 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
             else if (fn is "pause" or "resume" && clock.IsRunning)
                 clock.OnClockEvent($$"""{"running":true,"paused":{{(fn == "pause" ? "true" : "false")}},"phase":"{{s.phase.ToJsonName()}}","active":{{s.active}}}""");
         };
-        return new(clock, session, metro, timer, settler, prompts, settings);
+        return new(clock, session, metro, timer, settler, prompts, settings, js);
     }
 
-    public PlanRunner Runner(DataStore store, NavigationManager nav) => new(Clock, Session, Metro, Timer, store, Settler, nav, TestFire.Throw);
+    public PlanRunner Runner(DataStore store, NavigationManager nav) => new(Clock, Session, Metro, Timer, store, new SessionStore(new IndexedDb(Js)), Settler, nav, TestFire.Throw);
 
     // what clock.js reports
     public void Playing(double active) => Clock.OnClockEvent($$"""{"running":true,"phase":"work","active":{{active}}}""");

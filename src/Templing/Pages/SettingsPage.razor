@@ -1,5 +1,6 @@
 @attribute [Route(Routes.Page.Settings)]
 @inject DataStore Store
+@inject Downloads Downloads
 @inject SettingsService Settings
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
@@ -353,14 +354,14 @@
         try
         {
             var name = $"templing-backup-{LogCsv.FileStamp(DateTime.Now)}.json";
-            if (Settings.Current.CompressBackups) await Store.DownloadAsync(name + ".gz", Backup.ExportGzip(Store), "application/gzip");
-            else await Store.DownloadAsync(name, Backup.ExportUtf8(Store), "application/json");
+            if (Settings.Current.CompressBackups) await Downloads.SaveAsync(name + ".gz", Backup.ExportGzip(Store), "application/gzip");
+            else await Downloads.SaveAsync(name, Backup.ExportUtf8(Store), "application/json");
         }
         finally { await ShowBusy(null); }
     }
 
     async Task ExportCsv() =>
-        await Store.DownloadAsync($"templing-log-{LogCsv.FileStamp(DateTime.Now)}.csv", LogCsv.ExportLogCsv(Store), "text/csv");
+        await Downloads.SaveAsync($"templing-log-{LogCsv.FileStamp(DateTime.Now)}.csv", LogCsv.ExportLogCsv(Store), "text/csv");
 
     MudFileUpload<IBrowserFile>? _upload;
     const long MaxBackupBytes = 200_000_000;

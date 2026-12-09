@@ -4,54 +4,6 @@ using Templing.Models;
 
 namespace Templing.Services;
 
-/// <summary>What the metronome's click track reports with each clock state (metronome.js: the track's snapshot).</summary>
-public class ClickState
-{
-    /// <summary>The section the scheduler is on (it runs ahead of what's heard): the one the app keeps as current.</summary>
-    public int step { get; set; }
-    /// <summary>The section sounding now, for display. <see cref="bar"/>, <see cref="beats"/> and <see cref="unit"/> are what's sounding too.</summary>
-    public int? heardStep { get; set; }
-    public int bar { get; set; }
-    public double factor { get; set; } = 1;
-    /// <summary>The count-in's countdown, while it plays.</summary>
-    public int? count { get; set; }
-    public int beats { get; set; } = 4;
-    public int unit { get; set; } = 4;
-    public int barInPart { get; set; }
-    public double? trainingProgress { get; set; }
-    public TrainingNext? trainingNext { get; set; }
-}
-
-public class TrainingNext
-{
-    public int? bars { get; set; }
-    public int? beats { get; set; }
-    public double? sec { get; set; }
-    /// <summary>The level the change lands on: an index into <see cref="TrainingSettings.Levels"/>. Over time, it can skip levels when they're shorter than a bar.</summary>
-    public int? level { get; set; }
-
-    /// <summary>The speed trainer's next step, as the Metronome shows it while it ramps: "+5 bpm in 4 bars".</summary>
-    /// <param name="training">The trainer that's ramping.</param>
-    /// <param name="unit">The tempo unit (a % piece's steps are in %).</param>
-    /// <param name="current">The tempo now, in <paramref name="unit"/>.</param>
-    public string Describe(ITrainingSettings training, TempoUnit unit, double current)
-    {
-        var u = unit == TempoUnit.Percent ? Strings.Unit_PercentSuffix : "";
-        var up = training.End >= training.Start;
-        // steps are whole numbers but not all the same size (+5, +6, +5…), and over time a bar line can take several at
-        // once when they're shorter than a bar: the engine says which level comes next
-        var cur = Math.Round(current);
-        var levels = training.Levels();
-        var next = level is int li && li >= 0 && li < levels.Count ? levels[li]
-                 : levels.FirstOrDefault(l => up ? l > cur : l < cur, cur);
-        var step = $"{(up ? "+" : "−")}{Math.Abs(next - cur):0}{u}";
-        var when = bars is int b && b > 1 ? Strings.Common_Bars.Plural(b)
-                 : beats is int bt ? Strings.Trainer_Beats.Plural(bt)
-                 : Stats.Clock(Math.Ceiling(sec ?? 0));
-        return string.Format(Strings.Trainer_Next, step, when);
-    }
-}
-
 /// <summary>
 /// The metronome: a click, at a tempo. Starting it starts the practice clock with its click track, which the clock plays
 /// in its work phases (and its own intervals, if they're on). It plays a copy of the tempo map of what's loaded in the
@@ -79,6 +31,7 @@ public class MetronomeService : IAsyncDisposable
     public MetronomeService(IJSRuntime js, DataStore store, SettingsService settings, PracticeClock clock, PracticeSession session)
     {
         this.js = js; this.store = store; this.settings = settings; this.clock = clock; this.session = session;
+        _trainer = new TrainerChoice(settings);
         _map = Source.Map();
         session.Loaded += OnLoadedAsync;
         session.PieceEdited += AdoptAsync;
@@ -122,24 +75,15 @@ public class MetronomeService : IAsyncDisposable
     public double? SessionMax { get; private set; }
     public double? SessionMin { get; private set; }
 
-    /// <summary>
-    /// Speed trainer used for the next run: a pinned one (a plan step's), else the user's with what's loaded's Start/End
-    /// laid over them (a piece's: <see cref="_sourceTraining"/>), else the user's.
-    /// </summary>
-    public ITrainingSettings Training => _pinnedTraining ?? _sourceTraining ?? Settings.Training;
-    private TrainingSettings? _pinnedTraining;
-    /// <summary>
-    /// While a source that opens with a trainer of its own is loaded (<see cref="Opening.TrainTo"/>: a piece): the user's
-    /// trainer settings with its Start and End. Edits to it last until another source is loaded and are never saved, so
-    /// a piece never rewrites the trainer you set up yourself. Switching it on or off still follows (and saves) yours.
-    /// </summary>
-    private TrainingSettings? _sourceTraining;
-    public bool TrainingPinned => _pinnedTraining != null;
+    /// <summary>The speed trainer used for the next run: a pinned one (a plan step's), a loaded piece's, or the user's (<see cref="TrainerChoice"/>).</summary>
+    public ITrainingSettings Training => _trainer.Current;
+    private readonly TrainerChoice _trainer;
+    public bool TrainingPinned => _trainer.Pinned;
 
     /// <summary>Pins the tempo from outside (a plan step): an optional start tempo and a trainer of its own (on or off), until unpinned.</summary>
     public async Task PinTrainingAsync(double? startValue, TrainingSettings training)
     {
-        _pinnedTraining = training;
+        _trainer.Pin(training);
         if (training.Enabled) Factor = ToFactor(training.Start);
         else if (startValue is { } v) Factor = ToFactor(v);
         await PushConfig();
@@ -148,8 +92,7 @@ public class MetronomeService : IAsyncDisposable
 
     public async Task UnpinTrainingAsync()
     {
-        if (_pinnedTraining == null) return;
-        _pinnedTraining = null;
+        if (!_trainer.Unpin()) return;
         await PushConfig();
         Changed?.Invoke();
     }
@@ -199,7 +142,7 @@ public class MetronomeService : IAsyncDisposable
         {
             var at = Source.Open(_map, CurrentStep);
             Factor = at.Tempo is { } start ? ToFactor(start) : 1;
-            if (_sourceTraining != null && at.Tempo is { } s) { _sourceTraining.Start = Math.Round(s); _sourceTraining.End = Math.Round(at.TrainTo ?? s); }
+            _trainer.Reopened(at);
         }
         if (IsRunning && !Training.Enabled) Click.factor = Factor;
         await PushConfig();
@@ -214,14 +157,7 @@ public class MetronomeService : IAsyncDisposable
         var at = Source.Open(_map);
         CurrentStep = Math.Clamp(at.Step, 0, _map.Sections.Count - 1);
         Factor = at.Tempo is { } start ? ToFactor(start) : 1;
-        var own = Settings.Training;
-        _sourceTraining = at is { Tempo: { } from, TrainTo: { } to }
-            ? new TrainingSettings
-            {
-                Enabled = own.Enabled, Mode = own.Mode, DurationMin = own.DurationMin, EveryBars = own.EveryBars, StopAtEnd = own.StopAtEnd,
-                Start = Math.Round(from), End = Math.Round(to),
-            }
-            : null;
+        _trainer.Opened(at);
     }
 
     /// <summary>The session loaded something new.</summary>
@@ -236,20 +172,12 @@ public class MetronomeService : IAsyncDisposable
     public Task SetTrainingEnabledAsync(bool on) => ChangeTrainingAsync(t => t.Enabled = on);
 
     /// <summary>
-    /// Changes the trainer in use: a pinned one (a plan step's), else a loaded piece's (never saved: the piece only
-    /// lays its Start at / goal over the user's own), else the user's own, saved. Switching it on or off also sets the
-    /// user's own switch under a piece's.
+    /// Changes the trainer in use (<see cref="TrainerChoice.Change"/>): a pinned one (a plan step's), else a loaded piece's
+    /// (never saved: the piece only lays its Start at / goal over the user's own), else the user's own, saved.
     /// </summary>
     public async Task ChangeTrainingAsync(Action<TrainingSettings> change)
     {
-        if (_pinnedTraining != null) change(_pinnedTraining);
-        else
-        {
-            var wasOn = Training.Enabled;
-            if (_sourceTraining != null) change(_sourceTraining);
-            if (_sourceTraining == null) settings.ChangeSoon(s => change(s.Metronome.Training));
-            else if (_sourceTraining.Enabled != wasOn) settings.ChangeSoon(s => s.Metronome.Training.Enabled = _sourceTraining.Enabled);
-        }
+        _trainer.Change(change);
         await ApplyAsync();
     }
 
@@ -263,10 +191,7 @@ public class MetronomeService : IAsyncDisposable
     /// <summary>A manual tempo change mid-run ends a speed-trainer ramp.</summary>
     private void EndRamp()
     {
-        if (!Training.Enabled || !IsRunning) return;
-        if (_pinnedTraining != null) _pinnedTraining.Enabled = false;
-        else if (_sourceTraining != null) _sourceTraining.Enabled = false;
-        else settings.ChangeSoon(s => s.Metronome.Training.Enabled = false);
+        if (IsRunning) _trainer.EndRamp();
     }
 
     public Task LoadFreeAsync() => session.LoadFreeAsync();

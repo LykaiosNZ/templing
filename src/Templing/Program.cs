@@ -26,7 +26,10 @@ builder.Services.AddSingleton(sp =>
     var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger<FireAndForget>();
     return new FireAndForget(e => log.LogCritical(e, "Unhandled error in work nobody awaited"));
 });
+builder.Services.AddSingleton<IndexedDb>();
 builder.Services.AddSingleton<DataStore>();
+builder.Services.AddSingleton<SessionStore>();
+builder.Services.AddSingleton<Downloads>();
 builder.Services.AddSingleton<SettingsService>();
 // practice: the clock (work / rest, practice time), what's being practised, and what runs the clock
 builder.Services.AddSingleton<SoundOutput>();
