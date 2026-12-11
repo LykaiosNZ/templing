@@ -86,7 +86,7 @@ public class DataStore(IndexedDb db, AppTime time)
     private async Task LoadAsync()
     {
 #if DEMO_MODE
-        await SeedDemoAsync(DemoData.Create(DateTime.Today));
+        await SeedDemoAsync(DemoData.Create(time.Today));
 #endif
         _pieces = await db.GetAllAsync<Piece>(DbStore.Pieces, RowUpgrades.Mapped);
         _logs = await db.GetAllAsync<PracticeLog>(DbStore.Logs);
