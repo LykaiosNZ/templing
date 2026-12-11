@@ -187,10 +187,11 @@
     // a load that fails here is reported like one from OnParametersSetAsync, not dropped
     void OnLocationChanged(object? sender, LocationChangedEventArgs e) => FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, LoadAddressAsync);
 
-    // what the address names has been deleted: the page as it is
+    // A running countdown keeps what it's on (back / forward past PracticeGuard, or a plan's free step), so the Timer
+    // loads nothing while the clock runs. What the address names has been deleted: the page as it is.
     async Task LoadAddressAsync()
     {
-        if (_address.Next(Nav) is { } here && !await Session.OpenAsync(here.Opens)) Nav.NavigateTo(Routes.Timer);
+        if (_address.Next(Nav) is { } here && !Clock.IsRunning && !await Session.OpenAsync(here.Opens)) Nav.NavigateTo(Routes.Timer);
     }
 
     protected override void OnInitialized()
