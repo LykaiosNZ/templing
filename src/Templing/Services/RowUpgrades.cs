@@ -36,6 +36,8 @@ public static class RowUpgrades
     static bool Step(JsonObject step) => Fields(step) | OwnKind(step);
 
     // what a piece step doesn't have, and what a free step doesn't have on top of that
+    static readonly string[] OldKinds = ["Piece", "Rest", "Free"];
+
     static readonly string[] NotFree = ["PieceId", "SectionId", "Mode", "StartTempo", "Trainer"];
     static readonly string[] NotRest = [.. NotFree, "Rounds", "RestSec"];
 
@@ -44,7 +46,13 @@ public static class RowUpgrades
     {
         var changed = false;
         if (step["Kind"] is null) { step["Kind"] = "Piece"; changed = true; } // the default kind, when it went unwritten
-        switch (step["Kind"]?.GetValue<string>())
+        // the kind as the old enum's number (it read those too), as only a hand-edited file would have it
+        if (step["Kind"] is JsonValue n && n.TryGetValue<int>(out var number) && number is >= 0 and < 3)
+        {
+            step["Kind"] = OldKinds[number];
+            changed = true;
+        }
+        switch (step["Kind"] is JsonValue k && k.TryGetValue<string>(out var kind) ? kind : null)
         {
             case "Rest":
                 if (step["WorkSec"] is { } length && !step.ContainsKey("DurationSec")) step["DurationSec"] = length.DeepClone();
