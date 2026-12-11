@@ -28,7 +28,7 @@
     /// <summary>Starts a run (the Run buttons on the Plans page and the plan's page), warning about steps whose piece is gone.</summary>
     public static async Task RunAsync(PracticePlan plan, DataStore store, PlanRunner runner, ISnackbar snackbar, int from = 0)
     {
-        if (plan.Steps.Any(s => s.Kind == PlanStepKind.Piece && store.GetPiece(s.PieceId) == null))
+        if (plan.Steps.Any(s => PlanStepSummary.IsMissing(s, store)))
             snackbar.Add(Strings.Plan_MissingPieces, Severity.Warning);
         await runner.StartAsync(plan, from);
     }

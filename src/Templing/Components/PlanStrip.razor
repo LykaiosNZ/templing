@@ -22,10 +22,14 @@
     // invariant: a style value, never "2,5"
     static string Weight(PlanStep s) => Math.Max(s.TotalSec / 60.0, 0.25).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-    string Kind(PlanStep s) => PlanStepSummary.IsMissing(s, Store) ? "missing"
-        : s.Kind == PlanStepKind.Rest ? "rest" : s.Kind == PlanStepKind.Free ? "free" : s.Mode == StepMode.Timer ? "timer" : "metro";
+    string Kind(PlanStep s) => PlanStepSummary.IsMissing(s, Store) ? "missing" : s switch
+    {
+        RestStep => "rest",
+        FreeStep => "free",
+        PieceStep p => p.Mode == StepMode.Timer ? "timer" : "metro",
+    };
 
-    string Tip(PlanStep s) => $"{(s.Kind == PlanStepKind.Piece && s.PieceId == null ? Strings.PlanStep_NoPiece : Runner.Describe(s))} · {Format.SetLength(s.TotalSec)}";
+    string Tip(PlanStep s) => $"{(PlanStepSummary.NoPiece(s) ? Strings.PlanStep_NoPiece : Runner.Describe(s))} · {Format.SetLength(s.TotalSec)}";
 
     string Label => string.Format(Strings.PlanStrip_Label, string.Join(Strings.Common_ListSeparator, Plan.Steps.Select(Tip)));
 }

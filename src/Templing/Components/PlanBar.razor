@@ -10,13 +10,13 @@
 
 @if (Runner.Active && Runner.Plan is { } plan && Runner.Current is { } step)
 {
-    <section class="plan-bar @(step.Kind == PlanStepKind.Rest ? "rest" : "")" aria-label="@Strings.PlanBar_Label">
+    <section class="plan-bar @(step.IsRest ? "rest" : "")" aria-label="@Strings.PlanBar_Label">
         <div class="plan-bar-main">
             <div class="plan-bar-info">
                 <span class="plan-name">@plan.Name <span class="plan-left">@string.Format(Strings.PlanBar_Where, Runner.Index + 1, plan.Steps.Count, Format.Duration(Runner.SecondsLeft))</span></span>
                 <span class="plan-step">
                     <strong>@Runner.Describe(step)</strong>
-                    <span class="muted plan-step-meta"> · @step.IntervalText@(step.Kind == PlanStepKind.Piece ? $" · {(step.Mode == StepMode.Timer ? Strings.PlanStep_ModeTimer : Strings.PlanStep_ModeMetronome)}" : "")@(step.TempoText(Store.GetPiece(step.PieceId)?.Unit ?? TempoUnit.Bpm) is { Length: > 0 } tt ? $" · {tt}" : "")</span>
+                    <span class="muted plan-step-meta"> · @StepMeta(step)</span>
                 </span>
                 <span class="plan-next muted">@(Runner.NextStep is { } next ? string.Format(Strings.PlanBar_Next, Runner.Describe(next), next.IntervalText) : Strings.PlanBar_LastStep)</span>
             </div>
@@ -24,9 +24,9 @@
                 @if (Runner.State == StepState.Ready)
                 {
                     <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PlayArrow" OnClick="() => Runner.StartStepAsync()">
-                        @(step.Kind == PlanStepKind.Rest ? Strings.PlanBar_StartRest : Runner.StepTimeSec >= 1 ? Strings.PlanBar_Resume : Strings.PlanBar_StartStep)
+                        @(step.IsRest ? Strings.PlanBar_StartRest : Runner.StepTimeSec >= 1 ? Strings.PlanBar_Resume : Strings.PlanBar_StartStep)
                     </MudButton>
-                    @if (step.Kind != PlanStepKind.Rest && Runner.StepTimeSec >= 1)
+                    @if (!step.IsRest && Runner.StepTimeSec >= 1)
                     {
                         <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Rounded.Done" OnClick="() => Runner.FinishStepAsync()">@Strings.PlanBar_FinishStep</MudButton>
                     }
@@ -55,7 +55,7 @@
                 var state = i == Runner.Index ? "on" : Runner.Completed.Contains(s.Id) ? "done" : i < Runner.Index ? "skipped" : "";
                 var label = string.Format(Strings.PlanBar_Dot, i + 1, Runner.Describe(s), s.IntervalText)
                     + (state == "done" ? Strings.PlanBar_DotDone : state == "skipped" ? Strings.PlanBar_DotSkipped : state == "on" ? Strings.PlanBar_DotCurrent : "");
-                <button type="button" class="plan-dot @state @(s.Kind == PlanStepKind.Rest ? "rest" : s.Kind == PlanStepKind.Free ? "free" : "")" title="@label" aria-label="@label"
+                <button type="button" class="plan-dot @state @(s switch { RestStep => "rest", FreeStep => "free", PieceStep => "" })" title="@label" aria-label="@label"
                         aria-current="@(state == "on" ? "step" : null)" @onclick="() => JumpTo(idx)"></button>
             }
         </div>
@@ -85,6 +85,14 @@ else if (Runner.Summary is { } sum)
 }
 
 @code {
+    /// <summary>The step's length, and for a piece step what it's practised with and its tempo.</summary>
+    string StepMeta(PlanStep step)
+    {
+        if (step is not PieceStep p) return step.IntervalText;
+        var tempo = p.TempoText(Store.GetPiece(p.PieceId)?.Unit ?? TempoUnit.Bpm);
+        return $"{step.IntervalText} · {p.ModeText}" + (tempo.Length > 0 ? $" · {tempo}" : "");
+    }
+
     protected override void OnInitialized()
     {
         Runner.Changed += OnChanged;

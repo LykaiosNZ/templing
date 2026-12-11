@@ -106,12 +106,12 @@ public static class ModelText
         };
     }
 
-    extension(PlanStep s)
+    extension(PieceStep s)
     {
         /// <summary>A metronome step's tempo: its trainer's range, or the tempo it starts at.</summary>
         public string TempoText(TempoUnit unit)
         {
-            if (s.Kind != PlanStepKind.Piece || s.Mode != StepMode.Metronome) return "";
+            if (s.Mode != StepMode.Metronome) return "";
             var u = unit.Suffix();
             var t = s.Trainer;
             if (t.Enabled) return string.Format(Strings.PlanStep_Trainer, $"{t.Start:0}", $"{t.End:0}{u}")
@@ -119,10 +119,17 @@ public static class ModelText
             return s.StartTempo is { } start ? string.Format(Strings.PlanStep_StartAt, $"{start:0}{u}") : "";
         }
 
+        /// <summary>What it's practised with: "Metronome" or "Timer".</summary>
+        public string ModeText => s.Mode == StepMode.Timer ? Strings.PlanStep_ModeTimer : Strings.PlanStep_ModeMetronome;
+    }
+
+    extension(PlanStep s)
+    {
         /// <summary>How long it lasts: "10 min", "3 × 5 min, 1 min rests", "Rest 2 min".</summary>
-        public string IntervalText => s.Kind == PlanStepKind.Rest ? string.Format(Strings.PlanStep_Rest, Format.SetLength(s.WorkSec))
-            : s.Rounds > 1 ? string.Format(Strings.PlanStep_Rounds, s.Rounds, Format.SetLength(s.WorkSec))
-                + (s.RestSec > 0 ? string.Format(Strings.PlanStep_RoundRests, Format.SetLength(s.RestSec)) : "")
-            : Format.SetLength(s.WorkSec);
+        public string IntervalText => s.Work is { } w
+            ? w.Rounds > 1 ? string.Format(Strings.PlanStep_Rounds, w.Rounds, Format.SetLength(w.WorkSec))
+                + (w.RestSec > 0 ? string.Format(Strings.PlanStep_RoundRests, Format.SetLength(w.RestSec)) : "")
+              : Format.SetLength(w.WorkSec)
+            : string.Format(Strings.PlanStep_Rest, Format.SetLength(s.TotalSec));
     }
 }

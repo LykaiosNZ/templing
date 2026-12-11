@@ -117,7 +117,7 @@ else
                             var s = shown.Steps[i];
                             var idx = i;
                             var missing = PlanStepSummary.IsMissing(s, Store);
-                            <li class="@(s.Kind == PlanStepKind.Rest ? "rest" : "") @(missing ? "missing" : "") @(running && Runner.Index == idx ? "on" : "")">
+                            <li class="@(s.IsRest ? "rest" : "") @(missing ? "missing" : "") @(running && Runner.Index == idx ? "on" : "")">
                                 <PlanStepSummary Step="s" Index="idx" />
                                 @if (!running)
                                 {

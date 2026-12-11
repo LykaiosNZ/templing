@@ -17,9 +17,9 @@ public class PlanRunnerTests
         Id = "p", Name = "Routine",
         Steps =
         [
-            new PlanStep { Id = "s1", PieceId = "a", WorkSec = 300 },
-            new PlanStep { Id = "s2", Kind = PlanStepKind.Rest, WorkSec = 120 },
-            new PlanStep { Id = "s3", PieceId = "b", WorkSec = 600 },
+            new PieceStep { Id = "s1", PieceId = "a", WorkSec = 300 },
+            new RestStep { Id = "s2", DurationSec = 120 },
+            new PieceStep { Id = "s3", PieceId = "b", WorkSec = 600 },
         ],
     };
 
@@ -41,15 +41,15 @@ public class PlanRunnerTests
     {
         var (runner, store, js, _) = await Init();
         var edited = Copy(runner.Plan!);
-        edited.Steps[2].WorkSec = 1200;
+        edited.Steps[2].Work().WorkSec = 1200;
 
         Assert.False(runner.ChangesCurrentStep(edited));
         await runner.ApplyEditAsync(edited, savePlan: false);
 
         Assert.True(runner.EditedForSession);
-        Assert.Equal(1200, runner.Plan!.Steps[2].WorkSec);
-        Assert.Equal(600, store.GetPlan("p")!.Steps[2].WorkSec);
-        Assert.Equal(600, js.Db.Row<PracticePlan>("plans", "p")!.Steps[2].WorkSec);
+        Assert.Equal(1200, runner.Plan!.Steps[2].Work().WorkSec);
+        Assert.Equal(600, store.GetPlan("p")!.Steps[2].Work().WorkSec);
+        Assert.Equal(600, js.Db.Row<PracticePlan>("plans", "p")!.Steps[2].Work().WorkSec);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class PlanRunnerTests
 
         Assert.True(restored.EditedForSession);
         Assert.Equal(["s1", "s3"], restored.Plan!.Steps.Select(s => s.Id));
-        var trainer = restored.Plan.Steps[0].Trainer;
+        var trainer = restored.Plan.Steps[0].Piece().Trainer;
         Assert.Equal((true, 95, 115), (trainer.Enabled, trainer.Start, trainer.End));
     }
 
@@ -109,12 +109,12 @@ public class PlanRunnerTests
         var (runner, _, _, _) = await Init();
         await runner.GoToAsync(1); // the rest
         var edited = Copy(runner.Plan!);
-        edited.Steps.Insert(0, new PlanStep { Id = "s0", PieceId = "b" });
+        edited.Steps.Insert(0, new PieceStep { Id = "s0", PieceId = "b" });
 
         await runner.ApplyEditAsync(edited, savePlan: false);
 
         Assert.Equal(2, runner.Index);
-        Assert.Equal("s2", runner.Current!.Id);
+        Assert.Equal("s2", runner.Current?.Id);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public class PlanRunnerTests
         Assert.True(runner.ChangesCurrentStep(edited));
         await runner.ApplyEditAsync(edited, savePlan: false);
 
-        Assert.Equal("s2", runner.Current!.Id);
+        Assert.Equal("s2", runner.Current?.Id);
         Assert.Equal(0, runner.Index);
         Assert.Equal("http://localhost/timer", nav.Uri); // was on the removed step's page: goes to the new one
     }
@@ -138,7 +138,7 @@ public class PlanRunnerTests
         var (runner, _, _, _) = await Init();
         var edited = Copy(runner.Plan!);
         Assert.False(runner.ChangesCurrentStep(edited));
-        edited.Steps[0].StartTempo = 90;
+        edited.Steps[0].Piece().StartTempo = 90;
         Assert.True(runner.ChangesCurrentStep(edited));
     }
 
@@ -154,7 +154,7 @@ public class PlanRunnerTests
 
         await runner.AdvanceAsync(); // the rest ran out
 
-        Assert.Equal("s3", runner.Current!.Id);
+        Assert.Equal("s3", runner.Current?.Id);
         Assert.Equal(expected, runner.State);
         Assert.Equal("http://localhost/metronome/piece/b", nav.Uri);
     }
@@ -166,7 +166,7 @@ public class PlanRunnerTests
         await store.ChangeSettingsAsync(s => s.AutoStartPlanSteps = true);
         await runner.GoToAsync(1);
         await runner.SkipAsync();
-        Assert.Equal("s3", runner.Current!.Id);
+        Assert.Equal("s3", runner.Current?.Id);
         Assert.Equal(StepState.Ready, runner.State);
     }
 
@@ -180,12 +180,12 @@ public class PlanRunnerTests
         await runner.GoToAsync(1);
 
         await runner.SkipAsync();
-        Assert.Equal("s3", runner.Current!.Id);
+        Assert.Equal("s3", runner.Current?.Id);
         Assert.Equal(expected, runner.State);
 
         await runner.GoToAsync(1);
         await runner.BackAsync();
-        Assert.Equal("s1", runner.Current!.Id);
+        Assert.Equal("s1", runner.Current?.Id);
         Assert.Equal(expected, runner.State);
     }
 
@@ -208,8 +208,8 @@ public class PlanRunnerTests
             Id = "f", Name = "Free",
             Steps =
             [
-                new PlanStep { Id = "s1", PieceId = "a", WorkSec = 300, Trainer = new() { Enabled = true } },
-                new PlanStep { Id = "free", Kind = PlanStepKind.Free, WorkSec = 300, Rounds = 2, RestSec = 60 },
+                new PieceStep { Id = "s1", PieceId = "a", WorkSec = 300, Trainer = new() { Enabled = true } },
+                new FreeStep { Id = "free", WorkSec = 300, Rounds = 2, RestSec = 60 },
             ],
         };
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", plan); });
@@ -300,7 +300,7 @@ public class PlanRunnerTests
         Assert.Equal((1, 300), (runner.Logs, runner.LoggedSec)); // counted once
         Assert.Equal(0, p.Session.ActiveSec);
         Assert.Contains("s1", runner.Completed);
-        Assert.Equal("s2", runner.Current!.Id);
+        Assert.Equal("s2", runner.Current?.Id);
     }
 
     [Fact]
@@ -313,7 +313,7 @@ public class PlanRunnerTests
 
         Assert.Empty(store.Logs);
         Assert.Equal(0, p.Session.ActiveSec);
-        Assert.Equal("s2", runner.Current!.Id);
+        Assert.Equal("s2", runner.Current?.Id);
     }
 
     [Fact]
@@ -326,12 +326,12 @@ public class PlanRunnerTests
 
         await runner.FinishStepAsync();
         Assert.Single(p.Prompts.Logs);
-        Assert.Equal("s1", runner.Current!.Id);
+        Assert.Equal("s1", runner.Current?.Id);
 
         p.Prompts.SaveLogs = true;
         await runner.FinishStepAsync();
         Assert.Equal(120, Assert.Single(store.Logs).DurationSec);
-        Assert.Equal("s2", runner.Current!.Id);
+        Assert.Equal("s2", runner.Current?.Id);
     }
 
     [Theory]
@@ -398,7 +398,7 @@ public class PlanRunnerTests
         p.Finished(FinishReason.Interval, 300);
 
         Assert.Single(store.Logs);
-        Assert.Equal("s2", runner.Current!.Id);
+        Assert.Equal("s2", runner.Current?.Id);
     }
 
     [Fact]
@@ -446,7 +446,7 @@ public class PlanRunnerTests
     public async Task During_a_plan_Log_practice_keeps_the_step_s_piece_and_has_nothing_to_log_in_a_rest()
     {
         var plan = NewPlan();
-        plan.Steps[0].SectionId = "s1";
+        plan.Steps[0].Piece().SectionId = "s1";
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", plan); });
         var p = await Practice.StartAsync(js, store);
         var runner = p.Runner(store, new FakeNav());
@@ -473,7 +473,7 @@ public class PlanRunnerTests
     {
         var song = new Piece { Id = "a", Name = "A", Map = { PlayThrough = true, Sections = [new Section { Id = "x" }, new Section { Id = "y" }] } };
         var plan = NewPlan();
-        plan.Steps[0].SectionId = "y";
+        plan.Steps[0].Piece().SectionId = "y";
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", song); db.Seed("plans", plan); });
         var p = await Practice.StartAsync(js, store);
         var runner = p.Runner(store, new FakeNav());
@@ -504,7 +504,7 @@ public class PlanRunnerTests
         await p2.Session.RestoreAsync(); // as MainLayout does, before the run
         var restored = p2.Runner(store, new FakeNav());
         await restored.RestoreAsync();
-        Assert.Equal("s1", restored.Current!.Id);
+        Assert.Equal("s1", restored.Current?.Id);
         Assert.Equal(70, restored.UnloggedSec);
         Assert.True(restored.HasUnlogged);
     }
@@ -618,13 +618,13 @@ public class PlanRunnerTests
         bool Here() => Leaves(runner, nav.ToBaseRelativePath(nav.Uri));
         Assert.False(Here()); // started on a piece step
         await runner.AdvanceAsync();
-        Assert.Equal(PlanStepKind.Rest, runner.Current!.Kind);
+        Assert.True(runner.Current is RestStep);
         Assert.False(Here());
         await runner.AdvanceAsync();
-        Assert.Equal("s3", runner.Current!.Id);
+        Assert.Equal("s3", runner.Current?.Id);
         Assert.False(Here());
         var edited = Copy(runner.Plan!);
-        edited.Steps[2].PieceId = "a"; // the current step changed: it loads again, on its new page
+        edited.Steps[2].Piece().PieceId = "a"; // the current step changed: it loads again, on its new page
         await runner.ApplyEditAsync(edited, savePlan: false);
         Assert.False(Here());
 

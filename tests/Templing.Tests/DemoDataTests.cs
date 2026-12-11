@@ -47,7 +47,7 @@ public class DemoDataTests
             Assert.Equal(piece.Unit, log.Unit);
             if (log.SectionId != null) Assert.Contains(piece.Map.Sections, s => s.Id == log.SectionId);
         }
-        foreach (var step in d.Plans.SelectMany(p => p.Steps).Where(s => s.Kind == PlanStepKind.Piece))
+        foreach (var step in d.Plans.SelectMany(p => p.Steps).Select(s => s is PieceStep p ? p : null).OfType<PieceStep>())
         {
             var piece = pieces[step.PieceId!];
             if (step.SectionId != null) Assert.Contains(piece.Map.Sections, s => s.Id == step.SectionId);

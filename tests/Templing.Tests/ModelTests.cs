@@ -96,11 +96,12 @@ public class SettingsAndPlanTests
     [Fact]
     public void Plan_step_time_includes_rests_between_rounds()
     {
-        var step = new PlanStep { WorkSec = 300, Rounds = 3, RestSec = 60 };
+        var piece = new PieceStep { WorkSec = 300, Rounds = 3, RestSec = 60 };
+        PlanStep step = piece;
         Assert.Equal(17 * 60, step.TotalSec);
-        Assert.Equal(15 * 60, step.TotalWorkSec);
+        Assert.Equal(15 * 60, piece.TotalWorkSec);
         Assert.Equal("3 × 5 min, 1 min rests", step.IntervalText);
-        var rest = new PlanStep { Kind = PlanStepKind.Rest, WorkSec = 120, Rounds = 4 };
+        PlanStep rest = new RestStep { DurationSec = 120 };
         Assert.Equal(2 * 60, rest.TotalSec);
         Assert.Equal("2 min rest", rest.IntervalText);
         Assert.Equal(19, new PracticePlan { Steps = [step, rest] }.TotalSec / 60);
@@ -109,7 +110,7 @@ public class SettingsAndPlanTests
     [Fact]
     public void Plan_step_trainer_runs_over_the_whole_work_time()
     {
-        var t = new PlanStep { WorkSec = 240, Rounds = 2, Trainer = new() { Enabled = true, Start = 90, End = 110 } }.TrainerSettings();
+        var t = new PieceStep { WorkSec = 240, Rounds = 2, Trainer = new() { Enabled = true, Start = 90, End = 110 } }.TrainerSettings();
         Assert.True(t.Enabled);
         Assert.Equal(8 * 60, t.DurationSec);
         Assert.False(t.StopAtEnd);
@@ -118,10 +119,10 @@ public class SettingsAndPlanTests
     [Fact]
     public void Plan_step_tempo_text()
     {
-        Assert.Equal("start 90 bpm", new PlanStep { StartTempo = 90 }.TempoText(TempoUnit.Bpm));
+        Assert.Equal("start 90 bpm", new PieceStep { StartTempo = 90 }.TempoText(TempoUnit.Bpm));
         Assert.Equal("trainer 80 → 100%, every 4 bars",
-            new PlanStep { Trainer = new() { Enabled = true, Start = 80, End = 100, Mode = RampMode.EveryNBars } }.TempoText(TempoUnit.Percent));
-        Assert.Equal("", new PlanStep { Mode = StepMode.Timer, StartTempo = 90 }.TempoText(TempoUnit.Bpm));
+            new PieceStep { Trainer = new() { Enabled = true, Start = 80, End = 100, Mode = RampMode.EveryNBars } }.TempoText(TempoUnit.Percent));
+        Assert.Equal("", new PieceStep { Mode = StepMode.Timer, StartTempo = 90 }.TempoText(TempoUnit.Bpm));
     }
 
     [Theory]

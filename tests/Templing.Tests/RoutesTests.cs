@@ -118,10 +118,10 @@ public class RoutesTests
     [Fact]
     public void A_plans_step_goes_to_its_practice_page()
     {
-        Assert.Equal("timer", PlanRunner.StepUrl(new PlanStep { Kind = PlanStepKind.Rest }));
-        Assert.Equal("metronome", PlanRunner.StepUrl(new PlanStep { Kind = PlanStepKind.Free }));
-        Assert.Equal("metronome/piece/p1", PlanRunner.StepUrl(new PlanStep { PieceId = "p1" }));
-        Assert.Equal("metronome/piece/p1/s1", PlanRunner.StepUrl(new PlanStep { PieceId = "p1", SectionId = "s1" }));
-        Assert.Equal("timer/piece/p1", PlanRunner.StepUrl(new PlanStep { PieceId = "p1", Mode = StepMode.Timer }));
+        Assert.Equal("timer", PlanRunner.StepUrl(new RestStep()));
+        Assert.Equal("metronome", PlanRunner.StepUrl(new FreeStep()));
+        Assert.Equal("metronome/piece/p1", PlanRunner.StepUrl(new PieceStep { PieceId = "p1" }));
+        Assert.Equal("metronome/piece/p1/s1", PlanRunner.StepUrl(new PieceStep { PieceId = "p1", SectionId = "s1" }));
+        Assert.Equal("timer/piece/p1", PlanRunner.StepUrl(new PieceStep { PieceId = "p1", Mode = StepMode.Timer }));
     }
 }

@@ -27,7 +27,7 @@
             {
                 <MudText Typo="Typo.overline" Class="muted">@Strings.Timer_RestUpNext</MudText>
                 <h1 class="page-title" tabindex="-1">@Runner.Describe(next)</h1>
-                <MudText Typo="Typo.body2" Class="muted">@next.IntervalText@(next.Kind == PlanStepKind.Piece ? $" · {(next.Mode == StepMode.Timer ? Strings.PlanStep_ModeTimer : Strings.PlanStep_ModeMetronome)}" : "")</MudText>
+                <MudText Typo="Typo.body2" Class="muted">@next.IntervalText@(next is PieceStep p ? $" · {p.ModeText}" : "")</MudText>
             }
             else
             {
@@ -123,7 +123,7 @@
 
     bool Rest => Service.IsRunning && Clock.State.phase == ClockPhase.Rest;
     /// <summary>On a running plan's rest step.</summary>
-    bool PlanRest => Runner.Active && Runner.Current is { Kind: PlanStepKind.Rest };
+    bool PlanRest => Runner.Active && Runner.Current is RestStep;
     bool Work => Service.IsRunning && Clock.State.phase == ClockPhase.Work;
     bool ShowEndPanel => !Runner.Active && !Service.IsRunning && !_dismissed && Session.ActiveSec >= 1;
 

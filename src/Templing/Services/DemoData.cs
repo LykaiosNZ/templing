@@ -194,10 +194,10 @@ public static class DemoData
                 Id = "demo-plan-warmup", Name = "Daily warm-up", Favourite = true, Created = On(0), LastRun = today.AddDays(-1).AddHours(18),
                 Steps =
                 [
-                    new() { Id = "w1", PieceId = chromatic.Id, WorkSec = 300, Trainer = new() { Enabled = true, Start = 120, End = 150, Steps = 6 } },
-                    new() { Id = "w2", PieceId = alternate.Id, WorkSec = 240, Rounds = 2, RestSec = 60 },
-                    new() { Id = "w3", Kind = PlanStepKind.Rest, WorkSec = 120 },
-                    new() { Id = "w4", PieceId = legato.Id, WorkSec = 300, Trainer = new() { Enabled = true, Start = 110, End = 135, Mode = RampMode.EveryNBars, EveryBars = 8, Steps = 5 } },
+                    new PieceStep { Id = "w1", PieceId = chromatic.Id, WorkSec = 300, Trainer = new() { Enabled = true, Start = 120, End = 150, Steps = 6 } },
+                    new PieceStep { Id = "w2", PieceId = alternate.Id, WorkSec = 240, Rounds = 2, RestSec = 60 },
+                    new RestStep { Id = "w3", DurationSec = 120 },
+                    new PieceStep { Id = "w4", PieceId = legato.Id, WorkSec = 300, Trainer = new() { Enabled = true, Start = 110, End = 135, Mode = RampMode.EveryNBars, EveryBars = 8, Steps = 5 } },
                 ],
             },
             new()
@@ -205,12 +205,12 @@ public static class DemoData
                 Id = "demo-plan-songs", Name = "Repertoire", Created = On(30), LastRun = today.AddDays(-3).AddHours(19),
                 Steps =
                 [
-                    new() { Id = "s1", PieceId = spain.Id, SectionId = "head", WorkSec = 600, StartTempo = 120 },
-                    new() { Id = "s2", PieceId = spain.Id, SectionId = "solo", WorkSec = 600, Trainer = new() { Enabled = true, Start = 110, End = 135 } },
-                    new() { Id = "s3", Kind = PlanStepKind.Rest, WorkSec = 180 },
-                    new() { Id = "s4", PieceId = dover.Id, WorkSec = 900 },
-                    new() { Id = "s5", PieceId = odd.Id, Mode = StepMode.Timer, WorkSec = 300 },
-                    new() { Id = "s6", Kind = PlanStepKind.Free, WorkSec = 600 },
+                    new PieceStep { Id = "s1", PieceId = spain.Id, SectionId = "head", WorkSec = 600, StartTempo = 120 },
+                    new PieceStep { Id = "s2", PieceId = spain.Id, SectionId = "solo", WorkSec = 600, Trainer = new() { Enabled = true, Start = 110, End = 135 } },
+                    new RestStep { Id = "s3", DurationSec = 180 },
+                    new PieceStep { Id = "s4", PieceId = dover.Id, WorkSec = 900 },
+                    new PieceStep { Id = "s5", PieceId = odd.Id, Mode = StepMode.Timer, WorkSec = 300 },
+                    new FreeStep { Id = "s6", WorkSec = 600 },
                 ],
             },
         };
@@ -219,8 +219,8 @@ public static class DemoData
         // Tuesdays, Thursdays and Saturdays were Repertoire, so both plans' pages have a history
         var warmup = practicePlans[0];
         var songs = practicePlans[1];
-        var warmupPieces = warmup.Steps.Select(s => s.PieceId).OfType<string>().ToHashSet();
-        var songPieces = songs.Steps.Select(s => s.PieceId).OfType<string>().ToHashSet();
+        var warmupPieces = warmup.Steps.Select(s => s is PieceStep p ? p.PieceId : null).OfType<string>().ToHashSet();
+        var songPieces = songs.Steps.Select(s => s is PieceStep p ? p.PieceId : null).OfType<string>().ToHashSet();
         foreach (var log in logs)
         {
             var morning = log.Logged?.Hour < 12;
