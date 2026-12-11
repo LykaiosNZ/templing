@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using Microsoft.JSInterop;
@@ -63,8 +64,8 @@ public sealed class UpdateCheck(HttpClient http, IJSRuntime js, SettingsService 
             Changed?.Invoke();
             return true;
         }
-        catch (OperationCanceledException) { throw; }
-        catch { return false; }   // offline, or not JSON: try again later
+        // offline, or not JSON: try again later (anything else is a bug, and FireAndForget reports it)
+        catch (Exception e) when (e is HttpRequestException or JsonException or NotSupportedException) { return false; }
     }
 
     /// <summary>Reloads the page. A reload revalidates index.html, where an ordinary navigation could reuse the cached copy.</summary>

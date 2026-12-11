@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 
 namespace Templing.Tests;
 
@@ -49,6 +50,38 @@ public class AnalyticsTests
         await runner.EndAsync(finished: true);
 
         Assert.Equal(["started", "started", "finished"], events);
+    }
+
+    sealed class Recorder<T> : ILogger<T>
+    {
+        public List<(LogLevel level, Exception? error)> Entries { get; } = new();
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, exception));
+    }
+
+    [Fact]
+    public async Task A_failed_analytics_call_is_only_noted()
+    {
+        // FakeJs has no window.templingTrack / templingAnalytics, so every call fails, as with a blocked tracker
+        var plan = new PracticePlan { Id = "p", Steps = [new PlanStep { Id = "s", Kind = PlanStepKind.Rest, WorkSec = 60 }] };
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("plans", plan));
+        var practice = await Practice.StartAsync(js, store);
+        var runner = practice.Runner(store, new FakeNav());
+        var log = new Recorder<Analytics>();
+        var analytics = new Analytics(js, store, practice.Settings, runner, new Devices(js), log);
+
+        analytics.Apply();
+        await store.SavePieceAsync(new Piece { Name = "A" });
+        await runner.StartAsync(store.GetPlan("p")!);
+
+#if DEMO_MODE
+        Assert.Single(log.Entries); // the demo build sends no events, but still applies the setting
+#else
+        Assert.Equal(3, log.Entries.Count);
+#endif
+        Assert.All(log.Entries, e => Assert.Equal(LogLevel.Debug, e.level));
     }
 
     [Theory]
