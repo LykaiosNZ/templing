@@ -83,6 +83,16 @@ public class PlanStepTests
     }
 
     [Fact]
+    public void A_kind_written_as_the_old_enum_number_is_read_by_name()
+    {
+        var row = JsonNode.Parse("""{"Id":"plan","Steps":[{"Id":"r","Kind":1,"WorkSec":90},{"Id":"f","Kind":2,"WorkSec":60}]}""")!.AsObject();
+        Assert.True(RowUpgrades.Plan(row));
+        var plan = row.Deserialize<PracticePlan>(Strict)!;
+        Assert.True(plan.Steps[0] is RestStep { DurationSec: 90 });
+        Assert.True(plan.Steps[1] is FreeStep { WorkSec: 60 });
+    }
+
+    [Fact]
     public void A_current_plan_row_is_left_as_it_is()
     {
         var plan = new PracticePlan { Steps = [new PieceStep { PieceId = "a" }, new FreeStep(), new RestStep()] };
