@@ -118,7 +118,7 @@ public class PlanRunner
     {
         if (plan.Steps.Count == 0) return;
         await _clock.StopAsync();
-        plan = await _store.UpdatePlanAsync(plan, p => p.LastRun = DateTime.Now);
+        plan = await _store.UpdatePlanAsync(plan, p => p.LastRun = _store.Time.Now);
         Plan = plan; EditedForSession = false; Index = Math.Clamp(startIndex, 0, plan.Steps.Count - 1); Completed.Clear(); Logs = 0; LoggedSec = 0; Summary = null;
         await LoadStepAsync(navigate: true, autoStartRest: true);
         RunStarted?.Invoke();

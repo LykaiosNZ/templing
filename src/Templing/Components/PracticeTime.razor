@@ -5,6 +5,7 @@
 @inject DataStore Store
 @inject PracticeClock Clock
 @inject PracticeSession Session
+@inject AppTime Time
 
 <div class="appbar-time">
     <MudTooltip Text="@Strings.Nav_TodayTime">
@@ -29,7 +30,6 @@
 @code {
     DateTime _day;
     int _todaySec = -1;
-    System.Threading.Timer? _midnight;
 
     // practice time is counting: running, not paused and not resting
     bool Playing => Clock.IsRunning && !Clock.IsPaused && !Clock.Resting && !Clock.RestOnly;
@@ -39,7 +39,7 @@
     {
         get
         {
-            var today = DateTime.Today;
+            var today = Time.Today;
             if (_todaySec < 0 || _day != today)
             {
                 _day = today;
@@ -55,7 +55,7 @@
         Clock.Changed += OnChanged;
         Session.Changed += OnChanged;
         // once the day turns, redraw even if nothing else changes, so yesterday's time doesn't stay up
-        _midnight = new System.Threading.Timer(_ => { if (DateTime.Today != _day) OnChanged(); }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+        Time.DayChanged += OnChanged;
     }
 
     void OnStoreChanged() { _todaySec = -1; OnChanged(); }
@@ -66,6 +66,6 @@
         Store.Changed -= OnStoreChanged;
         Clock.Changed -= OnChanged;
         Session.Changed -= OnChanged;
-        _midnight?.Dispose();
+        Time.DayChanged -= OnChanged;
     }
 }

@@ -5,6 +5,7 @@
 @inject PlanRunner Runner
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject AppTime Time
 
 <PageTitle>@Strings.Nav_Plans · Templing</PageTitle>
 
@@ -154,7 +155,7 @@ else
         var n = p.Steps.Count;
         var parts = new List<string> { Strings.Plans_StepCount.Plural(n), Format.SetLength(p.TotalSec) };
         if (running) parts.Add(Where(n));
-        else parts.Add(p.LastRun is null ? Strings.Plans_NotRun : string.Format(Strings.Plans_LastRunAgo, Format.Ago(p.LastRun, DateTime.Today)));
+        else parts.Add(p.LastRun is null ? Strings.Plans_NotRun : string.Format(Strings.Plans_LastRunAgo, Format.Ago(p.LastRun, Time.Today)));
         return string.Join(" · ", parts);
     }
 
@@ -167,7 +168,7 @@ else
 
     // the list's Last run column: the running plan shows where it is instead
     string LastRun(PracticePlan p, bool running) => running ? string.Format(Strings.Plans_StepOf, Runner.Index + 1, p.Steps.Count)
-        : p.LastRun is null ? Strings.Plans_NotRun : Format.Ago(p.LastRun, DateTime.Today);
+        : p.LastRun is null ? Strings.Plans_NotRun : Format.Ago(p.LastRun, Time.Today);
 
     async Task New() => await PlanDialog.ShowAsync(Dialogs);
 

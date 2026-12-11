@@ -5,6 +5,7 @@
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
 @inject ISnackbar Snackbar
+@inject AppTime Time
 
 @if (_piece is null)
 {
@@ -52,7 +53,7 @@ else
         <StatTile Label="@Strings.Sort_Progress" Value="@(_st.Progress is { } p ? p.ToString("P0") : "—")" Icon="@Icons.Material.Rounded.Flag"
                   Sub="@ProgressSub">
             <GoalBar Progress="_st.Progress" Class="mt-2" AriaLabel="@Strings.Library_ProgressToGoal" />
-            @if (_section == null && GoalChip.Reached(_piece, _st.Last))
+            @if (_section == null && Stats.GoalReached(_piece, _st.Last))
             {
                 <div class="goal-raise">
                     <GoalChip Piece="_piece" Last="_st.Last" />
@@ -62,8 +63,8 @@ else
         </StatTile>
         <StatTile Label="@Strings.PieceDetail_Latest" Value="@(_st.Last?.ToString("0") ?? "—")" Unit="@(_st.Last.HasValue ? _piece.Unit.Suffix() : null)" Icon="@Icons.Material.Rounded.Speed"
                   Sub="@(_st.Best is { } b ? string.Format(Strings.PieceDetail_BestIs, b.ToString("0") + _piece.Unit.Suffix()) : null)" />
-        <StatTile Label="@Strings.PieceDetail_Improvement" Value="@Improvement" Icon="@Icons.Material.Rounded.TrendingUp" Sub="@(_st.FirstDate is { } fd ? string.Format(Strings.PieceDetail_Since, Format.Date(fd)) : null)" />
-        <StatTile Label="@Strings.PieceDetail_Sessions" Value="@_st.Sessions.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_st.LastDate is null ? Strings.Library_NotStarted : string.Format(Strings.PieceDetail_LastAgo, Format.Ago(_st.LastDate, DateTime.Today)))" />
+        <StatTile Label="@Strings.PieceDetail_Improvement" Value="@Improvement" Icon="@Icons.Material.Rounded.TrendingUp" Sub="@(_st.FirstDate is { } fd ? string.Format(Strings.PieceDetail_Since, Format.Date(fd, Time.Today)) : null)" />
+        <StatTile Label="@Strings.PieceDetail_Sessions" Value="@_st.Sessions.ToString()" Icon="@Icons.Material.Rounded.CalendarMonth" Sub="@(_st.LastDate is null ? Strings.Library_NotStarted : string.Format(Strings.PieceDetail_LastAgo, Format.Ago(_st.LastDate, Time.Today)))" />
         <StatTile Label="@Strings.Sort_TotalTime" Seconds="_st.TotalSec" Icon="@Icons.Material.Rounded.Timer" Sub="@AvgSub" />
     </div>
 
@@ -151,7 +152,7 @@ else
                                                 <span class="feel-pill" style="--feel:@f.Color">@f.Label</span>
                                             }
                                         </td>
-                                        <td class="small muted hide-phone">@(ps.LastDate is null ? Strings.PieceDetail_NotYetLower : Format.Ago(ps.LastDate, DateTime.Today))@(ps.TotalSec > 0 ? $" · {Format.Duration(ps.TotalSec)}" : "")</td>
+                                        <td class="small muted hide-phone">@(ps.LastDate is null ? Strings.PieceDetail_NotYetLower : Format.Ago(ps.LastDate, Time.Today))@(ps.TotalSec > 0 ? $" · {Format.Duration(ps.TotalSec)}" : "")</td>
                                         <td class="act">
                                             <MudTooltip Text="@Strings.Log_Title">
                                                 <MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.AddTask" aria-label="@string.Format(Strings.PieceDetail_LogSection, s.Name)" OnClick="() => AddLogFor(s.Id)" />
@@ -288,11 +289,11 @@ else
         if (_piece == null) return;
         _st = Stats.ForPiece(_piece, Store.LogsFor(_piece.Id), _section);
         _points = Stats.TempoHistory(_piece, Store.LogsFor(_piece.Id), _section);
-        if (_rangeMonths > 0) _points = _points.Where(pt => pt.Date >= DateTime.Today.AddMonths(-_rangeMonths)).ToList();
+        if (_rangeMonths > 0) _points = _points.Where(pt => pt.Date >= Time.Today.AddMonths(-_rangeMonths)).ToList();
         _logs = Store.LogsFor(_piece.Id).OrderByDescending(l => l.Date).ToList();
-        var weeks = Stats.WeeklySeconds(Store.LogsFor(_piece.Id), DateTime.Today, 12);
-        _weekLabels = Format.WeekLabels(weeks);
-        _weekTips = Format.WeekTips(weeks);
+        var weeks = Stats.WeeklySeconds(Store.LogsFor(_piece.Id), Time.Today, 12);
+        _weekLabels = Format.WeekLabels(weeks, Time.Today);
+        _weekTips = Format.WeekTips(weeks, Time.Today);
         _weekValues = weeks.Select(w => w.sec / 60.0).ToList();
         _parts = Stats.ForSections(_piece, Store.LogsFor(_piece.Id));
         _weakest = _parts.Count > 1 && _parts.Any(p => p.Progress < 1)
@@ -304,7 +305,7 @@ else
     async Task AddLogFor(string sectionId)
     {
         if (_piece == null) return;
-        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(_piece, sectionId), true);
+        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(_piece, Time.Today, sectionId), true);
     }
 
     public void Dispose() { Store.Changed -= OnChanged; Settings.Changed -= OnSettingsChanged; }

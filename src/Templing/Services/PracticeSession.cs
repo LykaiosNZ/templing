@@ -306,7 +306,7 @@ public class PracticeSession
         var piece = Piece;
         var log = new PracticeLog
         {
-            Date = DateTime.Today,
+            Date = _store.Time.Today,
             PieceId = piece?.Id,
             PieceName = Current.Name,
             Unit = Current.Unit,

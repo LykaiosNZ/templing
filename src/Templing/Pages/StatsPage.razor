@@ -3,6 +3,7 @@
 @inject DataStore Store
 @inject SettingsService Settings
 @inject IDialogService Dialogs
+@inject AppTime Time
 
 <PageTitle>@Strings.Nav_Stats · Templing</PageTitle>
 
@@ -42,7 +43,7 @@
     <MudItem xs="12">
         <section class="card">
             <h2 class="card-title">@Strings.Stats_Calendar</h2>
-            <Heatmap SecondsByDay="_byDayAll" Practiced="_practicedAll" Weeks="53" From="_from" />
+            <Heatmap SecondsByDay="_byDayAll" Practiced="_practicedAll" Weeks="53" From="_from" Today="_today" />
         </section>
     </MudItem>
     <MudItem xs="12" lg="8">
@@ -93,7 +94,7 @@
     (int current, int longest) _streak;
     Dictionary<DateTime, int> _byDayAll = new();
     HashSet<DateTime> _practicedAll = new();
-    DateTime _from = DateTime.Today;
+    DateTime _from, _today;
     double _piecesPerDay;
     List<string> _weekLabels = new(), _weekTips = new(), _dowLabels = new();
     List<double> _weekValues = new(), _dowValues = new();
@@ -103,13 +104,13 @@
     string PiecesADay => Math.Round(_piecesPerDay, 1) == 1 ? Strings.Stats_PiecesADay.Plural(1)
         : string.Format(Strings.Stats_PiecesADayFraction, _piecesPerDay);
 
-    protected override void OnInitialized() { Store.Changed += OnChanged; Settings.Changed += OnSettingsChanged; Refresh(); }
+    protected override void OnInitialized() { Store.Changed += OnChanged; Time.DayChanged += OnChanged; Settings.Changed += OnSettingsChanged; Refresh(); }
     void OnSettingsChanged() => InvokeAsync(StateHasChanged); // the weekly goal (charts follow the theme themselves)
     void OnChanged() { Refresh(); InvokeAsync(StateHasChanged); }
 
     void Refresh()
     {
-        var today = DateTime.Today;
+        var today = _today = Time.Today;
         var from = _period > 0 ? today.AddDays(-_period + 1) : (Store.Logs.Count > 0 ? Store.Logs.Min(l => l.Date) : today);
         _spanDays = (int)(today - from.Date).TotalDays + 1;
         _logs = Store.Logs.Where(l => l.Date >= from).ToList();
@@ -125,8 +126,8 @@
         _piecesPerDay = _logs.GroupBy(l => l.Date.Date).Select(g => g.Select(l => l.PieceName).Distinct().Count()).DefaultIfEmpty(0).Average();
 
         var weeks = Stats.WeeklySeconds(_logs, today, Math.Clamp((int)Math.Ceiling(_spanDays / 7.0), 4, 104));
-        _weekLabels = Format.WeekLabels(weeks);
-        _weekTips = Format.WeekTips(weeks);
+        _weekLabels = Format.WeekLabels(weeks, today);
+        _weekTips = Format.WeekTips(weeks, today);
         _weekValues = weeks.Select(w => w.sec / 60.0).ToList();
 
         var order = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
@@ -165,7 +166,7 @@
         _progress = _progress.OrderByDescending(g => g.Value).ToList();
     }
 
-    Task Add() => LogDialog.ShowAsync(Dialogs, PracticeLog.For(null), true);
+    Task Add() => LogDialog.ShowAsync(Dialogs, PracticeLog.For(null, Time.Today), true);
 
-    public void Dispose() { Store.Changed -= OnChanged; Settings.Changed -= OnSettingsChanged; }
+    public void Dispose() { Store.Changed -= OnChanged; Time.DayChanged -= OnChanged; Settings.Changed -= OnSettingsChanged; }
 }

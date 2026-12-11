@@ -4,6 +4,7 @@
 @inject PlanRunner Runner
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject AppTime Time
 
 <MoreMenu AriaLabel="@string.Format(Strings.Common_MoreFor, Plan.Name)" Size="Size" Variant="Variant" Dense="Dense">
     <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => AfterMenu(Edit)">@Strings.Common_EditMenu</MudMenuItem>
@@ -43,7 +44,7 @@
         var copy = DataStore.Copy(Plan);
         copy.Id = Guid.NewGuid().ToString("N");
         copy.Name = string.Format(Strings.Common_CopyName, Plan.Name);
-        copy.Created = DateTime.Now;
+        copy.Created = Time.Now;
         copy.LastRun = null;
         await Store.SavePlanAsync(copy);
     }

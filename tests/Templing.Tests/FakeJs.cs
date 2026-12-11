@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Time.Testing;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.JSInterop;
@@ -25,12 +26,25 @@ public sealed class FakeJs : IJSRuntime
         return ValueTask.FromResult((TValue)module);
     }
 
+    /// <summary>
+    /// The app's clock in tests: now, in this machine's time zone, until a test moves it (<c>Time.Advance</c>,
+    /// <c>Time.SetUtcNow</c>). Timers made from it fire only as it's moved.
+    /// </summary>
+    public FakeTimeProvider Time { get; } = NewTime();
+
+    public static FakeTimeProvider NewTime()
+    {
+        var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        time.SetLocalTimeZone(TimeZoneInfo.Local);
+        return time;
+    }
+
     /// <summary>A loaded test store: <paramref name="seed"/> written straight into the fake database first.</summary>
     public static async Task<(DataStore store, FakeJs js)> StoreAsync(Action<FakeDb>? seed = null)
     {
         var js = new FakeJs();
         seed?.Invoke(js.Db);
-        var store = new DataStore(new IndexedDb(js));
+        var store = new DataStore(new IndexedDb(js), new AppTime(js.Time));
         await store.EnsureLoadedAsync();
         return (store, js);
     }

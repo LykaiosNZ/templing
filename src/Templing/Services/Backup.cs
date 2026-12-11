@@ -94,7 +94,7 @@ public static class Backup
 
     /// <summary>The backup file as UTF-8 JSON, ready to save (<see cref="Downloads.SaveAsync(string, byte[], string)"/>).</summary>
     public static byte[] ExportUtf8(DataStore store, DateTimeOffset? now = null) =>
-        JsonSerializer.SerializeToUtf8Bytes(new BackupFile(Format, AppInfo.InformationalVersion, now ?? DateTimeOffset.Now,
+        JsonSerializer.SerializeToUtf8Bytes(new BackupFile(Format, AppInfo.InformationalVersion, now ?? store.Time.NowWithOffset,
             [.. store.Pieces], [.. store.Logs], [.. store.Presets], store.StoredSettings, [.. store.Plans], [.. store.Groups]), Indented);
 
     public static string Export(DataStore store, DateTimeOffset? now = null) => Encoding.UTF8.GetString(ExportUtf8(store, now));
@@ -240,14 +240,14 @@ public static class Backup
 
     /// <summary>Where a backup came from, e.g. "Made by Templing 1.2.0 (3f2a9c1) on Mon 23 Nov", or null when the
     /// file doesn't say (format 3 and older).</summary>
-    public static string? Origin(BackupFile b)
+    public static string? Origin(BackupFile b, DateTime today)
     {
         if (b.AppVersion == null && b.Exported == null) return null;
         return (b.AppVersion, b.Exported) switch
         {
-            ({ } v, { } when) => string.Format(Strings.Backup_MadeByOn, AppInfo.Format(v), Services.Format.Day(when.LocalDateTime)),
+            ({ } v, { } when) => string.Format(Strings.Backup_MadeByOn, AppInfo.Format(v), Services.Format.Day(when.LocalDateTime, today)),
             ({ } v, null) => string.Format(Strings.Backup_MadeBy, AppInfo.Format(v)),
-            (null, { } when) => string.Format(Strings.Backup_MadeOn, Services.Format.Day(when.LocalDateTime)),
+            (null, { } when) => string.Format(Strings.Backup_MadeOn, Services.Format.Day(when.LocalDateTime, today)),
             _ => null,
         };
     }

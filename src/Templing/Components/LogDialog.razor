@@ -1,6 +1,7 @@
 @inject DataStore Store
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject AppTime Time
 
 <MudDialog Class="phone-full">
     <TitleContent>
@@ -11,7 +12,7 @@
             <div class="d-flex gap-3 field-pair">
                 <SourcePicker Label="@Strings.Common_Piece" BrowseTitle="@Strings.Picker_ChoosePiece" FreeLabel="@Strings.Log_FreePractice" Key="@PieceKey" Sections="true" Form="true" Disabled="PieceFixed"
                               OnPick="PickPiece" Style="flex:2 1 0" />
-                <MudDatePicker Label="@Strings.Common_Date" @bind-Date="_date" DateFormat="@Strings.Date_DayYear" Editable="true" MaxDate="DateTime.Today" Style="flex:1 1 0; min-width:150px" />
+                <MudDatePicker Label="@Strings.Common_Date" @bind-Date="_date" DateFormat="@Strings.Date_DayYear" Editable="true" MaxDate="Time.Today" Style="flex:1 1 0; min-width:150px" />
             </div>
             @if (_piece == null)
             {
@@ -105,7 +106,7 @@
         var (min, max, unit) = LogCsv.ParseSpeed(_tempo);
         if (_piece != null && !(_tempo ?? "").Contains('%') && !(_tempo ?? "").Contains("bpm", StringComparison.OrdinalIgnoreCase))
             unit = _piece.Unit;
-        Log.Date = (_date ?? DateTime.Today).Date;
+        Log.Date = (_date ?? Time.Today).Date;
         Log.PieceId = _piece?.Id;
         Log.PieceName = _piece?.Name ?? _name?.Trim() ?? Strings.Log_DefaultName;
         Log.SectionId = _piece != null ? _sectionId : null;
@@ -121,7 +122,7 @@
 
     async Task Delete()
     {
-        var what = string.Format(Strings.Log_EntryName, Log.PieceName, Format.Day(Log.Date));
+        var what = string.Format(Strings.Log_EntryName, Log.PieceName, Format.Day(Log.Date, Time.Today));
         if (!await ConfirmDialog.DeleteAsync(Dialogs, Strings.Log_DeleteTitle, what, quote: false)) return;
         await Store.DeleteLogAsync(Log);
         Snackbar.Add(string.Format(Strings.Log_Deleted, what), Severity.Info);

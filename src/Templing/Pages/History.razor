@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject DataStore Store
 @inject IDialogService Dialogs
+@inject AppTime Time
 
 <PageTitle>@Strings.Nav_History · Templing</PageTitle>
 
@@ -77,7 +78,7 @@ else
     {
         IEnumerable<PracticeLog> q = Store.Logs;
         if (_piece != "") q = q.Where(l => l.PieceId == _piece);
-        if (_range > 0) q = q.Where(l => l.Date > DateTime.Today.AddDays(-_range));
+        if (_range > 0) q = q.Where(l => l.Date > Time.Today.AddDays(-_range));
         if (!string.IsNullOrWhiteSpace(_search)) q = q.Where(l => (l.Notes ?? "").Contains(_search, StringComparison.OrdinalIgnoreCase) || l.PieceName.Contains(_search, StringComparison.OrdinalIgnoreCase));
         _logs = q.OrderByDescending(l => l.Date).ThenBy(l => l.PieceName).ToList();
     }
@@ -85,7 +86,7 @@ else
     async Task Add()
     {
         var piece = Store.GetPiece(_piece);
-        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(piece), true);
+        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(piece, Time.Today), true);
     }
 
     public void Dispose() => Store.Changed -= OnChanged;

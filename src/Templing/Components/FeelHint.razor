@@ -1,12 +1,13 @@
 @inject DataStore Store
+@inject AppTime Time
 
 @if (_last is { } l && Effort.Get(l.Effort) is { } f)
 {
     <div class="feel-hint" style="--feel:@f.Color" role="note">
         <span class="feel-dot" aria-hidden="true"></span>
         <span>
-            @(l.Value is not null ? string.Format(Strings.FeelHint_LastRatedAt, Format.Ago(l.Date, DateTime.Today), l.ValueText + (l.Unit == TempoUnit.Bpm ? Strings.Unit_BpmSuffix : ""))
-                : string.Format(Strings.FeelHint_LastRated, Format.Ago(l.Date, DateTime.Today)))
+            @(l.Value is not null ? string.Format(Strings.FeelHint_LastRatedAt, Format.Ago(l.Date, Time.Today), l.ValueText + (l.Unit == TempoUnit.Bpm ? Strings.Unit_BpmSuffix : ""))
+                : string.Format(Strings.FeelHint_LastRated, Format.Ago(l.Date, Time.Today)))
             <strong class="feel-word">@f.Label</strong>@Strings.FeelHint_LabelEnd
         </span>
     </div>

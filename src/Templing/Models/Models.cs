@@ -195,8 +195,9 @@ public static class GroupColours
 public class PracticeLog
 {
     /// <summary>A new log of <paramref name="piece"/> (on <paramref name="sectionId"/>), or of nothing yet, to fill in by hand.</summary>
-    public static PracticeLog For(Piece? piece, string? sectionId = null) => new()
+    public static PracticeLog For(Piece? piece, DateTime today, string? sectionId = null) => new()
     {
+        Date = today,
         PieceId = piece?.Id,
         PieceName = piece?.Name ?? "",
         Unit = piece?.Unit ?? TempoUnit.Bpm,

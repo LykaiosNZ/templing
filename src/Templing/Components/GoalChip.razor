@@ -17,7 +17,4 @@
 
     /// <summary>How far past the goal (0 = right on it), or null if there's no goal or it isn't reached.</summary>
     double? Over => Piece.Goal is { } g && Last is { } l && l >= g - 0.5 ? Math.Max(0, Math.Round(l - g)) : null;
-
-    /// <summary>Has the latest tempo reached the goal?</summary>
-    public static bool Reached(Piece piece, double? last) => piece.Goal is { } g && last is { } l && l >= g - 0.5;
 }

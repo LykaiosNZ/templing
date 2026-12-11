@@ -3,6 +3,7 @@
    opens to them so one can be picked. Opened from SourcePicker's "Browse all…" (the Metronome, Log practice, plan steps)
    and by the plan editor's Add piece. *@
 @inject DataStore Store
+@inject AppTime Time
 
 <MudDialog Class="source-picker phone-full" ContentClass="source-dialog">
     <DialogContent>
@@ -85,7 +86,7 @@
                                             <span class="mono small">@pr.ToString("P0")</span>
                                         }
                                     </span>
-                                    <span class="muted small pr-wide">@(st.Sessions > 0 ? Format.Ago(st.LastDate, DateTime.Today) : Strings.Library_NotStarted)</span>
+                                    <span class="muted small pr-wide">@(st.Sessions > 0 ? Format.Ago(st.LastDate, Time.Today) : Strings.Library_NotStarted)</span>
                                 }
                                 else if (r.Preset is { } preset)
                                 {
