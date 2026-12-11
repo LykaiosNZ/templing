@@ -22,7 +22,8 @@
 
 @code {
     [CascadingParameter] public IMudDialogInstance Dialog { get; set; } = default!;
-    [Parameter] public List<Section> Sections { get; set; } = new();
+    /// <summary>The sections to start from, as they are: the dialog edits its own copies.</summary>
+    [Parameter] public IReadOnlyList<IReadOnlySection> Sections { get; set; } = [];
     [Parameter] public bool PlayThrough { get; set; }
     [Parameter] public bool Loop { get; set; } = true;
 
@@ -41,7 +42,7 @@
 
     public static async Task<Result?> ShowAsync(IDialogService dialogs, IEnumerable<IReadOnlySection> sections, bool playThrough, bool loop)
     {
-        var p = new DialogParameters<SectionsDialog> { { x => x.Sections, sections.Select(s => s.Clone()).ToList() }, { x => x.PlayThrough, playThrough }, { x => x.Loop, loop } };
+        var p = new DialogParameters<SectionsDialog> { { x => x.Sections, sections.ToList() }, { x => x.PlayThrough, playThrough }, { x => x.Loop, loop } };
         var r = await dialogs.ShowAsync<SectionsDialog>(Strings.Sections_Title, p, new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true, Position = DialogPosition.TopCenter });
         var res = await r.Result;
         return res is { Canceled: false } ? res.Data as Result : null;
