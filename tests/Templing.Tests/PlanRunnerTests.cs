@@ -469,6 +469,27 @@ public class PlanRunnerTests
     }
 
     [Fact]
+    public async Task A_step_on_one_section_keeps_looping_it_when_the_piece_is_saved_meanwhile()
+    {
+        var song = new Piece { Id = "a", Name = "A", Map = { PlayThrough = true, Sections = [new Section { Id = "x" }, new Section { Id = "y" }] } };
+        var plan = NewPlan();
+        plan.Steps[0].SectionId = "y";
+        var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", song); db.Seed("plans", plan); });
+        var p = await Practice.StartAsync(js, store);
+        var runner = p.Runner(store, new FakeNav());
+        await runner.StartAsync(store.GetPlan("p")!);
+        Assert.False(p.Metro.PlayThrough);
+
+        await p.Metro.SetSoundAsync("wood"); // saved on the piece, from the metronome
+        await store.UpdatePieceAsync(store.GetPiece("a")!, x => x.Favourite = true);
+
+        Assert.Same(store.GetPiece("a"), p.Session.Piece);
+        Assert.False(p.Metro.PlayThrough);
+        Assert.Equal(1, p.Metro.CurrentStep);
+        Assert.True(store.GetPiece("a")!.Map.PlayThrough); // the piece's own playback is untouched
+    }
+
+    [Fact]
     public async Task A_stopped_piece_step_s_time_survives_a_refresh()
     {
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", NewPlan()); });

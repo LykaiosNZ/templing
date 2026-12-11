@@ -426,6 +426,18 @@ public class DataStoreTests
     }
 
     [Fact]
+    public async Task An_update_never_brings_back_a_deleted_row()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("pieces", new Piece { Id = "a", Name = "A" }));
+        var held = store.GetPiece("a")!;
+        await store.DeletePieceAsync(held, deleteLogs: true);
+
+        Assert.Same(held, await store.UpdatePieceAsync(held, p => p.Favourite = true));
+        Assert.Empty(store.Pieces);
+        Assert.Null(js.Db.Row<Piece>("pieces", "a"));
+    }
+
+    [Fact]
     public async Task A_write_that_fails_leaves_the_store_as_it_was()
     {
         var log = new PracticeLog { Id = "l", PieceId = "a", PieceName = "A" };
