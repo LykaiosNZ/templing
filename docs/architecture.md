@@ -68,6 +68,8 @@ flowchart TB
 | --- | --- | --- |
 | Pieces, logs, custom metronomes, plans, groups | `DataStore` (in memory, written through to IndexedDB); its lookups and per-piece stats are `StoreLookups`, started afresh after each change | read `IReadOnlyList`s, and change them only with its save, update and delete methods. A row is never changed in place: an edit changes a copy (`Update…Async`, or a dialog's `DataStore.Copy`), written first and only then swapped in |
 | Settings | `SettingsService` (stored by `DataStore`) | read views (`IAppSettings`, `IMetronomeSettings`…); change them with `ChangeAsync` / `ChangeSoon`, or through the Metronome's and the Timer's own `Change…Async` |
+| The date and time ("today") | `AppTime` (over `TimeProvider`; `Store.Time` for services) | `Format`, `Stats`, `Dashboard.Build` and `PracticeLog.For` take today; screens listen to `DayChanged` |
+| The Dashboard's rows | `Dashboard.Build` | `Home.razor` draws them |
 | What's loaded, and its practice time | `PracticeSession` (`Current` is an `IPracticeSource`; saved through `SessionStore` as the time grows, and taken back at start, so a refresh or a dropped tab keeps unlogged time) | load through it; each source keeps its own tempo map (`SaveAsync`) |
 | The run: work, rest, pause, practice time | `PracticeClock` + `clock.js` | start it with a `ClockRun` and, optionally, a track to play |
 | Tempo, the click track | `MetronomeService` + `metronome.js` | — |

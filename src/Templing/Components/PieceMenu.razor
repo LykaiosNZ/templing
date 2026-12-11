@@ -27,7 +27,7 @@
     void AfterMenu(Func<Task> action) => FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, action);
 
     async Task Log() =>
-        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(Piece, SectionId), true);
+        await LogDialog.ShowAsync(Dialogs, PracticeLog.For(Piece, Store.Time.Today, SectionId), true);
 
     async Task Edit() => await PieceDialog.ShowAsync(Dialogs, Piece);
 

@@ -26,6 +26,8 @@ builder.Services.AddSingleton(sp =>
     var log = sp.GetRequiredService<ILoggerFactory>().CreateLogger<FireAndForget>();
     return new FireAndForget(e => log.LogCritical(e, "Unhandled error in work nobody awaited"));
 });
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<AppTime>();
 builder.Services.AddSingleton<IndexedDb>();
 builder.Services.AddSingleton<DataStore>();
 builder.Services.AddSingleton<SessionStore>();

@@ -6,13 +6,15 @@ namespace Templing.Services;
 /// </summary>
 public static class Format
 {
+    // Nothing here reads the clock: whatever depends on the date takes today (AppTime.Today), so tests can set it.
+
     /// <summary>Axis labels for <see cref="Stats.WeeklySeconds"/>; the last (current) week reads "This week".</summary>
-    public static List<string> WeekLabels(List<(DateTime week, int sec)> weeks) =>
-        weeks.Select((w, i) => i == weeks.Count - 1 && w.week == Stats.WeekStart(DateTime.Today) ? Strings.Stats_ThisWeek : w.week.ToString(Strings.Date_DayMonth)).ToList();
+    public static List<string> WeekLabels(List<(DateTime week, int sec)> weeks, DateTime today) =>
+        weeks.Select((w, i) => i == weeks.Count - 1 && w.week == Stats.WeekStart(today) ? Strings.Stats_ThisWeek : w.week.ToString(Strings.Date_DayMonth)).ToList();
 
     /// <summary>Tooltip labels for <see cref="Stats.WeeklySeconds"/>: "Week of 9 Nov", "This week so far".</summary>
-    public static List<string> WeekTips(List<(DateTime week, int sec)> weeks) =>
-        weeks.Select((w, i) => i == weeks.Count - 1 && w.week == Stats.WeekStart(DateTime.Today) ? Strings.Stats_ThisWeekSoFar : string.Format(Strings.Stats_WeekOf, Date(w.week))).ToList();
+    public static List<string> WeekTips(List<(DateTime week, int sec)> weeks, DateTime today) =>
+        weeks.Select((w, i) => i == weeks.Count - 1 && w.week == Stats.WeekStart(today) ? Strings.Stats_ThisWeekSoFar : string.Format(Strings.Stats_WeekOf, Date(w.week, today))).ToList();
 
     /// <summary>Durations in text: "45 sec", "10 min", "1 hr", "1 hr 5 min" (see DESIGN.md).</summary>
     public static string Duration(int sec)
@@ -51,10 +53,10 @@ public static class Format
     }
 
     /// <summary>Day label: "Sat 14 Nov", with the year only outside the current year (see DESIGN.md).</summary>
-    public static string Day(DateTime d) => d.ToString(d.Year == DateTime.Today.Year ? Strings.Date_Day : Strings.Date_DayYear);
+    public static string Day(DateTime d, DateTime today) => d.ToString(d.Year == today.Year ? Strings.Date_Day : Strings.Date_DayYear);
 
     /// <summary>A date without the weekday: "14 Nov", with the year only outside the current year.</summary>
-    public static string Date(DateTime d) => d.ToString(d.Year == DateTime.Today.Year ? Strings.Date_DayMonth : Strings.Date_DayMonthYear);
+    public static string Date(DateTime d, DateTime today) => d.ToString(d.Year == today.Year ? Strings.Date_DayMonth : Strings.Date_DayMonthYear);
 
     public static string Ago(DateTime? d, DateTime today)
     {

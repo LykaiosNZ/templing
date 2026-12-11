@@ -20,6 +20,9 @@ public record TempoPoint(DateTime Date, double Value, double? Min, string? Note,
 
 public static class Stats
 {
+    /// <summary>Has the latest tempo reached the goal (within half a beat)?</summary>
+    public static bool GoalReached(Piece piece, double? last) => piece.Goal is { } g && last is { } l && l >= g - 0.5;
+
     public static DateTime WeekStart(DateTime d)
     {
         int diff = ((int)d.DayOfWeek + 6) % 7; // Monday start

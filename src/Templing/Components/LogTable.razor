@@ -1,5 +1,6 @@
 @inject DataStore Store
 @inject IDialogService Dialogs
+@inject AppTime Time
 
 @if (Logs.Count == 0)
 {
@@ -37,7 +38,7 @@ else
                             @if (newDay)
                             {
                                 @* the day's total on the same line, so a day's first row is as tall as the rest *@
-                                @Format.Day(l.Date)@if (dayTotal > 0) { <span class="day-total"> · @Format.Duration(dayTotal)</span> }
+                                @Format.Day(l.Date, Time.Today)@if (dayTotal > 0) { <span class="day-total"> · @Format.Duration(dayTotal)</span> }
                             }
                         </td>
                         @if (ShowPiece)
@@ -61,7 +62,7 @@ else
                             }
                         </td>
                         <td class="notes">@l.Notes</td>
-                        <td class="act" @onclick:stopPropagation="true"><MudTooltip Text="@Strings.Log_EditEntry"><MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" Class="row-edit" aria-label="@string.Format(Strings.Log_EditEntryName, l.PieceName, Format.Date(l.Date))" OnClick="() => Edit(log)" /></MudTooltip></td>
+                        <td class="act" @onclick:stopPropagation="true"><MudTooltip Text="@Strings.Log_EditEntry"><MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" Class="row-edit" aria-label="@string.Format(Strings.Log_EditEntryName, l.PieceName, Format.Date(l.Date, Time.Today))" OnClick="() => Edit(log)" /></MudTooltip></td>
                     </tr>
                 }
             </tbody>
@@ -73,7 +74,7 @@ else
         {
             var dt = _dayTotals.GetValueOrDefault(day.Key);
             <div class="log-day">
-                <div class="log-day-head">@Format.Day(day.Key)@if (dt > 0) { <span class="day-total"> · @Format.Duration(dt)</span> }</div>
+                <div class="log-day-head">@Format.Day(day.Key, Time.Today)@if (dt > 0) { <span class="day-total"> · @Format.Duration(dt)</span> }</div>
                 @foreach (var l in day)
                 {
                     var piece = Store.GetPiece(l.PieceId);
@@ -85,7 +86,7 @@ else
                             @if (what != null) { <span class="log-what">@what</span> }
                             <span class="mono">@l.ValueText</span>
                             <span class="mono muted">@(l.DurationSec is { } d ? Format.Duration(d) : "—")</span>
-                            <span class="log-edit" @onclick:stopPropagation="true"><MudTooltip Text="@Strings.Log_EditEntry"><MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@string.Format(Strings.Log_EditEntryName, l.PieceName, Format.Date(l.Date))" OnClick="() => Edit(log)" /></MudTooltip></span>
+                            <span class="log-edit" @onclick:stopPropagation="true"><MudTooltip Text="@Strings.Log_EditEntry"><MudIconButton Size="Size.Small" Icon="@Icons.Material.Rounded.Edit" aria-label="@string.Format(Strings.Log_EditEntryName, l.PieceName, Format.Date(l.Date, Time.Today))" OnClick="() => Edit(log)" /></MudTooltip></span>
                         </div>
                         @if (Effort.Get(l.Effort) is { } feel || !string.IsNullOrWhiteSpace(l.Notes) || (ShowPiece && ShowPlan && l.PlanId != null))
                         {

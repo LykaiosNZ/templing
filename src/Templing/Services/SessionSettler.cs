@@ -89,7 +89,7 @@ public class SessionSettler
         if (_pin is { Nothing: true }) return;
         var pinned = _store.GetPiece(_pin?.PieceId); // null if its piece was deleted: logged as if nothing were pinned
         if (_session.ActiveSec >= 1) { await LogAsync(pieceFixed: pinned != null); return; }
-        var log = pinned != null ? PracticeLog.For(pinned, _pin!.SectionId) : PracticeLog.For(_session.Piece);
+        var log = pinned != null ? PracticeLog.For(pinned, _store.Time.Today, _pin!.SectionId) : PracticeLog.For(_session.Piece, _store.Time.Today);
         if (await Ask.LogAsync(log, pieceFixed: pinned != null)) Say(Strings.Log_Logged);
     }
 

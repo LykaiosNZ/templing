@@ -5,6 +5,7 @@
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @implements IAsyncDisposable
+@inject AppTime Time
 
 <section aria-labelledby="set-devices">
     <h2 class="settings-heading" id="set-devices">@Strings.Devices_Title</h2>
@@ -99,7 +100,7 @@
         t != null ? string.Format(t.Incoming ? Strings.Devices_Receiving : Strings.Devices_Sending, (t.Size > 0 ? Math.Floor(100.0 * t.Done / t.Size) / 100 : 0).ToString("P0"))
         : d.Connected ? Strings.Devices_Connected
         : Devices.Unreachable.Contains(d.Id) ? Strings.Devices_Unreachable
-        : d.Paired is { } when ? string.Format(Strings.Devices_NotConnectedPaired, Format.Ago(when.ToLocalTime(), DateTime.Today))
+        : d.Paired is { } when ? string.Format(Strings.Devices_NotConnectedPaired, Format.Ago(when.ToLocalTime(), Time.Today))
         : Strings.Devices_NotConnected;
 
     void AfterMenu(Func<Task> action) => FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, action);

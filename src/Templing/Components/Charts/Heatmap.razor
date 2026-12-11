@@ -18,7 +18,7 @@
     [Parameter] public int Weeks { get; set; } = 26;
     /// <summary>Start of the selected period; earlier days are faded.</summary>
     [Parameter] public DateTime? From { get; set; }
-    [Parameter] public DateTime Today { get; set; } = DateTime.Today;
+    [Parameter, EditorRequired] public DateTime Today { get; set; }
     [Parameter] public string AriaLabel { get; set; } = Strings.Chart_Calendar;
 
     protected override string Kind => "calendar";
@@ -39,7 +39,7 @@
                 date = IsoDate(d),
                 level,
                 tip = sec > 0 ? Format.Duration(sec) : did ? Strings.Chart_PractisedNoTime : Strings.Chart_NoPractice,
-                sub = Format.Day(d),
+                sub = Format.Day(d, Today),
                 faded = From is { } f && d < f.Date,
                 today = d == today,
             });

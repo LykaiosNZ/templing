@@ -406,7 +406,7 @@ public class PlanRunnerTests
     {
         var (runner, _, store) = await InitPlaying(90);
 
-        await store.SaveLogAsync(PracticeLog.For(PieceB)); // from the Library, say
+        await store.SaveLogAsync(PracticeLog.For(PieceB, store.Time.Today)); // from the Library, say
 
         Assert.Equal((0, 0), (runner.Logs, runner.LoggedSec));
     }

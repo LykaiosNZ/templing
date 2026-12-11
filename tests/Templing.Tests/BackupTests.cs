@@ -127,7 +127,7 @@ public class BackupTests
         var b = Backup.Parse("""{"Version":3,"Pieces":[{"Name":"Old"}],"Logs":null,"Presets":null,"Settings":null}""");
         Assert.Null(b.Plans);
         Assert.Equal(Backup.Format, b.Format);
-        Assert.Null(Backup.Origin(b));
+        Assert.Null(Backup.Origin(b, DateTime.Today));
         Assert.Equal("1 piece and 0 log entries", Backup.Describe(b, withSettings: false));
     }
 
@@ -138,7 +138,9 @@ public class BackupTests
         var b = Backup.Parse(Backup.Export(await Filled(), made));
         Assert.Equal(AppInfo.InformationalVersion, b.AppVersion);
         Assert.Equal(made, b.Exported);
-        Assert.Equal($"Made by Templing {AppInfo.Version} on {Format.Day(made.LocalDateTime)}", Backup.Origin(b));
+        var thatYear = new DateTime(2025, 6, 1);
+        Assert.Equal($"Made by Templing {AppInfo.Version} on {Format.Day(made.LocalDateTime, thatYear)}", Backup.Origin(b, thatYear));
+        Assert.Contains("2025", Backup.Origin(b, new DateTime(2026, 1, 1))); // another year's backup says which
     }
 
     [Fact]

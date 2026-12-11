@@ -1,4 +1,5 @@
 @* Shown after a backup file is read: what's in it, and whether to restore settings too. *@
+@inject AppTime Time
 
 <MudDialog Class="phone-full">
     <TitleContent>
@@ -8,7 +9,7 @@
         <MudText Typo="Typo.body2" Class="mb-1"><strong>@FileName</strong></MudText>
         <div class="mb-4">
             <MudText Typo="Typo.body2" Class="muted">@Backup.Describe(File, File.Settings != null)</MudText>
-            @if (Backup.Origin(File) is { } origin)
+            @if (Backup.Origin(File, Time.Today) is { } origin)
             {
                 <MudText Typo="Typo.caption" Class="muted d-block">@origin</MudText>
             }

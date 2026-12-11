@@ -1,6 +1,7 @@
 @* Tempo over time (ECharts via ChartBase): each day's top tempo, a whisker down to its lowest, dots coloured by feel,
    dashed goal line. *@
 @inherits ChartBase
+@inject AppTime Time
 
 <div class="viz" role="img" aria-label="@AriaLabel">
     @if (Points.Count == 0)
@@ -51,7 +52,7 @@
                     min = p.Min,
                     color = feel?.Color,
                     tip = feel is null ? range : $"{range} · {feel.Label}",
-                    sub = Format.Day(p.Date),
+                    sub = Format.Day(p.Date, Time.Today),
                     note = string.IsNullOrWhiteSpace(p.Note) ? null : p.Note!.Length > 80 ? p.Note[..80] + "…" : p.Note,
                 };
             }).ToList(),

@@ -31,8 +31,11 @@ public enum DbStore
 /// are read only, changed through its save and delete methods, which raise <see cref="Changed"/>. Lookups and stats over
 /// them are <see cref="StoreLookups"/>, started afresh after every change.
 /// </summary>
-public class DataStore(IndexedDb db)
+public class DataStore(IndexedDb db, AppTime time)
 {
+    /// <summary>The app's clock (<see cref="AppTime"/>), for the services that hold the store.</summary>
+    public AppTime Time => time;
+
     public static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = null };
 
     private Task? _loading;
@@ -263,7 +266,7 @@ public class DataStore(IndexedDb db)
     public async Task SaveLogAsync(PracticeLog log)
     {
         var idx = _logs.FindIndex(l => l.Id == log.Id);
-        log.Logged ??= idx >= 0 ? _logs[idx].Logged : DateTime.Now;
+        log.Logged ??= idx >= 0 ? _logs[idx].Logged : time.Now;
         await db.PutAsync(DbStore.Logs, log);
         idx = _logs.FindIndex(l => l.Id == log.Id); // the list may have changed while it was written
         if (idx >= 0) _logs[idx] = log; else _logs.Add(log);
