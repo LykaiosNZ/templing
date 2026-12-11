@@ -67,6 +67,20 @@ public class PracticeTests
     }
 
     [Fact]
+    public async Task A_run_that_finishes_saves_no_dip_before_it_banks()
+    {
+        var (p, _, js) = await Init();
+        await p.Metro.StartAsync();
+        p.Playing(15);
+        Assert.Equal(15, Saved(js)!.Sec);
+        // clock.js says it has stopped a moment before the finish, which banks the run, once its last sound has played
+        p.Clock.OnClockEvent("""{"running":false,"phase":"stopped","event":"state","active":15}""");
+        Assert.Equal(15, Saved(js)!.Sec);
+        p.Finished(FinishReason.Interval, 15);
+        Assert.Equal(15, Saved(js)!.Sec);
+    }
+
+    [Fact]
     public async Task Logging_or_discarding_the_session_forgets_the_saved_one()
     {
         var (p, store, js) = await Init();

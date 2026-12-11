@@ -47,6 +47,8 @@ public class PlanRunner
         _clock.Changed += OnClockChanged;
         _clock.Banked += OnClockBanked;
         _session.Building += TagLog;
+        // the run is saved with the session, so a free step's time that the session keeps through a refresh, the step does too
+        _session.Saving += _ => { if (Free) _fire.Run(SaveRunAsync); };
         _store.LogAdded += OnLogAdded;
     }
 
@@ -385,8 +387,13 @@ public class PlanRunner
         log.PlanName = plan.Name;
     }
 
+    /// <summary>
+    /// Saves the run. A free step's time is saved as it stands, the run that's playing included: taken back after a refresh,
+    /// that run has stopped, so it's all banked.
+    /// </summary>
     private Task SaveRunAsync() => Plan == null ? Task.CompletedTask
-        : _saved.PutAsync(new RunState(RunKey, Plan.Id, Index, Completed.ToList(), Logs, LoggedSec, EditedForSession ? Plan : null, FreeBankedSec, FreeLoggedSec));
+        : _saved.PutAsync(new RunState(RunKey, Plan.Id, Index, Completed.ToList(), Logs, LoggedSec, EditedForSession ? Plan : null,
+            Free ? FreeElapsedSec : FreeBankedSec, FreeLoggedSec));
 
     /// <summary>
     /// Load the current step. Rests start on their own unless restoring; a piece step only when the plan moved on by itself and the setting is on.
