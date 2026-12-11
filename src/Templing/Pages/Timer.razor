@@ -181,30 +181,16 @@
 
 
 
-    // What to load comes from the address, read here and on every move between this page's addresses: two with no
-    // parameters ("timer" and "timer/free") look the same to the router, which doesn't set the parameters again (the route
-    // parameters above are only there for the router to fill in).
-    string? _loaded;
+    // What to load comes from the address, read on every move between this page's addresses (PracticeAddressReader)
+    readonly PracticeAddressReader _address = new(PracticePage.Timer);
     protected override Task OnParametersSetAsync() => LoadAddressAsync();
     // a load that fails here is reported like one from OnParametersSetAsync, not dropped
     void OnLocationChanged(object? sender, LocationChangedEventArgs e) => FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, LoadAddressAsync);
 
+    // what the address names has been deleted: the page as it is
     async Task LoadAddressAsync()
     {
-        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
-        if (path == _loaded || Routes.ParsePractice(path) is not { Page: PracticePage.Timer } here) return; // the same, or leaving
-        _loaded = path;
-        switch (here.Opens)
-        {
-            case OpensPiece open:
-                var piece = Store.GetPiece(open.PieceId);
-                if (piece == null) { Nav.NavigateTo(Routes.Timer); return; }
-                if (!Clock.IsRunning) await Session.LoadPieceAsync(piece);
-                break;
-            case OpensFree when !Clock.IsRunning:
-                await Session.LoadFreeAsync();
-                break;
-        }
+        if (_address.Next(Nav) is { } here && !await Session.OpenAsync(here.Opens)) Nav.NavigateTo(Routes.Timer);
     }
 
     protected override void OnInitialized()
@@ -237,7 +223,7 @@
 
     OptionsRail? _rail;
     /// <summary>The countdown can't change while a plan runs: a step's pinned intervals, else (a rest) your own, as they are.</summary>
-    Intervals? LockedIntervals => Clock.Pinned ?? (Runner.Active ? Service.EffectiveIntervals : null);
+    Intervals? LockedIntervals => Runner.LockedIntervals(Service.EffectiveIntervals);
     Task ToggleCues() => Service.ChangeSettingsAsync(s => s.VoiceCues = !s.VoiceCues);
 
 

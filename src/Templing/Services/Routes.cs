@@ -81,6 +81,9 @@ public static class Routes
     public static string MetronomePreset(string presetId) => Practice(PracticePage.Metronome, new OpensPreset(presetId));
     public static string TimerPiece(string pieceId) => Practice(PracticePage.Timer, new OpensPiece(pieceId, null));
 
+    /// <summary>Where the app is now: the base-relative path, without query or fragment.</summary>
+    public static string Here(NavigationManager nav) => nav.ToBaseRelativePath(nav.Uri).Split('?', '#')[0];
+
     /// <summary>
     /// Reads where a navigation is going (<c>LocationChangingContext.TargetLocation</c>) as a practice page's address.
     /// That's the address as given to <c>NavigateTo</c>, so it's relative ("timer") when the app navigates, and absolute

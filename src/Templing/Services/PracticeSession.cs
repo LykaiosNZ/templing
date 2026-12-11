@@ -135,6 +135,31 @@ public class PracticeSession
     /// <summary>What's loaded, as a practice page's address opens it (<see cref="IPracticeSource.Opens"/>).</summary>
     public PracticeOpens Opens => Current.Opens;
 
+    /// <summary>
+    /// Loads what a practice page's address opens (null, the page as it is: nothing). What's loaded already stays as it
+    /// is, its time included (a piece's other section too: whoever shows the section moves to it). False if what it names
+    /// has been deleted.
+    /// </summary>
+    public async Task<bool> OpenAsync(PracticeOpens? opens)
+    {
+        switch (opens)
+        {
+            case OpensPiece o:
+                if (_store.GetPiece(o.PieceId) is not { } piece) return false;
+                await LoadPieceAsync(piece, o.SectionId);
+                return true;
+            case OpensPreset o:
+                if (_store.Presets.FirstOrDefault(p => p.Id == o.PresetId) is not { } preset) return false;
+                if (WouldReplace(o)) await LoadPresetAsync(preset); // loading one again starts it afresh, as saved
+                return true;
+            case OpensFree:
+                await LoadFreeAsync();
+                return true;
+            default:
+                return true;
+        }
+    }
+
     public Task<bool> LoadFreeAsync() => IsFree ? Task.FromResult(false) : LoadAsync(new FreeSource(_settings));
 
     /// <summary>
@@ -245,14 +270,13 @@ public class PracticeSession
     {
         var row = await _saved.GetAsync<SavedPractice>(SavedKey);
         if (row is not { Sec: >= 1 }) return;
-        var load = row.Source switch
+        PracticeOpens opens = row.Source switch
         {
-            PracticeSource.Piece => _store.GetPiece(row.SourceId) is { } piece ? LoadPieceAsync(piece, row.SectionId) : null,
-            PracticeSource.Preset => _store.Presets.FirstOrDefault(p => p.Id == row.SourceId) is { } preset ? LoadPresetAsync(preset) : null,
-            _ => LoadFreeAsync(),
+            PracticeSource.Piece => new OpensPiece(row.SourceId ?? "", row.SectionId),
+            PracticeSource.Preset => new OpensPreset(row.SourceId ?? ""),
+            _ => new OpensFree(),
         };
-        if (load == null) { await _saved.RemoveAsync(SavedKey); return; }
-        await load;
+        if (!await OpenAsync(opens)) { await _saved.RemoveAsync(SavedKey); return; }
         BankedSec = _savedSec = row.Sec;
         _timeFrom = row.From is { } from ? new RestoredFrom(from) : null;
         Restored?.Invoke(row);

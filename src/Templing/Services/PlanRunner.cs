@@ -95,6 +95,12 @@ public class PlanRunner
     /// <summary>A run reached the end of its plan (<see cref="Summary"/> is set). For <see cref="Analytics"/>.</summary>
     public event Action? RunFinished;
 
+    /// <summary>
+    /// The intervals a practice page can't change while a plan runs: a step's pinned ones, else (a rest) the page's own,
+    /// <paramref name="own"/>, as they are. Null when they can be changed.
+    /// </summary>
+    public Intervals? LockedIntervals(Intervals own) => _clock.Pinned ?? (Active ? own : null);
+
     public Task RequestEditAsync() => EditRequested.RaiseAsync();
 
     public string Describe(PlanStep? s)
@@ -329,7 +335,7 @@ public class PlanRunner
     /// <summary>A question's text with why it's asked said first (two sentences, joined as the language joins them).</summary>
     private static string Because(string? why, string text) => why == null ? text : string.Format(Strings.Common_TwoSentences, why, text);
 
-    private string Path => _nav.ToBaseRelativePath(_nav.Uri).Split('?', '#')[0];
+    private string Path => Routes.Here(_nav);
     private bool OnPage(string url) => string.Equals(Path, url, StringComparison.OrdinalIgnoreCase);
     /// <summary>On the Metronome or the Timer, with whatever it has loaded.</summary>
     private bool OnPracticePage(PracticePage page) => Routes.ParsePractice(Path)?.Page == page;

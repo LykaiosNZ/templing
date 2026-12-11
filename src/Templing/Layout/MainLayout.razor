@@ -237,7 +237,7 @@ else
         _keys.Add(Keys.Register(this, Hotkeys.LogPractice, Settler.LogPracticeAsync));
         _keys.Add(Keys.Register(this, Hotkeys.SearchLibrary, async () =>
         {
-            if (!Nav.ToBaseRelativePath(Nav.Uri).StartsWith(Routes.Library, StringComparison.OrdinalIgnoreCase)) Nav.NavigateTo(Routes.Library);
+            if (!Routes.Here(Nav).StartsWith(Routes.Library, StringComparison.OrdinalIgnoreCase)) Nav.NavigateTo(Routes.Library);
             await Keys.FocusAsync("#library-search"); // waits for the field to render
         }));
         // the practice keys (Space, tempo…) belong to the Metronome and Timer pages: see PracticeKeys

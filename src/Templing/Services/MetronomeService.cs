@@ -197,6 +197,20 @@ public class MetronomeService : IAsyncDisposable
         if (IsRunning) _trainer.EndRamp();
     }
 
+    /// <summary>
+    /// Loads what a Metronome address opens (<see cref="PracticeSession.OpenAsync"/>), moving to the section it asks for
+    /// on a piece that's loaded already. False if what it names has been deleted.
+    /// </summary>
+    public async Task<bool> OpenAsync(PracticeOpens? opens)
+    {
+        if (opens is OpensPiece { SectionId: { } sectionId } open && !session.WouldReplace(open))
+        {
+            await SetStepAsync(Math.Max(0, _map.Sections.FindIndex(s => s.Id == sectionId)));
+            return true;
+        }
+        return await session.OpenAsync(opens);
+    }
+
     public Task LoadFreeAsync() => session.LoadFreeAsync();
     public Task LoadPresetAsync(MetronomePreset p) => session.LoadPresetAsync(p);
 
