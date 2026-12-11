@@ -438,6 +438,6 @@ public class MetronomeService : IAsyncDisposable
             if (_track != null) await _track.DisposeAsync();
             if (_mod != null) await _mod.DisposeAsync();
         }
-        catch { }
+        catch (JSDisconnectedException) { }   // the page is going
     }
 }

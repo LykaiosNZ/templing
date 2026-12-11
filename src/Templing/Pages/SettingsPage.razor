@@ -1,4 +1,5 @@
 @attribute [Route(Routes.Page.Settings)]
+@using Microsoft.Extensions.Logging
 @inject DataStore Store
 @inject Downloads Downloads
 @inject SettingsService Settings
@@ -11,6 +12,7 @@
 @inject Devices Devices
 @implements IDisposable
 @inject AppTime Time
+@inject ILogger<SettingsPage> Log
 
 <PageTitle>@Strings.Settings_PageTitle · Templing</PageTitle>
 
@@ -383,8 +385,11 @@
         {
             Snackbar.Add(ex.Message, Severity.Error);   // Backup.Parse: not a backup, damaged, too new or too old
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // reading the file or writing it in can fail many ways (a file too large, storage full, a bug): the user
+            // gets a message either way, and the cause goes to the console
+            Log.LogError(ex, "Restore failed");
             Snackbar.Add(Strings.Settings_RestoreFailed, Severity.Error);
         }
         finally

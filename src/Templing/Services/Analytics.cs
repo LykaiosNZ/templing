@@ -15,12 +15,15 @@ public class Analytics
 {
     private readonly IJSRuntime _js;
     private readonly SettingsService _settings;
+    private readonly FireAndForget _fire;
     private bool? _applied;
 
-    public Analytics(IJSRuntime js, DataStore store, SettingsService settings, PlanRunner runner, Devices devices)
+    public Analytics(IJSRuntime js, DataStore store, SettingsService settings, PlanRunner runner, Devices devices, ILogger<Analytics> log)
     {
         _js = js;
         _settings = settings;
+        // analytics must never get in the way (the tracker may be blocked or not loaded): a failed call is only noted
+        _fire = new FireAndForget(e => log.LogDebug(e, "Analytics call failed"));
         settings.Changed += Apply;
         store.LogAdded += _ => { Track("practice-logged"); return Task.CompletedTask; };
         store.PieceAdded += p => Track("piece-added", new { source = Source(p) });
@@ -49,20 +52,15 @@ public class Analytics
         var on = _settings.Current.Analytics;
         if (_applied == on) return;
         _applied = on;
-        try { _ = _js.InvokeVoidAsync("templingAnalytics", on).AsTask().ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
-        catch { }
+        _fire.Run(() => _js.InvokeVoidAsync("templingAnalytics", on).AsTask());
     }
 
-    public void Track(string name, object? data = null) => Send(_js, name, data);
+    public void Track(string name, object? data = null) => Send(_js, _fire, name, data);
 
-    // fire and forget: analytics must never get in the way, and the tracker may not have loaded (or be blocked)
-    internal static void Send(IJSRuntime js, string name, object? data)
+    internal static void Send(IJSRuntime js, FireAndForget fire, string name, object? data)
     {
-#if DEMO_MODE
-        return;
-#else
-        try { _ = js.InvokeVoidAsync("templingTrack", name, data).AsTask().ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
-        catch { }
+#if !DEMO_MODE
+        fire.Run(() => js.InvokeVoidAsync("templingTrack", name, data).AsTask());
 #endif
     }
 }
@@ -74,6 +72,8 @@ public class Analytics
 public sealed class ErrorReporter(IJSRuntime js) : ILoggerProvider, ILogger
 {
     private readonly HashSet<string> _sent = new();
+    // a report that fails to send is dropped: logging it from inside a logger could come straight back here
+    private static readonly FireAndForget Dropped = new(_ => { });
 
     public ILogger CreateLogger(string categoryName) => this;
     public void Dispose() { }
@@ -85,6 +85,6 @@ public sealed class ErrorReporter(IJSRuntime js) : ILoggerProvider, ILogger
         if (logLevel != LogLevel.Critical || exception == null) return;
         var type = (exception is AggregateException { InnerException: { } inner } ? inner : exception).GetType().Name;
         lock (_sent) if (!_sent.Add(type)) return;
-        Analytics.Send(js, "error", new { type });
+        Analytics.Send(js, Dropped, "error", new { type });
     }
 }
