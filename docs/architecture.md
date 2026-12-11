@@ -68,7 +68,7 @@ flowchart TB
 | --- | --- | --- |
 | Pieces, logs, custom metronomes, plans, groups | `DataStore` (in memory, written through to IndexedDB); its lookups and per-piece stats are `StoreLookups`, started afresh after each change | read `IReadOnlyList`s, and change them only with its save and delete methods |
 | Settings | `SettingsService` (stored by `DataStore`) | read views (`IAppSettings`, `IMetronomeSettings`…); change them with `ChangeAsync` / `ChangeSoon`, or through the Metronome's and the Timer's own `Change…Async` |
-| What's loaded, and its practice time | `PracticeSession` (`Current` is an `IPracticeSource`) | load through it; each source keeps its own tempo map (`SaveAsync`) |
+| What's loaded, and its practice time | `PracticeSession` (`Current` is an `IPracticeSource`; saved through `SessionStore` as the time grows, and taken back at start, so a refresh or a dropped tab keeps unlogged time) | load through it; each source keeps its own tempo map (`SaveAsync`) |
 | The run: work, rest, pause, practice time | `PracticeClock` + `clock.js` | start it with a `ClockRun` and, optionally, a track to play |
 | Tempo, the click track | `MetronomeService` + `metronome.js` | — |
 | Which speed trainer is in use (pinned, a piece's, the user's) | `TrainerChoice`, inside `MetronomeService` | change it with `Metro.ChangeTrainingAsync`, pin it with `PinTrainingAsync` |
@@ -118,6 +118,7 @@ Services that only listen (`Analytics`) are started in `Program.cs`, so they hea
 | `PracticeClock.Changed` | every report | `MetronomeService`, `PlanRunner`, the practice components |
 | `PracticeSession.Loaded`, `PieceEdited` (awaited) | loading a source; an edit to the loaded piece | `MetronomeService` |
 | `PracticeSession.Building` (a log being built) | `BuildLog` | `MetronomeService` (tempo), `PlanRunner` (plan tag) |
+| `PracticeSession.Saving`, `Restored` (the saved session) | saving it to the session store; taking it back at start | `MetronomeService` (the tempo range heard) |
 | `PracticeSession.Cleared`, `Changed` | logging, discarding, loading | `MetronomeService`; the practice components |
 | `DataStore.Changed` | any data write (not settings) | `PracticeSession`, pages that show data |
 | `DataStore.LogAdded` (awaited) | a new log (not an edit, import or restore) | `PlanRunner` (counts it, tags free-step logs), `Analytics` |

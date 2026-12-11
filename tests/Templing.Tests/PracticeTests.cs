@@ -19,6 +19,105 @@ public class PracticeTests
         JsonDocument.Parse((string)js.Modules["./js/metronome.js"].Calls.Last(c => c.fn == "configure").args[0]!).RootElement;
     static object? LastStart(FakeJs js) => Clock(js).Calls.Last(c => c.fn == "start").args[0];
 
+    // ---- kept through a refresh ----
+
+    static SavedPractice? Saved(FakeJs js) => js.Db.Row<SavedPractice>("session", PracticeSession.SavedKey);
+
+    [Fact]
+    public async Task Unlogged_practice_survives_a_refresh_on_what_it_was_on()
+    {
+        var piece = new Piece { Id = "a", Name = "A", Map = { Sections = [new Section { Id = "s1", Bpm = 100 }, new Section { Id = "s2", Bpm = 100 }] } };
+        var (p, store, js) = await Init(piece);
+        await p.Metro.LoadPieceAsync(store.GetPiece("a")!, "s2");
+        await p.Metro.StartAsync();
+        p.Clock.OnClockEvent("""{"running":true,"phase":"work","active":30,"track":{"factor":0.8}}""");
+        p.Clock.OnClockEvent("""{"running":true,"phase":"work","active":60,"track":{"factor":0.9}}""");
+        p.Stopped(60);
+
+        var after = await Practice.StartAsync(js, store);
+        await after.Session.RestoreAsync();
+        Assert.Equal(PracticeSource.Piece, after.Session.Source);
+        Assert.Equal("a", after.Session.Piece!.Id);
+        Assert.Equal("s2", after.Session.SectionId);
+        Assert.Equal(60, after.Session.ActiveSec);
+        var log = after.Session.BuildLog();
+        Assert.Equal(60, log.DurationSec);
+        Assert.Equal(90, log.Value); // the range heard, kept with it
+        Assert.Equal(80, log.ValueMin);
+
+        // the page then opens the same piece: the time stays
+        await after.Metro.LoadPieceAsync(store.GetPiece("a")!, "s2");
+        Assert.Equal(60, after.Session.ActiveSec);
+    }
+
+    [Fact]
+    public async Task While_it_plays_the_session_is_saved_every_few_seconds_and_at_once_on_a_pause()
+    {
+        var (p, _, js) = await Init();
+        await p.Metro.StartAsync();
+        p.Playing(PracticeSession.SaveEverySec - 1);
+        Assert.Null(Saved(js));
+        p.Playing(PracticeSession.SaveEverySec + 2);
+        Assert.Equal(PracticeSession.SaveEverySec + 2, Saved(js)!.Sec);
+        p.Playing(PracticeSession.SaveEverySec + 4);
+        Assert.Equal(PracticeSession.SaveEverySec + 2, Saved(js)!.Sec); // not grown enough yet
+
+        await p.Clock.PauseAsync();
+        Assert.Equal(PracticeSession.SaveEverySec + 4, Saved(js)!.Sec);
+    }
+
+    [Fact]
+    public async Task Logging_or_discarding_the_session_forgets_the_saved_one()
+    {
+        var (p, store, js) = await Init();
+        await p.Timer.StartAsync();
+        p.Playing(30);
+        p.Stopped(30);
+        Assert.Equal(30, Saved(js)!.Sec);
+
+        p.Prompts.LogOrDiscard = false;
+        await p.Settler.DiscardAsync();
+        Assert.Null(Saved(js));
+
+        var after = await Practice.StartAsync(js, store);
+        await after.Session.RestoreAsync();
+        Assert.Equal(0, after.Session.ActiveSec);
+    }
+
+    [Fact]
+    public async Task Time_from_the_timer_comes_back_as_the_timer_s_so_a_log_of_it_has_no_tempo()
+    {
+        var (p, store, js) = await Init(new Piece { Id = "a", Name = "A" });
+        await p.Session.LoadPieceAsync(store.GetPiece("a")!);
+        await p.Timer.StartAsync();
+        p.Playing(45);
+        p.Stopped(45);
+
+        var after = await Practice.StartAsync(js, store);
+        await after.Session.RestoreAsync();
+        Assert.True(after.Session.TimeFromOther(after.Metro));
+        Assert.False(after.Session.TimeFromOther(after.Timer));
+        var log = after.Session.BuildLog();
+        Assert.Equal(45, log.DurationSec);
+        Assert.Null(log.Value);
+    }
+
+    [Fact]
+    public async Task A_session_on_a_piece_deleted_since_is_not_taken_back()
+    {
+        var (p, store, js) = await Init(new Piece { Id = "a", Name = "A" });
+        await p.Metro.LoadPieceAsync(store.GetPiece("a")!);
+        await p.Metro.StartAsync();
+        p.Stopped(30);
+        await store.DeletePieceAsync(store.GetPiece("a")!, deleteLogs: true);
+
+        var after = await Practice.StartAsync(js, store);
+        await after.Session.RestoreAsync();
+        Assert.Equal(PracticeSource.Free, after.Session.Source);
+        Assert.Equal(0, after.Session.ActiveSec);
+        Assert.Null(Saved(js));
+    }
+
     [Fact]
     public async Task Starting_the_metronome_starts_the_clock_with_its_click_and_the_timer_without()
     {

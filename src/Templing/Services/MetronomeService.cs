@@ -37,6 +37,9 @@ public class MetronomeService : IAsyncDisposable
         session.PieceEdited += AdoptAsync;
         session.Cleared += () => { SessionMax = null; SessionMin = null; };
         session.Building += DescribeLog;
+        // the tempo range heard is part of the session, kept with it through a refresh
+        session.Saving += row => { if (!session.TimeFromOther(this)) { row.TempoMin = SessionMin; row.TempoMax = SessionMax; } };
+        session.Restored += row => { SessionMin = row.TempoMin; SessionMax = row.TempoMax; };
         clock.Updated += OnClockUpdated;
         clock.Changed += () => Changed?.Invoke();
     }
@@ -391,7 +394,7 @@ public class MetronomeService : IAsyncDisposable
     /// </summary>
     private void DescribeLog(PracticeLog log)
     {
-        if (session.TimeFrom is { } from && from != this) return;
+        if (session.TimeFromOther(this)) return;
         var max = SessionMax ?? Value;
         var min = SessionMin;
         log.Unit = Unit;
