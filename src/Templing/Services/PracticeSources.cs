@@ -51,6 +51,15 @@ public interface IPracticeSource
     /// <summary>What its tempos are in.</summary>
     TempoUnit Unit { get; }
 
+    /// <summary>What it's called in logs and titles: the piece's or custom metronome's name ("Metronome" for the free one).</summary>
+    string Name { get; }
+
+    /// <summary>What kind of thing it is, as a heading's overline shows it (the piece's type, "Custom metronome"…).</summary>
+    string Label { get; }
+
+    /// <summary>It, as a practice page's address opens it.</summary>
+    PracticeOpens Opens { get; }
+
     /// <summary>Where it opens on <paramref name="map"/>: on <paramref name="step"/> if given, else where it starts.</summary>
     Opening Open(TempoMap map, int? step = null);
 
@@ -74,9 +83,14 @@ public interface IPracticeSource
 public sealed class PieceSource(Piece piece, string? sectionId, DataStore store) : IPracticeSource
 {
     public Piece Piece => piece;
+    /// <summary>The section it was loaded on, if one was asked for (a link to it, a plan step on it).</summary>
+    public string? SectionId => sectionId;
 
     public TempoMap Map() => piece.Map.ToPlay();
     public TempoUnit Unit => piece.Unit;
+    public string Name => piece.Name;
+    public string Label => piece.Type.Label();
+    public PracticeOpens Opens => new OpensPiece(piece.Id, sectionId);
 
     public Opening Open(TempoMap map, int? step = null)
     {
@@ -126,6 +140,9 @@ public sealed class PresetSource(MetronomePreset preset, DataStore store) : IPra
 
     public TempoMap Map() => preset.Map.ToPlay();
     public TempoUnit Unit => TempoUnit.Bpm;
+    public string Name => preset.Name;
+    public string Label => Strings.Metronome_SourceCustom;
+    public PracticeOpens Opens => new OpensPreset(preset.Id);
     public Opening Open(TempoMap map, int? step = null) => new(step ?? 0);
     public bool TempoInSection => true;
     public bool LogsSection => false;
@@ -154,6 +171,9 @@ public sealed class FreeSource(SettingsService settings) : IPracticeSource
     }
 
     public TempoUnit Unit => TempoUnit.Bpm;
+    public string Name => Strings.Nav_Metronome; // free practice, on either page, as logs have always named it
+    public string Label => Strings.Metronome_SourceFree;
+    public PracticeOpens Opens => new OpensFree();
 
     public Opening Open(TempoMap map, int? step = null) => new(step ?? 0);
     public bool TempoInSection => true;

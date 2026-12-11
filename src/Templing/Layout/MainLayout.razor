@@ -253,7 +253,7 @@ else
         var stepPiece = Runner.StepPiece;
         if (Session.ActiveSec >= 1) { await Settler.LogAsync(pieceFixed: stepPiece != null); return; }
         var log = stepPiece != null ? PracticeLog.For(stepPiece, Runner.Current?.SectionId)
-            : PracticeLog.For(Session.Source == PracticeSource.Piece ? Session.Piece : null);
+            : PracticeLog.For(Session.Piece);
         if (await LogDialog.ShowAsync(Dialogs, log, isNew: true, pieceFixed: stepPiece != null)) Snackbar.Add(Strings.Log_Logged, Severity.Success);
     }
 

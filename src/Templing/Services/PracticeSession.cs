@@ -3,7 +3,7 @@ using Templing.Models;
 
 namespace Templing.Services;
 
-/// <summary>What's being practised: a piece, a custom metronome, or the free metronome.</summary>
+/// <summary>What a saved session was on (<see cref="SavedPractice"/>): a piece, a custom metronome, or the free metronome.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<PracticeSource>))]
 public enum PracticeSource
 {
@@ -60,20 +60,23 @@ public class PracticeSession
         _store.Changed += OnStoreChanged;
     }
 
-    public PracticeSource Source { get; private set; } = PracticeSource.Free;
-    public Piece? Piece { get; private set; }
-    /// <summary>The section of <see cref="Piece"/> it was loaded on, if one was asked for (a link to it, a plan step on it).</summary>
-    public string? SectionId { get; private set; }
-    public MetronomePreset? Preset { get; private set; }
-    /// <summary>What's loaded, as the metronome plays it: its tempo map and how it keeps it.</summary>
+    /// <summary>
+    /// What's loaded: a piece, a custom metronome or the free metronome, its tempo map and how it keeps it. The one answer
+    /// to what's loaded: <see cref="Piece"/>, <see cref="Preset"/>, <see cref="SectionId"/> and <see cref="Title"/> read it.
+    /// </summary>
     public IPracticeSource Current { get; private set; }
 
-    public string Title => Source switch
-    {
-        PracticeSource.Piece => Piece?.Name ?? Strings.Common_Piece,
-        PracticeSource.Preset => Preset?.Name ?? Strings.Metronome_Preset,
-        _ => Strings.Nav_Metronome // free practice, on either page, as logs have always named it
-    };
+    /// <summary>The loaded piece, if a piece is loaded.</summary>
+    public Piece? Piece => (Current as PieceSource)?.Piece;
+    /// <summary>The section of <see cref="Piece"/> it was loaded on, if one was asked for (a link to it, a plan step on it).</summary>
+    public string? SectionId => (Current as PieceSource)?.SectionId;
+    /// <summary>The loaded custom metronome, if one is loaded.</summary>
+    public MetronomePreset? Preset => (Current as PresetSource)?.Preset;
+    /// <summary>The free metronome is loaded.</summary>
+    public bool IsFree => Current is FreeSource;
+
+    /// <summary>What's practised, as logs name it (<see cref="IPracticeSource.Name"/>).</summary>
+    public string Title => Current.Name;
 
     /// <summary>Practice time banked from runs that have ended (seconds).</summary>
     public double BankedSec { get; private set; }
@@ -118,43 +121,28 @@ public class PracticeSession
 
     // ------------------------------------------------------------ loading
     /// <summary>
-    /// Loading this (a piece's or custom metronome's id, or null for free) would start a new session, the time so far
-    /// gone. False for what's loaded already (a piece's other section included).
+    /// Opening an address that loads <paramref name="opens"/> would start a new session, the time so far gone. False for
+    /// what's loaded already (a piece's other section included), and for the page as it is (null).
     /// </summary>
-    public bool WouldReplace(PracticeSource source, string? id) => source switch
-    {
-        PracticeSource.Piece => !(Source == PracticeSource.Piece && Piece?.Id == id),
-        PracticeSource.Preset => !(Source == PracticeSource.Preset && Preset?.Id == id),
-        _ => Source != PracticeSource.Free,
-    };
-
-    /// <summary>Opening an address that loads <paramref name="opens"/> would start a new session (the page as it is, null, doesn't).</summary>
     public bool WouldReplace(PracticeOpens? opens) => opens switch
     {
         null => false,
-        OpensPiece p => WouldReplace(PracticeSource.Piece, p.PieceId),
-        OpensPreset p => WouldReplace(PracticeSource.Preset, p.PresetId),
-        OpensFree => WouldReplace(PracticeSource.Free, null),
+        OpensPiece p => Piece?.Id != p.PieceId,
+        OpensPreset p => Preset?.Id != p.PresetId,
+        OpensFree => !IsFree,
     };
 
-    /// <summary>What's loaded, as a practice page's address opens it.</summary>
-    public PracticeOpens Opens => Source switch
-    {
-        PracticeSource.Piece when Piece != null => new OpensPiece(Piece.Id, SectionId),
-        PracticeSource.Preset when Preset != null => new OpensPreset(Preset.Id),
-        _ => new OpensFree(),
-    };
+    /// <summary>What's loaded, as a practice page's address opens it (<see cref="IPracticeSource.Opens"/>).</summary>
+    public PracticeOpens Opens => Current.Opens;
 
-    public Task<bool> LoadFreeAsync() =>
-        Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null, null, new FreeSource(_settings));
+    public Task<bool> LoadFreeAsync() => IsFree ? Task.FromResult(false) : LoadAsync(new FreeSource(_settings));
 
     /// <summary>
     /// Loads a piece (stopping whatever plays), on <paramref name="sectionId"/> if given. False if it was loaded already:
     /// nothing changes, the section included (whoever's showing it moves to the section if they want to).
     /// </summary>
     public Task<bool> LoadPieceAsync(Piece piece, string? sectionId = null) =>
-        Source == PracticeSource.Piece && Piece?.Id == piece.Id ? Task.FromResult(false)
-            : LoadAsync(PracticeSource.Piece, piece, sectionId, null, new PieceSource(piece, sectionId, _store));
+        Piece?.Id == piece.Id ? Task.FromResult(false) : LoadAsync(new PieceSource(piece, sectionId, _store));
 
     /// <summary>
     /// What's loaded was just saved as a custom metronome (Save as): it carries on as that, the session's time and the
@@ -162,19 +150,18 @@ public class PracticeSession
     /// </summary>
     public void BecomePreset(MetronomePreset preset)
     {
-        Source = PracticeSource.Preset; Piece = null; SectionId = null; Preset = preset;
         Current = new PresetSource(preset, _store);
         if (_savedSec > 0) Save(); // the time is the custom metronome's now
         Changed?.Invoke();
     }
 
     /// <summary>Loads a custom metronome (stopping whatever plays), even the one loaded already: it starts again as saved.</summary>
-    public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(PracticeSource.Preset, null, null, preset, new PresetSource(preset, _store));
+    public Task<bool> LoadPresetAsync(MetronomePreset preset) => LoadAsync(new PresetSource(preset, _store));
 
-    private async Task<bool> LoadAsync(PracticeSource source, Piece? piece, string? sectionId, MetronomePreset? preset, IPracticeSource current)
+    private async Task<bool> LoadAsync(IPracticeSource current)
     {
         await _clock.StopAsync();
-        Source = source; Piece = piece; SectionId = sectionId; Preset = preset; Current = current;
+        Current = current;
         Clear();
         await Loaded.RaiseAsync();
         Changed?.Invoke();
@@ -189,9 +176,9 @@ public class PracticeSession
 
     private async Task AdoptEditedPieceAsync()
     {
-        if (Source != PracticeSource.Piece || Piece == null || _store.GetPiece(Piece.Id) is not { } fresh || ReferenceEquals(fresh, Piece)) return;
-        Piece = fresh;
-        Current = new PieceSource(fresh, SectionId, _store);
+        if (Current is not PieceSource { Piece: var piece, SectionId: var sectionId } || _store.GetPiece(piece.Id) is not { } fresh
+            || ReferenceEquals(fresh, piece)) return;
+        Current = new PieceSource(fresh, sectionId, _store);
         await PieceEdited.RaiseAsync();
         Changed?.Invoke();
     }
@@ -239,7 +226,7 @@ public class PracticeSession
         _savedSec = sec;
         var row = new SavedPractice
         {
-            Source = Source,
+            Source = Current switch { PieceSource => PracticeSource.Piece, PresetSource => PracticeSource.Preset, _ => PracticeSource.Free },
             SourceId = Piece?.Id ?? Preset?.Id,
             SectionId = SectionId,
             Sec = sec,
@@ -275,13 +262,13 @@ public class PracticeSession
     /// <summary>A log of the session so far, for the log dialog (or saved as it is).</summary>
     public PracticeLog BuildLog()
     {
-        var piece = Source == PracticeSource.Piece ? Piece : null;
+        var piece = Piece;
         var log = new PracticeLog
         {
             Date = DateTime.Today,
             PieceId = piece?.Id,
-            PieceName = piece?.Name ?? Preset?.Name ?? Strings.Nav_Metronome,
-            Unit = piece?.Unit ?? TempoUnit.Bpm,
+            PieceName = Current.Name,
+            Unit = Current.Unit,
             DurationSec = Stats.WholeSeconds(ActiveSec), // as the app bar's clock shows it
             Source = LogSource.Metronome,
         };

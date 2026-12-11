@@ -2122,10 +2122,6 @@
     <value>{0} · {1}</value>
     <comment>A piece and one of its sections: "Hotel California · Solo".</comment>
   </data>
-  <data name="Metronome_Preset" xml:space="preserve">
-    <value>Custom metronome</value>
-    <comment>A saved metronome setup, when it has no name.</comment>
-  </data>
   <data name="Backup_TooLarge" xml:space="preserve">
     <value>That backup is too large to restore.</value>
   </data>
