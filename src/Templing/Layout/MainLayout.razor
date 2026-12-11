@@ -141,6 +141,7 @@ else
         await Metro.InitAsync();
         await Session.RestoreAsync(); // practice time not logged before a refresh (or a dropped tab)
         await Runner.RestoreAsync(); // resume a plan that was running before a refresh, carrying on with that time
+        ReturnToRestoredPractice();
         RegisterGlobalKeys();
         Updates.Changed += OnUpdateAvailable;
         Runner.Changed += OnRunnerChanged;
@@ -149,6 +150,24 @@ else
         if (_narrow) _drawer = false;
         Nav.LocationChanged += OnLocationChanged;
         _ready = true;
+    }
+
+    /// <summary>
+    /// Practice time taken back after a refresh belongs on its practice page, where leaving it, or opening something else,
+    /// asks to log or discard it first (PracticeGuard). Started anywhere else (the app's start page, a link to another
+    /// piece), opening something new would drop it without asking, so go back to it instead. A running plan keeps its own
+    /// step (PlanGuard asks there).
+    /// </summary>
+    void ReturnToRestoredPractice()
+    {
+        if (Session.ActiveSec < 1 || Runner.Active) return;
+        var here = Routes.ParsePractice(Nav, Nav.Uri);
+        if (here != null && !Session.WouldReplace(here.Opens)) return;
+        // the Timer's own time goes back to the Timer, which opens a piece on no section and no custom metronomes
+        PracticeOpens opens = Session.Opens;
+        if (Session.TimeFromOther(Metro) && opens is not OpensPreset)
+            Nav.NavigateTo(Routes.Practice(PracticePage.Timer, opens is OpensPiece p ? new OpensPiece(p.PieceId, null) : opens), replace: true);
+        else Nav.NavigateTo(Routes.Practice(PracticePage.Metronome, opens), replace: true);
     }
 
     /// <summary>The page's lang, and the error panel's text in index.html, in the language the app runs in.</summary>

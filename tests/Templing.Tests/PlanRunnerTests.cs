@@ -463,6 +463,24 @@ public class PlanRunnerTests
     }
 
     [Fact]
+    public async Task A_free_step_s_playing_run_survives_a_dropped_tab()
+    {
+        var (_, p, store, js, _) = await InitFree();
+        p.Playing(30);
+        p.Stopped(30);
+        await p.Metro.StartAsync();
+        p.Playing(PracticeSession.SaveEverySec + 5); // the tab is dropped while this run plays
+
+        var p2 = await Practice.StartAsync(js, store);
+        await p2.Session.RestoreAsync();
+        var restored = p2.Runner(store, new FakeNav());
+        await restored.RestoreAsync();
+        Assert.Equal(30 + PracticeSession.SaveEverySec + 5, restored.FreeElapsedSec);
+        Assert.Equal(restored.FreeElapsedSec, p2.Session.ActiveSec);
+        Assert.True(restored.HasUnlogged);
+    }
+
+    [Fact]
     public async Task A_session_logged_while_a_plan_runs_belongs_to_it()
     {
         var (runner, store, js, _) = await Init();

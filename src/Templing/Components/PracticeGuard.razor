@@ -29,14 +29,7 @@
 
     bool Unlogged => Session.ActiveSec >= 1;
 
-    /// <summary>Opening this address loads something else in (the page as it is doesn't).</summary>
-    bool Replaces(PracticeOpens? opens) => opens switch
-    {
-        null => false,
-        OpensPiece p => Session.WouldReplace(PracticeSource.Piece, p.PieceId),
-        OpensPreset p => Session.WouldReplace(PracticeSource.Preset, p.PresetId),
-        OpensFree => Session.WouldReplace(PracticeSource.Free, null),
-    };
+    bool Replaces(PracticeOpens? opens) => Session.WouldReplace(opens);
 
     async Task Confirm(LocationChangingContext ctx)
     {

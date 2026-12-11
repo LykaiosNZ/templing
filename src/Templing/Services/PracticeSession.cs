@@ -128,6 +128,23 @@ public class PracticeSession
         _ => Source != PracticeSource.Free,
     };
 
+    /// <summary>Opening an address that loads <paramref name="opens"/> would start a new session (the page as it is, null, doesn't).</summary>
+    public bool WouldReplace(PracticeOpens? opens) => opens switch
+    {
+        null => false,
+        OpensPiece p => WouldReplace(PracticeSource.Piece, p.PieceId),
+        OpensPreset p => WouldReplace(PracticeSource.Preset, p.PresetId),
+        OpensFree => WouldReplace(PracticeSource.Free, null),
+    };
+
+    /// <summary>What's loaded, as a practice page's address opens it.</summary>
+    public PracticeOpens Opens => Source switch
+    {
+        PracticeSource.Piece when Piece != null => new OpensPiece(Piece.Id, SectionId),
+        PracticeSource.Preset when Preset != null => new OpensPreset(Preset.Id),
+        _ => new OpensFree(),
+    };
+
     public Task<bool> LoadFreeAsync() =>
         Source == PracticeSource.Free ? Task.FromResult(false) : LoadAsync(PracticeSource.Free, null, null, null, new FreeSource(_settings));
 
@@ -196,12 +213,14 @@ public class PracticeSession
 
     /// <summary>
     /// On each report of the clock: save the session once its time has grown by <see cref="SaveEverySec"/> while the clock
-    /// plays, and as soon as it changes otherwise (a stop banked the run, or a pause).
+    /// plays, and as soon as it has grown at all otherwise (a pause). Only growth: the time only drops when the session is
+    /// cleared, which saves itself, and a run that finishes reports itself stopped a moment before it banks its time
+    /// (clock.js waits for its last sound), which would save a dip.
     /// </summary>
     private void SaveIfGrown()
     {
         var playing = _clock.IsRunning && !_clock.IsPaused && !_clock.RestOnly;
-        if (Math.Abs(ActiveSec - _savedSec) >= (playing ? SaveEverySec : 0.5)) Save();
+        if (ActiveSec - _savedSec >= (playing ? SaveEverySec : 0.5)) Save();
     }
 
     /// <summary>
