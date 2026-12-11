@@ -1,19 +1,21 @@
 namespace Templing.Services;
 
 /// <summary>
-/// The date and time as the app reads them, from one <see cref="TimeProvider"/> (tests hand in a fake one), so nothing
-/// else reads <c>DateTime.Now</c> or <c>DateTime.Today</c>. <see cref="Format"/> and <see cref="Stats"/> take today as a
-/// parameter. <see cref="DayChanged"/> fires once the local day turns, so a screen left open past midnight redraws.
+/// The date and time as the app reads them, from one <see cref="TimeProvider"/> (tests hand in a fake one), so the app
+/// doesn't read <c>DateTime.Now</c> or <c>DateTime.Today</c> (left: elapsed-time measurements, and the models' defaults
+/// for old rows without a date). <see cref="Format"/> and <see cref="Stats"/> take today as a parameter.
+/// <see cref="DayChanged"/> fires once the local day turns, so a screen left open past midnight redraws.
 /// </summary>
 public sealed class AppTime : IDisposable
 {
     private readonly TimeProvider _time;
+    private readonly FireAndForget _fire;
     private readonly ITimer _tick;
     private DateTime _day;
 
-    public AppTime(TimeProvider time)
+    public AppTime(TimeProvider time, FireAndForget fire)
     {
-        _time = time;
+        _time = time; _fire = fire;
         _day = Today;
         // checked each minute rather than set for midnight, which a sleeping device or a new time zone would miss
         _tick = time.CreateTimer(_ => CheckDay(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
@@ -33,7 +35,8 @@ public sealed class AppTime : IDisposable
     {
         if (Today == _day) return;
         _day = Today;
-        DayChanged?.Invoke();
+        // from a timer, which nobody awaits: a handler that fails is reported (FireAndForget), not thrown into the timer
+        _fire.Run(() => { DayChanged?.Invoke(); return Task.CompletedTask; });
     }
 
     public void Dispose() => _tick.Dispose();

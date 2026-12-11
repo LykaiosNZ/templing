@@ -44,7 +44,7 @@ public sealed class FakeJs : IJSRuntime
     {
         var js = new FakeJs();
         seed?.Invoke(js.Db);
-        var store = new DataStore(new IndexedDb(js), new AppTime(js.Time));
+        var store = new DataStore(new IndexedDb(js), new AppTime(js.Time, TestFire.Throw));
         await store.EnsureLoadedAsync();
         return (store, js);
     }

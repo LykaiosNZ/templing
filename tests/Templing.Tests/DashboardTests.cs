@@ -94,7 +94,7 @@ public class AppTimeTests
     public void The_day_turning_is_told_once()
     {
         var fake = new FakeTimeProvider(new DateTimeOffset(2026, 3, 18, 23, 58, 0, TimeSpan.Zero));
-        var time = new AppTime(fake);
+        var time = new AppTime(fake, TestFire.Throw);
         var turned = 0;
         time.DayChanged += () => turned++;
 
