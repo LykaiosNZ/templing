@@ -214,7 +214,7 @@ else
         }).OrderByDescending(p => p.Last).ThenByDescending(p => p.Sec).ToList();
     }
 
-    async Task ToggleFavourite() { _plan!.Favourite = !_plan.Favourite; await Store.SavePlanAsync(_plan); }
+    Task ToggleFavourite() => Store.UpdatePlanAsync(_plan!, x => x.Favourite = !x.Favourite);
 
     Task Run(int from = 0) => PlanMenu.RunAsync(_plan!, Store, Runner, Snackbar, from);
 

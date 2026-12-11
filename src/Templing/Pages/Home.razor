@@ -261,8 +261,8 @@ else
         if (piece != null) Nav.NavigateTo(Routes.Piece(piece.Id));
     }
 
-    async Task ToggleFavourite(Piece p) { p.Favourite = !p.Favourite; await Store.SavePieceAsync(p); }
-    async Task ToggleFavourite(PracticePlan p) { p.Favourite = !p.Favourite; await Store.SavePlanAsync(p); }
+    Task ToggleFavourite(Piece p) => Store.UpdatePieceAsync(p, x => x.Favourite = !x.Favourite);
+    Task ToggleFavourite(PracticePlan p) => Store.UpdatePlanAsync(p, x => x.Favourite = !x.Favourite);
 
     public void Dispose() { Store.Changed -= OnChanged; Settings.Changed -= OnChanged; Runner.Changed -= OnRunnerChanged; }
 }

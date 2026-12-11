@@ -112,7 +112,7 @@
     protected override void OnInitialized()
     {
         // edit a copy so Cancel discards changes
-        _m = System.Text.Json.JsonSerializer.Deserialize<Piece>(System.Text.Json.JsonSerializer.Serialize(Piece, DataStore.Json), DataStore.Json)!;
+        _m = DataStore.Copy(Piece);
         _sameTempo = !TemposDiffer;
         // a piece saved before this rule (BPM with different tempos) moves to % on its next edit
         if (_m.Unit == TempoUnit.Bpm && TemposDiffer) { SetUnit(TempoUnit.Percent); _switchedToPercent = true; }

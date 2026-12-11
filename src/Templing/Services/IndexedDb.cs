@@ -73,6 +73,10 @@ public sealed class IndexedDb(IJSRuntime js) : IAsyncDisposable
     public async Task RemoveAsync(DbStore store, string id) =>
         await (await Module()).InvokeVoidAsync("remove", store.ToJsonName(), id);
 
+    /// <summary>Removes many rows in one transaction (a piece's logs).</summary>
+    public async Task RemoveManyAsync(DbStore store, IEnumerable<string> ids) =>
+        await (await Module()).InvokeVoidAsync("removeMany", store.ToJsonName(), (object)ids.ToArray());
+
     public async Task ClearAsync(DbStore store) =>
         await (await Module()).InvokeVoidAsync("clear", store.ToJsonName());
 

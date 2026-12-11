@@ -40,7 +40,7 @@
 
     async Task Duplicate()
     {
-        var copy = System.Text.Json.JsonSerializer.Deserialize<PracticePlan>(System.Text.Json.JsonSerializer.Serialize(Plan, DataStore.Json), DataStore.Json)!;
+        var copy = DataStore.Copy(Plan);
         copy.Id = Guid.NewGuid().ToString("N");
         copy.Name = string.Format(Strings.Common_CopyName, Plan.Name);
         copy.Created = DateTime.Now;

@@ -206,7 +206,7 @@ else
 }
 
 @code {
-    async Task ToggleFavourite() { _piece!.Favourite = !_piece.Favourite; await Store.SavePieceAsync(_piece); }
+    Task ToggleFavourite() => Store.UpdatePieceAsync(_piece!, x => x.Favourite = !x.Favourite);
 
     [Parameter] public string Id { get; set; } = "";
     Piece? _piece;
@@ -252,9 +252,8 @@ else
         var suggested = Math.Max(_st.Best ?? 0, _piece.Goal ?? 0);
         var text = await PromptDialog.ShowAsync(Dialogs, Strings.PieceDetail_RaiseGoal, string.Format(Strings.PieceDetail_NewGoalIn, unit), suggested.ToString("0"), Strings.PieceDetail_SetGoal);
         if (text == null || !double.TryParse(text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var goal) || goal <= 0) return;
-        _piece.Goal = Math.Round(goal);
-        await Store.SavePieceAsync(_piece);
-        Snackbar.Add(string.Format(Strings.PieceDetail_GoalSet, $"{_piece.Goal:0}{_piece.Unit.Suffix()}"), Severity.Success);
+        var saved = await Store.UpdatePieceAsync(_piece, x => x.Goal = Math.Round(goal));
+        Snackbar.Add(string.Format(Strings.PieceDetail_GoalSet, $"{saved.Goal:0}{saved.Unit.Suffix()}"), Severity.Success);
     }
 
     string ProgressSub

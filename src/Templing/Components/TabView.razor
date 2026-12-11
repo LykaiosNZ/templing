@@ -98,16 +98,9 @@
         await _view.InvokeVoidAsync("update", Opts());
     }
 
-    async Task TrackChanged(int t) { Piece.ScoreTrack = t; await Save(); }
-    async Task StaveChanged(ScoreStave s) { Piece.ScoreStave = s; await Save(); }
-
-    async Task Save()
-    {
-        // persist the viewing preference on the stored piece too (the metronome may hold a copy)
-        var stored = Store.GetPiece(Piece.Id);
-        if (stored != null && !ReferenceEquals(stored, Piece)) { stored.ScoreTrack = Piece.ScoreTrack; stored.ScoreStave = Piece.ScoreStave; }
-        await Store.SavePieceAsync(stored ?? Piece);
-    }
+    // saved on the piece; the page hands the saved copy back as Piece, which the view then follows
+    Task TrackChanged(int t) => Store.UpdatePieceAsync(Piece, x => x.ScoreTrack = t);
+    Task StaveChanged(ScoreStave s) => Store.UpdatePieceAsync(Piece, x => x.ScoreStave = s);
 
     async Task ReleaseAsync(IJSObjectReference? view = null)
     {

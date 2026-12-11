@@ -32,6 +32,41 @@ public class PracticeSourceTests
     }
 
     [Fact]
+    public async Task A_loaded_custom_metronome_edited_elsewhere_keeps_playing_what_it_plays_under_its_new_name()
+    {
+        var preset = new MetronomePreset { Name = "Drill", Map = { Sections = [new Section { Bpm = 100 }] } };
+        var (p, store, _) = await Start(db => db.Seed("presets", preset));
+        await p.Metro.LoadPresetAsync(store.Presets[0]);
+        await p.Metro.SetValueAsync(130); // not saved yet
+        var presets = new MetronomePresets(store, p.Session, p.Metro);
+
+        await presets.RenameAsync(store.Presets[0], "Speed drill");
+        await store.UpdatePresetAsync(store.Presets[0], x => x.Favourite = true);
+
+        Assert.Equal("Speed drill", p.Session.Title);
+        Assert.Same(store.Presets[0], p.Session.Preset);
+        Assert.Equal(130, p.Metro.Sections[0].Bpm);
+        await presets.SaveChangesAsync(p.Session.Preset!);
+        Assert.Equal(130, store.Presets[0].Map.Sections[0].Bpm);
+        Assert.True(store.Presets[0].Favourite); // the save kept the star
+    }
+
+    [Fact]
+    public async Task A_loaded_piece_starred_elsewhere_stays_on_its_section_and_tempo()
+    {
+        var piece = new Piece { Id = "a", Name = "A", Map = { Sections = [new Section { Id = "s1", Bpm = 100 }, new Section { Id = "s2", Bpm = 100 }] } };
+        var (p, store, _) = await Start(db => db.Seed("pieces", piece));
+        await p.Metro.LoadPieceAsync(store.GetPiece("a")!, "s2");
+        await p.Metro.SetValueAsync(120);
+
+        await store.UpdatePieceAsync(store.GetPiece("a")!, x => x.Favourite = true);
+
+        Assert.Same(store.GetPiece("a"), p.Session.Piece);
+        Assert.Equal(1, p.Metro.CurrentStep);
+        Assert.Equal(120, p.Metro.Value);
+    }
+
+    [Fact]
     public async Task A_pieces_tempo_scales_its_sections_and_is_never_written_to_it()
     {
         var piece = new Piece { StartTempo = 100, Map = { Sections = [new Section { Bpm = 100 }, new Section { Bpm = 80 }] } };

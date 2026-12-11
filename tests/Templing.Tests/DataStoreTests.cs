@@ -402,4 +402,57 @@ public class DataStoreTests
         Assert.DoesNotContain(saved, kv => kv.Key is "Minutes" or "RestMin" or "WorkMinutes" or "TotalMinutes");
         Assert.Equal(123, saved["WorkSec"]!.GetValue<int>());
     }
+
+    // ---- rows are never changed in place ----
+
+    [Fact]
+    public async Task An_update_saves_a_copy_and_leaves_the_row_it_was_given_alone()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => db.Seed("pieces", new Piece { Id = "a", Name = "A" }));
+        var before = store.GetPiece("a")!;
+        var changes = 0;
+        store.Changed += () => changes++;
+
+        var saved = await store.UpdatePieceAsync(before, p => p.Favourite = true);
+
+        Assert.False(before.Favourite);
+        Assert.True(saved.Favourite);
+        Assert.Same(saved, store.GetPiece("a"));
+        Assert.True(js.Db.Row<Piece>("pieces", "a")!.Favourite);
+        Assert.Equal(1, changes);
+        // from an old copy, the stored row is what's changed: nothing saved since is undone
+        var again = await store.UpdatePieceAsync(before, p => p.Archived = true);
+        Assert.True(again.Favourite && again.Archived);
+    }
+
+    [Fact]
+    public async Task A_write_that_fails_leaves_the_store_as_it_was()
+    {
+        var log = new PracticeLog { Id = "l", PieceId = "a", PieceName = "A" };
+        var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", new Piece { Id = "a", Name = "A" }); db.Seed("logs", log); });
+        js.Db.FailWrites = true;
+
+        await Assert.ThrowsAsync<Microsoft.JSInterop.JSException>(() => store.UpdatePieceAsync(store.GetPiece("a")!, p => p.Name = "B"));
+        await Assert.ThrowsAsync<Microsoft.JSInterop.JSException>(() => store.DeletePieceAsync(store.GetPiece("a")!, deleteLogs: true));
+
+        Assert.Equal("A", store.GetPiece("a")!.Name);
+        Assert.Equal("A", Assert.Single(store.Logs).PieceName);
+    }
+
+    [Fact]
+    public async Task A_piece_s_logs_go_with_it_in_one_write_or_stay_as_free_practice()
+    {
+        var logs = Enumerable.Range(0, 50).Select(i => new PracticeLog { Id = $"l{i}", PieceId = i < 40 ? "a" : "b", PieceName = "A" }).ToArray();
+        var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", new Piece { Id = "a", Name = "A" }, new Piece { Id = "b", Name = "B" }); db.Seed("logs", logs); });
+
+        await store.DeletePieceAsync(store.GetPiece("a")!, deleteLogs: true);
+        Assert.Equal(10, store.Logs.Count);
+        Assert.Single(js.Db.Calls, c => c.fn == "removeMany");
+        Assert.DoesNotContain(js.Db.Calls, c => c.fn == "remove" && (string)c.args[0]! == "logs");
+
+        await store.DeletePieceAsync(store.GetPiece("b")!, deleteLogs: false);
+        Assert.All(store.Logs, l => Assert.Null(l.PieceId));
+        Assert.All(store.Logs, l => Assert.Equal("A", l.PieceName));
+        Assert.Null(js.Db.Row<PracticeLog>("logs", "l45")!.PieceId);
+    }
 }

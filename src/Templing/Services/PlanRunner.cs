@@ -118,9 +118,8 @@ public class PlanRunner
     {
         if (plan.Steps.Count == 0) return;
         await _clock.StopAsync();
+        plan = await _store.UpdatePlanAsync(plan, p => p.LastRun = DateTime.Now);
         Plan = plan; EditedForSession = false; Index = Math.Clamp(startIndex, 0, plan.Steps.Count - 1); Completed.Clear(); Logs = 0; LoggedSec = 0; Summary = null;
-        plan.LastRun = DateTime.Now;
-        await _store.SavePlanAsync(plan);
         await LoadStepAsync(navigate: true, autoStartRest: true);
         RunStarted?.Invoke();
     }
@@ -503,12 +502,7 @@ public class PlanRunner
         if (Free)
         {
             FreeLoggedSec += log.DurationSec ?? 0;
-            if (log.PlanId == null)
-            {
-                log.PlanId = plan.Id;
-                log.PlanName = plan.Name;
-                await _store.SaveLogAsync(log);
-            }
+            if (log.PlanId == null) await _store.UpdateLogAsync(log, l => { l.PlanId = plan.Id; l.PlanName = plan.Name; });
         }
         else if (log.PlanId != plan.Id) return; // something else, logged meanwhile (from the Library, say)
         Logs++;

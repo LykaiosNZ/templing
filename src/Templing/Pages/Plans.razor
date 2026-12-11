@@ -144,7 +144,7 @@ else
     bool IsOpen(PracticePlan p, bool running) => _open.TryGetValue(p.Id, out var o) ? o : running;
     void Toggle(PracticePlan p, bool running) => _open[p.Id] = !IsOpen(p, running);
 
-    async Task ToggleFavourite(PracticePlan p) { p.Favourite = !p.Favourite; await Store.SavePlanAsync(p); }
+    Task ToggleFavourite(PracticePlan p) => Store.UpdatePlanAsync(p, x => x.Favourite = !x.Favourite);
 
     protected override void OnInitialized() { Store.Changed += OnChanged; Runner.Changed += OnChanged; Settings.Changed += OnChanged; }
     void OnChanged() => InvokeAsync(StateHasChanged);

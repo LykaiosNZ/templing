@@ -35,16 +35,14 @@
     {
         var name = await PromptDialog.ShowAsync(Dialogs, Strings.Piece_RenameTitle, Strings.Common_Name, Piece.Name, Strings.Common_Rename);
         if (name == null || name == Piece.Name) return;
-        Piece.Name = name;
-        await Store.SavePieceAsync(Piece);
+        await Store.UpdatePieceAsync(Piece, x => x.Name = name);
         Snackbar.Add(string.Format(Strings.Common_Renamed, name), Severity.Success);
     }
 
     async Task ToggleArchive()
     {
-        Piece.Archived = !Piece.Archived;
-        await Store.SavePieceAsync(Piece);
-        Snackbar.Add(Piece.Archived ? Strings.Piece_Archived_Message : Strings.Piece_Unarchived_Message, Severity.Info);
+        var saved = await Store.UpdatePieceAsync(Piece, x => x.Archived = !x.Archived);
+        Snackbar.Add(saved.Archived ? Strings.Piece_Archived_Message : Strings.Piece_Unarchived_Message, Severity.Info);
     }
 
     // its log goes with it
