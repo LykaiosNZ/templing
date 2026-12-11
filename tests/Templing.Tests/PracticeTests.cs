@@ -19,6 +19,37 @@ public class PracticeTests
         JsonDocument.Parse((string)js.Modules["./js/metronome.js"].Calls.Last(c => c.fn == "configure").args[0]!).RootElement;
     static object? LastStart(FakeJs js) => Clock(js).Calls.Last(c => c.fn == "start").args[0];
 
+    // ---- opening an address ----
+
+    [Fact]
+    public async Task Opening_an_address_loads_what_it_names_and_leaves_what_s_loaded_as_it_is()
+    {
+        var piece = new Piece { Id = "a", Name = "A", Map = { Sections = [new Section { Id = "s1", Bpm = 100 }, new Section { Id = "s2", Bpm = 100 }] } };
+        var (p, store, _) = await Init(piece);
+
+        Assert.True(await p.Metro.OpenAsync(new OpensPiece("a", null)));
+        Assert.Equal("a", p.Session.Piece!.Id);
+        await p.Metro.StartAsync();
+        p.Stopped(30);
+
+        // the same piece, on another section: the time stays, and the metronome moves to it
+        Assert.True(await p.Metro.OpenAsync(new OpensPiece("a", "s2")));
+        Assert.Equal(30, p.Session.ActiveSec);
+        Assert.Equal(1, p.Metro.CurrentStep);
+        // the page as it is, and the Timer on the same piece: nothing changes
+        Assert.True(await p.Session.OpenAsync(null));
+        Assert.True(await p.Session.OpenAsync(new OpensPiece("a", null)));
+        Assert.Equal(30, p.Session.ActiveSec);
+
+        // something deleted: nothing loads, and the page goes to its plain address
+        Assert.False(await p.Metro.OpenAsync(new OpensPiece("gone", null)));
+        Assert.False(await p.Metro.OpenAsync(new OpensPreset("gone")));
+        Assert.Equal("a", p.Session.Piece!.Id);
+
+        Assert.True(await p.Metro.OpenAsync(new OpensFree()));
+        Assert.True(p.Session.IsFree);
+    }
+
     // ---- Log practice ----
 
     [Fact]

@@ -336,7 +336,7 @@
     [Parameter] public string? PresetId { get; set; }
     OptionsRail? _rail;
     /// <summary>The intervals can't change while a plan runs: a step's pinned ones, else (a rest) your own, as they are.</summary>
-    Intervals? LockedIntervals => Clock.Pinned ?? (Runner.Active ? Metro.EffectiveIntervals : null);
+    Intervals? LockedIntervals => Runner.LockedIntervals(Metro.EffectiveIntervals);
     bool IntervalsLocked => LockedIntervals != null;
     string LockedNote => Clock.IntervalsPinned ? Strings.Plan_SetByStep : Strings.Plan_LockedWhileRunning;
     bool HasScore => Session.Piece is { ScoreFileId: not null };
@@ -380,35 +380,16 @@
     string Meter => Metro.IsRunning && Metro.Click.beats > 0 ? $"{Metro.Click.beats}/{Metro.Click.unit}" : Metro.PlayingSection.Meter;
 
 
-    // What to load comes from the address, read here and on every move between this page's addresses: two with no
-    // parameters ("metronome" and "metronome/free") look the same to the router, which doesn't set the parameters again (the route
-    // parameters above are only there for the router to fill in).
-    string? _loaded;
+    // What to load comes from the address, read on every move between this page's addresses (PracticeAddressReader)
+    readonly PracticeAddressReader _address = new(PracticePage.Metronome);
     protected override Task OnParametersSetAsync() => LoadAddressAsync();
     // a load that fails here is reported like one from OnParametersSetAsync, not dropped
     void OnLocationChanged(object? sender, LocationChangedEventArgs e) => FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, LoadAddressAsync);
 
+    // what the address names has been deleted: the page as it is
     async Task LoadAddressAsync()
     {
-        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
-        if (path == _loaded || Routes.ParsePractice(path) is not { Page: PracticePage.Metronome } here) return; // the same, or leaving
-        _loaded = path;
-        switch (here.Opens)
-        {
-            case OpensPiece open:
-                var piece = Store.GetPiece(open.PieceId);
-                if (piece == null) { Nav.NavigateTo(Routes.Metronome); return; }
-                await Metro.LoadPieceAsync(piece, open.SectionId);
-                break;
-            case OpensPreset open:
-                var p = Store.Presets.FirstOrDefault(x => x.Id == open.PresetId);
-                if (p == null) { Nav.NavigateTo(Routes.Metronome); return; }
-                if (Session.WouldReplace(open)) await Metro.LoadPresetAsync(p);
-                break;
-            case OpensFree:
-                await Metro.LoadFreeAsync();
-                break;
-        }
+        if (_address.Next(Nav) is { } here && !await Metro.OpenAsync(here.Opens)) Nav.NavigateTo(Routes.Metronome);
     }
 
     protected override void OnInitialized()
