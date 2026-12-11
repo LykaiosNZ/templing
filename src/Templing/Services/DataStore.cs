@@ -120,10 +120,15 @@ public class DataStore(IndexedDb db)
     /// <summary>A copy of a row to change and save (<see cref="Json"/> round trip, so nothing is shared with it).</summary>
     public static T Copy<T>(T row) where T : class => JsonSerializer.Deserialize<T>(JsonSerializer.SerializeToUtf8Bytes(row, Json), Json)!;
 
-    /// <summary>Changes a copy of the stored piece (by <paramref name="piece"/>'s id, else <paramref name="piece"/> itself) and saves it. Returns the copy, now the stored one.</summary>
+    /// <summary>
+    /// Changes a copy of the stored piece (by <paramref name="piece"/>'s id, so an older copy can't undo what's been saved
+    /// since) and saves it. Returns the copy, now the stored one; a piece that's been deleted isn't saved again (and is
+    /// returned as it was).
+    /// </summary>
     public async Task<Piece> UpdatePieceAsync(Piece piece, Action<Piece> change)
     {
-        var copy = Copy(GetPiece(piece.Id) ?? piece);
+        if (GetPiece(piece.Id) is not { } stored) return piece; // deleted meanwhile: nothing to change, and it stays deleted
+        var copy = Copy(stored);
         change(copy);
         await SavePieceAsync(copy);
         return copy;
@@ -132,7 +137,8 @@ public class DataStore(IndexedDb db)
     /// <summary>Changes a copy of the stored plan and saves it (as <see cref="UpdatePieceAsync"/>).</summary>
     public async Task<PracticePlan> UpdatePlanAsync(PracticePlan plan, Action<PracticePlan> change)
     {
-        var copy = Copy(GetPlan(plan.Id) ?? plan);
+        if (GetPlan(plan.Id) is not { } stored) return plan; // deleted meanwhile: nothing to change, and it stays deleted
+        var copy = Copy(stored);
         change(copy);
         await SavePlanAsync(copy);
         return copy;
@@ -141,7 +147,8 @@ public class DataStore(IndexedDb db)
     /// <summary>Changes a copy of the stored custom metronome and saves it (as <see cref="UpdatePieceAsync"/>).</summary>
     public async Task<MetronomePreset> UpdatePresetAsync(MetronomePreset preset, Action<MetronomePreset> change)
     {
-        var copy = Copy(_presets.FirstOrDefault(p => p.Id == preset.Id) ?? preset);
+        if (_presets.FirstOrDefault(p => p.Id == preset.Id) is not { } stored) return preset; // deleted meanwhile: nothing to change, and it stays deleted
+        var copy = Copy(stored);
         change(copy);
         await SavePresetAsync(copy);
         return copy;
@@ -150,7 +157,8 @@ public class DataStore(IndexedDb db)
     /// <summary>Changes a copy of the stored log and saves it (as <see cref="UpdatePieceAsync"/>).</summary>
     public async Task<PracticeLog> UpdateLogAsync(PracticeLog log, Action<PracticeLog> change)
     {
-        var copy = Copy(_logs.FirstOrDefault(l => l.Id == log.Id) ?? log);
+        if (_logs.FirstOrDefault(l => l.Id == log.Id) is not { } stored) return log; // deleted meanwhile: nothing to change, and it stays deleted
+        var copy = Copy(stored);
         change(copy);
         await SaveLogAsync(copy);
         return copy;

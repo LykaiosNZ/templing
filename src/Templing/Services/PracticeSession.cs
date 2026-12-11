@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Templing.Models;
 
@@ -197,9 +198,11 @@ public class PracticeSession
     private void OnStoreChanged() => _fire.Run(AdoptEditedAsync);
 
     /// <summary>
-    /// What's loaded was saved again (rows are never changed in place: an edit saves a copy): load the copy. An edited
-    /// piece reaches the metronome (<see cref="PieceEdited"/>); a custom metronome only gives its name and click, since
-    /// what plays may differ from it until Save changes.
+    /// What's loaded was saved again (rows are never changed in place: an edit saves a copy): load the copy. A piece
+    /// whose sections or tempo unit changed (the piece dialog) reaches the metronome (<see cref="PieceEdited"/>); any
+    /// other save (a star, its click or playback saved from the metronome itself) only swaps the copy in, so what plays,
+    /// a plan step's loop included, stays as it is. A custom metronome only gives its name and click, since what plays may
+    /// differ from it until Save changes.
     /// </summary>
     private async Task AdoptEditedAsync()
     {
@@ -207,7 +210,7 @@ public class PracticeSession
         {
             case PieceSource { Piece: var piece, SectionId: var sectionId } when _store.GetPiece(piece.Id) is { } fresh && !ReferenceEquals(fresh, piece):
                 Current = new PieceSource(fresh, sectionId, _store);
-                await PieceEdited.RaiseAsync();
+                if (PlaysDifferently(piece, fresh)) await PieceEdited.RaiseAsync();
                 Changed?.Invoke();
                 break;
             case PresetSource { Preset: var preset } when _store.Presets.FirstOrDefault(p => p.Id == preset.Id) is { } fresh && !ReferenceEquals(fresh, preset):
@@ -216,6 +219,11 @@ public class PracticeSession
                 break;
         }
     }
+
+    /// <summary>What the metronome takes from a piece's edit: its sections and its tempo unit.</summary>
+    private static bool PlaysDifferently(Piece old, Piece edited) =>
+        old.Unit != edited.Unit
+        || JsonSerializer.Serialize(old.Map.Sections, DataStore.Json) != JsonSerializer.Serialize(edited.Map.Sections, DataStore.Json);
 
     // ------------------------------------------------------------ the session
     /// <summary>Logged or discarded: the practice time starts again from nothing.</summary>
