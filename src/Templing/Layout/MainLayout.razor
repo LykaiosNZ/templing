@@ -139,7 +139,8 @@ else
         await Keys.InitAsync();
         await Sound.InitAsync();
         await Metro.InitAsync();
-        await Runner.RestoreAsync(); // resume a plan that was running before a refresh
+        await Session.RestoreAsync(); // practice time not logged before a refresh (or a dropped tab)
+        await Runner.RestoreAsync(); // resume a plan that was running before a refresh, carrying on with that time
         RegisterGlobalKeys();
         Updates.Changed += OnUpdateAvailable;
         Runner.Changed += OnRunnerChanged;

@@ -13,7 +13,7 @@ public sealed record Practice(PracticeClock Clock, PracticeSession Session, Metr
     {
         var clock = new PracticeClock(js);
         var settings = new SettingsService(store, TestFire.Throw);
-        var session = new PracticeSession(clock, store, settings, TestFire.Throw);
+        var session = new PracticeSession(clock, store, settings, new SessionStore(new IndexedDb(js)), TestFire.Throw);
         var metro = new MetronomeService(js, store, settings, clock, session);
         var timer = new TimerService(clock, settings);
         var prompts = new FakePrompts(store);

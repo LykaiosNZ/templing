@@ -135,7 +135,7 @@ public class PlanRunner
         Completed.Clear(); foreach (var id in run.Completed) Completed.Add(id);
         Logs = run.Logs; LoggedSec = run.LoggedSec;
         FreeBankedSec = run.FreeSec; FreeLoggedSec = run.FreeLoggedSec;
-        await LoadStepAsync(navigate: false, autoStartRest: false, keepFree: true);
+        await LoadStepAsync(navigate: false, autoStartRest: false, restoring: true);
     }
 
     /// <summary>Go to a step. Rests start straight away; a piece step only with <paramref name="autoStartPiece"/>.</summary>
@@ -390,9 +390,11 @@ public class PlanRunner
 
     /// <summary>
     /// Load the current step. Rests start on their own unless restoring; a piece step only when the plan moved on by itself and the setting is on.
-    /// <paramref name="keepFree"/>: a free step's time so far stays (restoring after a refresh); otherwise the step starts from nothing.
+    /// <paramref name="restoring"/>: taking back the run after a refresh, so the step's time so far stays (a free step's own
+    /// count, and the practice session, taken back just before: <see cref="PracticeSession.RestoreAsync"/>); otherwise the
+    /// step starts from nothing.
     /// </summary>
-    private async Task LoadStepAsync(bool navigate, bool autoStartRest, bool autoStartPiece = false, bool keepFree = false)
+    private async Task LoadStepAsync(bool navigate, bool autoStartRest, bool autoStartPiece = false, bool restoring = false)
     {
         var s = Current;
         if (s == null) { await EndAsync(true); return; }
@@ -400,7 +402,7 @@ public class PlanRunner
         if (navigate && _clock.IsRunning) await _clock.StopAsync();
         State = StepState.Ready;
         Summary = null;
-        if (!keepFree) FreeBankedSec = FreeLoggedSec = 0;
+        if (!restoring) FreeBankedSec = FreeLoggedSec = 0;
         await SaveRunAsync();
         if (s.Kind == PlanStepKind.Free)
         {
@@ -429,7 +431,7 @@ public class PlanRunner
             if (s.SectionId != null && _metro.PlayThrough) await _metro.SetPlaybackAsync(false, _metro.Loop, remember: false);
         }
         else await _session.LoadPieceAsync(piece, s.SectionId);
-        _session.Clear();
+        if (!restoring) _session.Clear();
         await UnpinAsync(); // the last step's tempo isn't this one's
         await PinIntervalsAsync(s);
         if (s.Mode == StepMode.Metronome)

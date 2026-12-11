@@ -1,7 +1,8 @@
 namespace Templing.Services;
 
 /// <summary>
-/// Transient state that should survive a refresh but not a device move (the running plan: <see cref="PlanRunner"/>), in
+/// Transient state that should survive a refresh but not a device move (the running plan, <see cref="PlanRunner"/>, and
+/// the practice session's unlogged time, <see cref="PracticeSession"/>), in
 /// the <see cref="DbStore.Session"/> store. Never backed up; "Delete all data" clears it with the rest.
 /// </summary>
 public sealed class SessionStore(IndexedDb db)

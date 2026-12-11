@@ -443,6 +443,26 @@ public class PlanRunnerTests
         Assert.Equal(0, restored.FreeElapsedSec);
     }
     [Fact]
+    public async Task A_stopped_piece_step_s_time_survives_a_refresh()
+    {
+        var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", NewPlan()); });
+        var p = await Practice.StartAsync(js, store);
+        var runner = p.Runner(store, new FakeNav());
+        await runner.StartAsync(store.GetPlan("p")!);
+        await runner.StartStepAsync();
+        p.Playing(70);
+        p.Stopped(70);
+
+        var p2 = await Practice.StartAsync(js, store);
+        await p2.Session.RestoreAsync(); // as MainLayout does, before the run
+        var restored = p2.Runner(store, new FakeNav());
+        await restored.RestoreAsync();
+        Assert.Equal("s1", restored.Current!.Id);
+        Assert.Equal(70, restored.UnloggedSec);
+        Assert.True(restored.HasUnlogged);
+    }
+
+    [Fact]
     public async Task A_session_logged_while_a_plan_runs_belongs_to_it()
     {
         var (runner, store, js, _) = await Init();
