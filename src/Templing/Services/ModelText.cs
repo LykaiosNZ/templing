@@ -37,7 +37,7 @@ public static class ModelText
     /// <summary>Common song-part names offered as quick-add chips.</summary>
     public static string[] SongParts => Strings.Section_SongParts.Split('|');
 
-    extension(Section s)
+    extension(IReadOnlySection s)
     {
         /// <summary>The meter: "4/4", or "4/4 (mixed)" for a score-linked section whose bars change meter.</summary>
         public string Meter => s.MixedMeter ? string.Format(Strings.Section_MeterMixed, $"{s.BeatsPerBar}/{s.BeatUnit}") : $"{s.BeatsPerBar}/{s.BeatUnit}";

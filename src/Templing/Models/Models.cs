@@ -30,8 +30,28 @@ public static class PieceTypeExt
 
 }
 
+/// <summary>
+/// A section as something reads it: what the metronome plays is handed out as this, so it can only be changed through
+/// the metronome (which sends the change on), never in place.
+/// </summary>
+public interface IReadOnlySection
+{
+    string Id { get; }
+    string Name { get; }
+    double Bpm { get; }
+    int BeatsPerBar { get; }
+    int BeatUnit { get; }
+    int Subdivision { get; }
+    int Bars { get; }
+    IReadOnlyList<int[]>? ScoreBars { get; }
+    bool FromScore { get; }
+    int Length { get; }
+    bool MixedMeter { get; }
+    Section Clone();
+}
+
 /// <summary>A section of a piece (or a step in a custom metronome) with its own tempo and meter.</summary>
-public class Section
+public class Section : IReadOnlySection
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
     /// <summary>Set by whoever creates it (a new piece's first section is "Main", in the app's language).</summary>
@@ -51,6 +71,7 @@ public class Section
     /// these meters bar by bar and the tab view uses the indices to stay in sync.
     /// </summary>
     public List<int[]>? ScoreBars { get; set; }
+    IReadOnlyList<int[]>? IReadOnlySection.ScoreBars => ScoreBars;
 
     public Section Clone() => (Section)MemberwiseClone();
     public bool FromScore => ScoreBars is { Count: > 0 };

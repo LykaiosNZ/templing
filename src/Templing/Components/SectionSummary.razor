@@ -10,8 +10,8 @@
 <span class="pl-meta">@(Section.Bpm.ToString("0") + Strings.Unit_BpmSuffix) · @Section.Meter · <DivisionIcon Subdivision="Section.Subdivision" BeatUnit="Section.BeatUnit" /> · @Length(Section)</span>
 
 @code {
-    [Parameter, EditorRequired] public Section Section { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlySection Section { get; set; } = default!;
     [Parameter] public int Index { get; set; }
 
-    static string Length(Section s) => s.Length > 0 ? Strings.Common_Bars.Plural(s.Length) : Strings.Sections_LoopLower;
+    static string Length(IReadOnlySection s) => s.Length > 0 ? Strings.Common_Bars.Plural(s.Length) : Strings.Sections_LoopLower;
 }

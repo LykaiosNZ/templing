@@ -34,7 +34,7 @@
 @code {
     [Parameter, EditorRequired] public Piece Piece { get; set; } = default!;
     /// <summary>The selected part; when it changes the tab scrolls to where that part starts.</summary>
-    [Parameter] public Section? Part { get; set; }
+    [Parameter] public IReadOnlySection? Part { get; set; }
     [Parameter] public bool Dark { get; set; } = true;
 
     ElementReference _host;

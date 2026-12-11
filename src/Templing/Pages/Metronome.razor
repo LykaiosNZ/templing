@@ -273,8 +273,8 @@
             var fs = Metro.Sections[0];
             <RailSection Title="@Strings.Meter_Label" Icon="@Icons.Material.Rounded.MusicNote">
                 <div class="form-grid">
-                    <MeterInput Section="fs" OnChanged="Apply" />
-                    <MudSelect T="int" @bind-Value="fs.Subdivision" @bind-Value:after="Apply" Label="@Strings.Sections_Division" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    <MeterInput Beats="fs.BeatsPerBar" Unit="fs.BeatUnit" Changed="m => Metro.ChangeMeterAsync(m.Beats, m.Unit, fs.Subdivision)" />
+                    <MudSelect T="int" Value="fs.Subdivision" ValueChanged="v => Metro.ChangeMeterAsync(fs.BeatsPerBar, fs.BeatUnit, v)" Label="@Strings.Sections_Division" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                         @foreach (var (v, _) in Section.Divisions(fs.BeatUnit, fs.Subdivision)) { <MudSelectItem T="int" Value="v"><DivisionIcon Subdivision="v" BeatUnit="fs.BeatUnit" ShowLabel="true" Tooltip="false" /></MudSelectItem> }
                     </MudSelect>
                 </div>
@@ -352,7 +352,7 @@
     string SpeedWhy => string.Format(Strings.Metronome_SpeedWhy, SpeedPercent / 100);
 
     /// <summary>What a section plays at now: its own tempo times the speed.</summary>
-    double PlayingTempo(Section s) => s.Bpm * Factor;
+    double PlayingTempo(IReadOnlySection s) => s.Bpm * Factor;
 
     bool SessionEnded => !Runner.Active && !Metro.IsRunning && Session.ActiveSec >= 1;
     string? SessionDetail => Metro.SessionMax is null ? null : SessionRange + (Metro.Unit == TempoUnit.Percent ? "" : Strings.Unit_BpmSuffix);
@@ -404,7 +404,6 @@
     public void Dispose() { Metro.Changed -= OnChanged; Session.Changed -= OnChanged; Runner.Changed -= OnChanged; Settings.Changed -= OnChanged; Nav.LocationChanged -= OnLocationChanged; }
 
 
-    Task Apply() => Metro.ApplyAsync();
 
     Task SetTraining(bool on) => Metro.SetTrainingEnabledAsync(on);
     Task SetIntervals(bool on) => Metro.ChangeSettingsAsync(s => s.Interval.Enabled = on);
@@ -477,7 +476,7 @@
 
     async Task EditPresetSections()
     {
-        var r = await SectionsDialog.ShowAsync(Dialogs, Metro.Sections.ToList(), Metro.PlayThrough, Metro.Loop);
+        var r = await SectionsDialog.ShowAsync(Dialogs, Metro.Sections, Metro.PlayThrough, Metro.Loop);
         if (r == null) return;
         await Metro.ReplaceSectionsAsync(r.Sections, r.PlayThrough, r.Loop);
     }
