@@ -73,7 +73,7 @@
                         }
                         @if (!s.FromScore)
                         {
-                            <MeterInput Section="s" OnChanged="Changed" />
+                            <MeterInput Beats="s.BeatsPerBar" Unit="s.BeatUnit" Changed="m => SetMeter(s, m)" />
                         }
                         <MudSelect T="int" @bind-Value="s.Subdivision" @bind-Value:after="Changed" Label="@Strings.Sections_Division" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Class="sec-sub">
                             @foreach (var (v, _) in Section.Divisions(s.BeatUnit, s.Subdivision)) { <MudSelectItem T="int" Value="v"><DivisionIcon Subdivision="v" BeatUnit="s.BeatUnit" ShowLabel="true" Tooltip="false" /></MudSelectItem> }
@@ -103,6 +103,13 @@
 
 @code {
     [Parameter] public List<Section> Sections { get; set; } = new();
+
+    Task SetMeter(Section s, (int Beats, int Unit) meter)
+    {
+        s.BeatsPerBar = meter.Beats; s.BeatUnit = meter.Unit;
+        s.ClampDivision();
+        return Changed();
+    }
     [Parameter] public EventCallback OnChanged { get; set; }
     [Parameter] public string BpmLabel { get; set; } = Strings.Sections_Bpm;
     /// <summary>Extra header controls, left of Add section (e.g. the piece editor's score import).</summary>

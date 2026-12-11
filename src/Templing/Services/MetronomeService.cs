@@ -44,8 +44,8 @@ public class MetronomeService : IAsyncDisposable
         clock.Changed += () => Changed?.Invoke();
     }
 
-    /// <summary>The sections that play (never empty). The free metronome's one is edited in place (then <see cref="ApplyAsync"/>).</summary>
-    public IReadOnlyList<Section> Sections => _map.Sections;
+    /// <summary>The sections that play (never empty), read only: they change through the metronome (<see cref="ChangeMeterAsync"/>, <see cref="ReplaceSectionsAsync"/>).</summary>
+    public IReadOnlyList<IReadOnlySection> Sections => _map.Sections;
     public bool PlayThrough => _map.PlayThrough;
     public bool Loop => _map.Loop;
     public int CurrentStep { get; private set; }
@@ -102,10 +102,10 @@ public class MetronomeService : IAsyncDisposable
 
     public event Action? Changed;
 
-    public Section RefSection => Sections[Math.Clamp(CurrentStep, 0, Sections.Count - 1)];
+    public IReadOnlySection RefSection => Sections[Math.Clamp(CurrentStep, 0, Sections.Count - 1)];
     /// <summary>The section sounding now (while running, the scheduler can already be a beat into the next one).</summary>
     public int PlayingStep => Math.Clamp(IsRunning ? Click.heardStep ?? Click.step : CurrentStep, 0, Sections.Count - 1);
-    public Section PlayingSection => Sections[PlayingStep];
+    public IReadOnlySection PlayingSection => Sections[PlayingStep];
 
     /// <summary>The tempo value shown to the user, in <see cref="Unit"/>.</summary>
     public double Value => ToValue(IsRunning ? Click.factor : Factor);
@@ -189,6 +189,19 @@ public class MetronomeService : IAsyncDisposable
     {
         settings.ChangeSoon(s => change(s.Metronome));
         await ApplyAsync();
+    }
+
+    /// <summary>
+    /// Changes the meter and division of a lone section (the free metronome's): the division is kept valid for the beat,
+    /// the change is sent on (and to the clock mid-run) and what's loaded keeps it.
+    /// </summary>
+    public Task ChangeMeterAsync(int beatsPerBar, int beatUnit, int subdivision)
+    {
+        if (_map.Sections is not [var section]) throw new InvalidOperationException("Only a lone section's meter is changed here: sections are changed with ReplaceSectionsAsync.");
+        if (section.BeatsPerBar == beatsPerBar && section.BeatUnit == beatUnit && section.Subdivision == subdivision) return Task.CompletedTask;
+        section.BeatsPerBar = beatsPerBar; section.BeatUnit = beatUnit; section.Subdivision = subdivision;
+        section.ClampDivision();
+        return ApplyAsync(sectionsChanged: true);
     }
 
     /// <summary>A manual tempo change mid-run ends a speed-trainer ramp.</summary>
@@ -289,7 +302,7 @@ public class MetronomeService : IAsyncDisposable
         if (Source.TempoInSection && Sections.Count == 1)
         {
             // a single click (the free metronome, a one-section custom one): the tempo *is* the section's
-            Sections[0].Bpm = value; Factor = 1;
+            _map.Sections[0].Bpm = value; Factor = 1;
             await Source.SaveAsync(_map, MapChange.Sections);
         }
         else Factor = ToFactor(value);
@@ -323,15 +336,15 @@ public class MetronomeService : IAsyncDisposable
 
     // ------------------------------------------------------------ config
     /// <summary>
-    /// What plays changed (the settings, the trainer, the free metronome's meter): send it on, and hand the sections to
-    /// what's loaded to keep (the free metronome does) unless <paramref name="persist"/> is false.
+    /// What plays changed (the settings, the trainer, a lone section's meter): send it on, and with
+    /// <paramref name="sectionsChanged"/> hand the sections to what's loaded to keep (the free metronome does).
     /// </summary>
-    public async Task ApplyAsync(bool persist = true)
+    private async Task ApplyAsync(bool sectionsChanged = false)
     {
         if (CurrentStep >= Sections.Count) CurrentStep = Math.Max(0, Sections.Count - 1);
         await PushConfig();
         if (IsRunning) await clock.UpdateAsync(Run);
-        if (persist) await Source.SaveAsync(_map, MapChange.Sections);
+        if (sectionsChanged) await Source.SaveAsync(_map, MapChange.Sections);
         Changed?.Invoke();
     }
 
@@ -347,7 +360,7 @@ public class MetronomeService : IAsyncDisposable
         var s = Settings;
         var tr = Training;
         return new MetronomeConfig(
-            Steps: Sections.Select(x => new StepConfig(x.Bpm, x.BeatsPerBar, x.BeatUnit, x.Subdivision, x.Length, x.ScoreBars)).ToList(),
+            Steps: _map.Sections.Select(x => new StepConfig(x.Bpm, x.BeatsPerBar, x.BeatUnit, x.Subdivision, x.Length, x.ScoreBars)).ToList(),
             PlayThrough: PlayThrough && Sections.Count > 1,
             Loop: Loop,
             Step: CurrentStep,

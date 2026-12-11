@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Templing.Tests;
 
 /// <summary>Each source keeps its tempo map its own way (<see cref="IPracticeSource"/>), whatever the metronome does with it.</summary>
@@ -39,7 +41,7 @@ public class PracticeSourceTests
         await p.Metro.SetValueAsync(120);
         Assert.Equal(1.2, p.Metro.Factor, 9);
         Assert.Equal(100, p.Metro.Sections[0].Bpm);
-        await p.Metro.ApplyAsync();
+        await p.Metro.ChangeSettingsAsync(m => m.AccentFirst = !m.AccentFirst); // something else sent on: the piece keeps its tempo
         Assert.Equal(100, js.Db.Row<Piece>("pieces", piece.Id)!.Map.Sections[0].Bpm);
     }
 
@@ -69,6 +71,32 @@ public class PracticeSourceTests
         Assert.Equal(128, store.Presets.Single().Map.Sections[0].Bpm);
         Assert.Equal(["Mine"], presets.NamesTaken());
         Assert.Empty(presets.NamesTaken(except: saved));
+    }
+
+    [Fact]
+    public async Task The_free_metronome_s_meter_changes_through_the_metronome_and_is_kept()
+    {
+        var (p, store, js) = await Start();
+        await p.Metro.ChangeMeterAsync(6, 8, 2);
+        Assert.Equal("6/8", p.Metro.Sections[0].Meter);
+        Assert.Equal(2, p.Metro.Sections[0].Subdivision);
+        Assert.Equal(6, store.Settings.CopyFreeMap().Sections[0].BeatsPerBar);
+        Assert.Equal(8, store.Settings.CopyFreeMap().Sections[0].BeatUnit);
+        var steps = JsonDocument.Parse((string)js.Modules["./js/metronome.js"].Calls.Last(c => c.fn == "configure").args[0]!).RootElement.GetProperty("steps");
+        Assert.Equal(6, steps[0].GetProperty("beatsPerBar").GetInt32()); // sent on
+
+        // a beat the division doesn't fit: the nearest slower one
+        await p.Metro.ChangeMeterAsync(6, 32, 3);
+        Assert.Equal(1, p.Metro.Sections[0].Subdivision);
+    }
+
+    [Fact]
+    public async Task Only_a_lone_section_s_meter_is_changed_in_place()
+    {
+        var piece = new Piece { Id = "a", Name = "A", Map = { Sections = [new Section { Id = "s1" }, new Section { Id = "s2" }] } };
+        var (p, store, _) = await Start(db => db.Seed("pieces", piece));
+        await p.Metro.LoadPieceAsync(store.GetPiece("a")!);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => p.Metro.ChangeMeterAsync(3, 4, 1));
     }
 }
 

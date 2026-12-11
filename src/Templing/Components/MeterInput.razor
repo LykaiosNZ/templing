@@ -1,7 +1,8 @@
 @* Time signature as one field, "7 / 8": type either number, use ↑/↓ (the top steps by 1, the bottom doubles and
    halves), and ←/→ to move between them. Both are whole numbers. The top is 1–32 beats; the bottom is a note value
    (1, 2, 4, 8, 16 or 32), so a typed 6 snaps to the nearest one, 8. Anything else puts the last good value back.
-   Edits the section directly and keeps its division valid for the new beat. *@
+   Shows Beats / Unit and reports a change as the new pair (Changed): whoever owns the section changes it (and keeps
+   its division valid for the new beat). *@
 
 <MudField Label="@Label" Variant="Variant.Outlined" Margin="Margin.Dense" InnerPadding="false" Class="meter-input">
     <span class="meter-parts" role="group" aria-label="@Label" onkeydown="@MoveBetween">
@@ -20,28 +21,30 @@
         + "if (event.key === 'ArrowRight' && t === a && t.selectionEnd === t.value.length) { event.preventDefault(); b.focus(); }"
         + "else if (event.key === 'ArrowLeft' && t === b && t.selectionStart === 0) { event.preventDefault(); a.focus(); }";
 
-    [Parameter, EditorRequired] public Section Section { get; set; } = default!;
-    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter, EditorRequired] public int Beats { get; set; }
+    [Parameter, EditorRequired] public int Unit { get; set; }
+    /// <summary>The meter typed or stepped to: (beats per bar, beat unit).</summary>
+    [Parameter] public EventCallback<(int Beats, int Unit)> Changed { get; set; }
     [Parameter] public string Label { get; set; } = Strings.Meter_Label;
 
     string _beats = "", _unit = "";
 
     // a parent re-render mid-typing doesn't clobber the field: the DOM only updates when these strings change
-    protected override void OnParametersSet() { _beats = Section.BeatsPerBar.ToString(); _unit = Section.BeatUnit.ToString(); }
+    protected override void OnParametersSet() { _beats = Beats.ToString(); _unit = Unit.ToString(); }
 
-    Task CommitBeats() => SetBeats(int.TryParse(_beats, out var n) ? n : Section.BeatsPerBar);
-    Task CommitUnit() => SetUnit(int.TryParse(_unit, out var n) ? Snap(n) : Section.BeatUnit);
+    Task CommitBeats() => SetBeats(int.TryParse(_beats, out var n) ? n : Beats);
+    Task CommitUnit() => SetUnit(int.TryParse(_unit, out var n) ? Snap(n) : Unit);
 
     Task KeyBeats(KeyboardEventArgs e) => e.Key switch
     {
-        "ArrowUp" => SetBeats(Section.BeatsPerBar + 1),
-        "ArrowDown" => SetBeats(Section.BeatsPerBar - 1),
+        "ArrowUp" => SetBeats(Beats + 1),
+        "ArrowDown" => SetBeats(Beats - 1),
         _ => Task.CompletedTask,
     };
 
     Task KeyUnit(KeyboardEventArgs e)
     {
-        var i = Array.IndexOf(Section.BeatUnits, Section.BeatUnit);
+        var i = Array.IndexOf(Section.BeatUnits, Unit);
         return e.Key switch
         {
             "ArrowUp" => SetUnit(Section.BeatUnits[Math.Min(Section.BeatUnits.Length - 1, i + 1)]),
@@ -51,24 +54,21 @@
     }
 
     /// <summary>The nearest note value (ties go up: 6 → 8, 3 → 4); 0 or less is invalid and keeps the current one.</summary>
-    int Snap(int n) => n < 1 ? Section.BeatUnit
+    int Snap(int n) => n < 1 ? Unit
         : Section.BeatUnits.OrderBy(u => Math.Abs(u - n)).ThenByDescending(u => u).First();
 
     async Task SetBeats(int n)
     {
         n = Math.Clamp(n, 1, 32);
         _beats = n.ToString();
-        if (n == Section.BeatsPerBar) return;
-        Section.BeatsPerBar = n;
-        await OnChanged.InvokeAsync();
+        if (n == Beats) return;
+        await Changed.InvokeAsync((n, Unit));
     }
 
     async Task SetUnit(int u)
     {
         _unit = u.ToString();
-        if (u == Section.BeatUnit) return;
-        Section.BeatUnit = u;
-        Section.ClampDivision();
-        await OnChanged.InvokeAsync();
+        if (u == Unit) return;
+        await Changed.InvokeAsync((Beats, u));
     }
 }
