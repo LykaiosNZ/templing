@@ -74,7 +74,7 @@ flowchart TB
 | Which speed trainer is in use (pinned, a piece's, the user's) | `TrainerChoice`, inside `MetronomeService` | change it with `Metro.ChangeTrainingAsync`, pin it with `PinTrainingAsync` |
 | The running plan | `PlanRunner` (saved through `SessionStore`, the `session` store, so a refresh resumes it) | — |
 | Reading and writing IndexedDB rows | `IndexedDb` (`db.js`; in the demo build, in memory) | `DataStore` and `SessionStore` go through it |
-| Logging or discarding the session | `SessionSettler` | everything that logs goes through it |
+| Logging or discarding the session | `SessionSettler` (Log practice too: `LogPracticeAsync`) | everything that logs goes through it |
 | This device and its pairings | `link.js` (the `devices` store) | `Devices` speaks for it in C# |
 | Score files | `ScoreImport` (the `files` store) | pieces keep a `ScoreFileId` |
 
@@ -95,9 +95,10 @@ The practice core is built so that each part knows as little as possible about t
 - **Views** (the beat display, the flash, the Timer's ring, the score cursor) are components that inherit `JsView`. Each
   mounts its own module on its own element, and watches the clock or the metronome (`watch`, `watchBeats`). No service
   tells a view to draw.
-- **Plans steer from outside.** `PlanRunner` pins intervals on the clock (`PinAsync`) and the tempo or trainer on the
-  metronome (`PinTrainingAsync`), and tags the session's logs as they're built (`PracticeSession.Building`). Neither the
-  clock nor the metronome knows plans exist. A new rule from outside is a new pin or event, never a plan check inside them.
+- **Plans steer from outside.** `PlanRunner` pins intervals on the clock (`PinAsync`), the tempo or trainer on the
+  metronome (`PinTrainingAsync`) and what Log practice logs on the settler (`PinLogs`), and tags the session's logs as
+  they're built (`PracticeSession.Building`). Neither the clock, the metronome nor the settler knows plans exist. A new
+  rule from outside is a new pin or event, never a plan check inside them.
 - **Shared components take delegates.** `PlayButton`, `PracticeKeys`, `IntervalsEditor` and `PracticeGuard` are handed a
   `Start`, a `Changed` or their text. They never ask which page they're on.
 
