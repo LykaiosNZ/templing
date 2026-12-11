@@ -59,8 +59,8 @@ public class PlanRunner
     public int Index { get; private set; }
     public StepState State { get; private set; }
     public bool Active => Plan != null;
-    public PlanStep? Current => Plan != null && Index < Plan.Steps.Count ? Plan.Steps[Index] : null;
-    public PlanStep? NextStep => Plan != null && Index + 1 < Plan.Steps.Count ? Plan.Steps[Index + 1] : null;
+    public PlanStep? Current => Plan != null && Index < Plan.Steps.Count ? Plan.Steps[Index] : (PlanStep?)null;
+    public PlanStep? NextStep => Plan != null && Index + 1 < Plan.Steps.Count ? Plan.Steps[Index + 1] : (PlanStep?)null;
     public bool IsLast => Plan != null && Index >= Plan.Steps.Count - 1;
     /// <summary>Step ids that were logged (or completed, for rests) in this run.</summary>
     public HashSet<string> Completed { get; } = new();
@@ -79,13 +79,13 @@ public class PlanRunner
     public int SecondsLeft => Plan == null ? 0
         : Plan.Steps.Skip(Index).Where(s => !Completed.Contains(s.Id)).Sum(s => s.TotalSec);
 
-    private bool Free => Current is { Kind: PlanStepKind.Free };
+    private bool Free => Current is FreeStep;
     /// <summary>The step's practice time so far: a free step's own count (it spans pieces), else the practice session's.</summary>
     public double StepTimeSec => Free ? FreeElapsedSec : _session.ActiveSec;
     /// <summary>Practice time on this step that hasn't been logged.</summary>
     public double UnloggedSec => Free ? FreeUnloggedSec : _session.ActiveSec;
     /// <summary>The step has practice time to log or discard before leaving it (rests have none).</summary>
-    public bool HasUnlogged => UnloggedSec >= 1 && Current is { Kind: PlanStepKind.Piece or PlanStepKind.Free };
+    public bool HasUnlogged => UnloggedSec >= 1 && Current is { IsRest: false };
 
     public event Action? Changed;
     /// <summary>Somewhere asked to edit the running plan; the plan bar handles it (it opens the plan's editor).</summary>
@@ -105,11 +105,19 @@ public class PlanRunner
 
     public string Describe(PlanStep? s)
     {
-        if (s == null) return "";
-        if (s.Kind == PlanStepKind.Rest) return Strings.PlanStep_KindRest;
-        if (s.Kind == PlanStepKind.Free) return Strings.Log_FreePractice;
-        var piece = _store.GetPiece(s.PieceId);
-        var part = piece?.Map.Sections.FirstOrDefault(x => x.Id == s.SectionId)?.Name;
+        if (s is not { } it) return "";
+        return it switch
+        {
+            RestStep => Strings.PlanStep_KindRest,
+            FreeStep => Strings.Log_FreePractice,
+            PieceStep step => Describe(step),
+        };
+    }
+
+    string Describe(PieceStep step)
+    {
+        var piece = _store.GetPiece(step.PieceId);
+        var part = piece?.Map.Sections.FirstOrDefault(x => x.Id == step.SectionId)?.Name;
         return piece == null ? Strings.Plan_MissingPiece : part != null ? string.Format(Strings.Common_PieceSection, piece.Name, part) : piece.Name;
     }
 
@@ -181,14 +189,14 @@ public class PlanRunner
             return await _settler.AskAsync(title, Because(why, text), Strings.Practice_LogIt, () => StepLog(step), cancel: cancel) is Settled.Logged or Settled.Discarded;
         }
         if (!_clock.IsRunning) return true;
-        return await _settler.ConfirmStopAsync(title, Because(why, step.Kind == PlanStepKind.Rest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning), verb, cancel: cancel);
+        return await _settler.ConfirmStopAsync(title, Because(why, step.IsRest ? Strings.PlanBar_RestRunning : Strings.PlanBar_StepRunning), verb, cancel: cancel);
     }
 
     /// <summary>Move to the next step, or end. With <see cref="AppSettings.AutoStartPlanSteps"/> on, a piece step starts straight away.</summary>
     public async Task AdvanceAsync()
     {
         if (Plan == null) return;
-        if (Current != null) Completed.Add(Current.Id);
+        if (Current is { } done) Completed.Add(done.Id);
         if (IsLast) { await EndAsync(finished: true); return; }
         Index++;
         await LoadStepAsync(navigate: true, autoStartRest: true, autoStartPiece: _store.Settings.AutoStartPlanSteps);
@@ -198,8 +206,8 @@ public class PlanRunner
     public bool ChangesCurrentStep(PracticePlan edited)
     {
         if (Current is not { } cur) return false;
-        var now = edited.Steps.FirstOrDefault(s => s.Id == cur.Id);
-        return now == null || JsonSerializer.Serialize(now, DataStore.Json) != JsonSerializer.Serialize(cur, DataStore.Json);
+        var i = edited.Steps.FindIndex(s => s.Id == cur.Id);
+        return i < 0 || JsonSerializer.Serialize(edited.Steps[i], DataStore.Json) != JsonSerializer.Serialize(cur, DataStore.Json);
     }
 
     /// <summary>
@@ -257,10 +265,12 @@ public class PlanRunner
 
     /// <summary>The page a step is practised on: the Timer for rests and timer steps, else the Metronome (with its section; as it is, for free practice).</summary>
     public static string StepUrl(PlanStep s) =>
-        s.Kind == PlanStepKind.Rest ? Routes.Timer
-        : s.Kind == PlanStepKind.Free || s.PieceId is not { } pieceId ? Routes.Metronome
-        : s.Mode == StepMode.Timer ? Routes.TimerPiece(pieceId)
-        : Routes.MetronomePiece(pieceId, s.SectionId);
+        s switch
+        {
+            RestStep => Routes.Timer,
+            PieceStep { PieceId: { } pieceId } p => p.Mode == StepMode.Timer ? Routes.TimerPiece(pieceId) : Routes.MetronomePiece(pieceId, p.SectionId),
+            _ => Routes.Metronome,
+        };
 
     /// <summary>
     /// Start (or restart) the current step's clock. Practice stays on its page, so this goes to the step's page first
@@ -268,9 +278,8 @@ public class PlanRunner
     /// </summary>
     public async Task StartStepAsync()
     {
-        var s = Current;
-        if (s == null) return;
-        if (s.Kind == PlanStepKind.Free)
+        if (Current is not { } s) return;
+        if (s is FreeStep)
         {
             // free practice: on whichever practice page you're on, as it is; from elsewhere, the Metronome
             if (OnPracticePage(PracticePage.Timer)) await _timer.StartAsync();
@@ -285,8 +294,8 @@ public class PlanRunner
         }
         var url = StepUrl(s);
         if (!OnPage(url)) _nav.NavigateTo(url);
-        if (s.Kind == PlanStepKind.Rest) await _timer.StartRestAsync(s.WorkSec);
-        else if (s.Mode == StepMode.Timer) await _timer.StartAsync();
+        if (s is RestStep rest) await _timer.StartRestAsync(rest.DurationSec);
+        else if (s is PieceStep { Mode: StepMode.Timer }) await _timer.StartAsync();
         else await _metro.StartAsync();
         State = StepState.Running;
         Changed?.Invoke();
@@ -298,8 +307,8 @@ public class PlanRunner
     /// and so is anything on a free step, or a practice page as it is.
     /// </summary>
     public bool WouldLeaveStep(PracticeAddress? to) =>
-        Current is { } s && s.Kind != PlanStepKind.Free && to?.Opens is { } opens
-        && !(s.Kind == PlanStepKind.Piece && opens is OpensPiece p && p.PieceId == s.PieceId);
+        Current is { } s && s is not FreeStep && to?.Opens is { } opens
+        && !(s is PieceStep step && opens is OpensPiece p && p.PieceId == step.PieceId);
 
     /// <summary>
     /// Before opening <paramref name="to"/> (the Metronome's picker, a piece's practise buttons…): if it would leave the
@@ -340,7 +349,7 @@ public class PlanRunner
     private bool OnPracticePage(PracticePage page) => Routes.ParsePractice(Path)?.Page == page;
 
     /// <summary>The step's intervals, pinned on the clock: the step lasts exactly that long, on the Metronome or the Timer.</summary>
-    private Task PinIntervalsAsync(PlanStep s) => _clock.PinAsync(new Intervals(true, s.WorkSec, s.RestSec, s.Rounds));
+    private Task PinIntervalsAsync(WorkStep s) => _clock.PinAsync(new Intervals(true, s.WorkSec, s.RestSec, s.Rounds));
 
     private async Task UnpinAsync()
     {
@@ -356,8 +365,8 @@ public class PlanRunner
     {
         var log = _session.BuildLog();
         log.Source = LogSource.Plan;
-        if (step.SectionId != null) log.SectionId = step.SectionId;
-        if (step.Kind == PlanStepKind.Free) log.DurationSec = Stats.WholeSeconds(FreeUnloggedSec);
+        if (step is PieceStep { SectionId: { } section }) log.SectionId = section;
+        if (step is FreeStep) log.DurationSec = Stats.WholeSeconds(FreeUnloggedSec);
         return log;
     }
 
@@ -365,7 +374,7 @@ public class PlanRunner
     private async Task<bool> LogStepAsync(PlanStep step, bool ask)
     {
         var log = StepLog(step);
-        if (ask) return await _settler.LogAsync(log, pieceFixed: step.Kind == PlanStepKind.Piece && log.PieceId != null);
+        if (ask) return await _settler.LogAsync(log, pieceFixed: step is PieceStep && log.PieceId != null);
         await _settler.SaveAsync(log, string.Format(Strings.Practice_LoggedOf, Format.Clock(log.DurationSec ?? 0), Describe(step)));
         return true;
     }
@@ -376,7 +385,7 @@ public class PlanRunner
     /// </summary>
     private async Task SettleFinishedAsync(PlanStep step)
     {
-        if (UnloggedSec >= 1 && !await LogStepAsync(step, ask: !_store.Settings.AutoLogPlanSteps || step.Kind == PlanStepKind.Free))
+        if (UnloggedSec >= 1 && !await LogStepAsync(step, ask: !_store.Settings.AutoLogPlanSteps || step is FreeStep))
             await _settler.DiscardAsync();
         await AdvanceAsync();
     }
@@ -405,8 +414,7 @@ public class PlanRunner
     /// </summary>
     private async Task LoadStepAsync(bool navigate, bool autoStartRest, bool autoStartPiece = false, bool restoring = false)
     {
-        var s = Current;
-        if (s == null) { await EndAsync(true); return; }
+        if (Current is not { } s) { await EndAsync(true); return; }
         // a new step: whatever was playing belongs to the last one (and practice pages ask before you leave them while running)
         if (navigate && _clock.IsRunning) await _clock.StopAsync();
         State = StepState.Ready;
@@ -414,40 +422,45 @@ public class PlanRunner
         if (!restoring) FreeBankedSec = FreeLoggedSec = 0;
         await SaveRunAsync();
         // Log practice: of the step's piece on a piece step, nothing in a rest, anything on a free step
-        if (s.Kind == PlanStepKind.Free) _settler.UnpinLogs();
-        else _settler.PinLogs(s.Kind == PlanStepKind.Rest ? LogPin.Rest : new LogPin(s.PieceId, s.SectionId));
-        if (s.Kind == PlanStepKind.Free)
+        switch (s)
+        {
+            case FreeStep: _settler.UnpinLogs(); break;
+            case RestStep: _settler.PinLogs(LogPin.Rest); break;
+            case PieceStep p: _settler.PinLogs(new LogPin(p.PieceId, p.SectionId)); break;
+        }
+        if (s is FreeStep free)
         {
             // only the intervals are pinned: the rest is the user's own settings, with whatever's loaded
             await UnpinAsync();
-            await PinIntervalsAsync(s);
+            await PinIntervalsAsync(free);
             if (navigate && Routes.ParsePractice(Path) == null) _nav.NavigateTo(StepUrl(s));
             Changed?.Invoke();
             if (autoStartPiece) await StartStepAsync();
             return;
         }
-        if (s.Kind == PlanStepKind.Rest)
+        if (s is not PieceStep step)
         {
+            // a rest
             await UnpinAsync();
             if (navigate) _nav.NavigateTo(StepUrl(s));
             Changed?.Invoke();
             if (autoStartRest) await StartStepAsync(); // rests start straight away
             return;
         }
-        var piece = _store.GetPiece(s.PieceId);
+        var piece = _store.GetPiece(step.PieceId);
         if (piece == null) { Changed?.Invoke(); return; } // piece deleted: user can skip
-        if (s.Mode == StepMode.Metronome)
+        if (step.Mode == StepMode.Metronome)
         {
-            await _metro.LoadPieceAsync(piece, s.SectionId);
+            await _metro.LoadPieceAsync(piece, step.SectionId);
             // a step on one section stays on it, whatever the piece usually does
-            if (s.SectionId != null && _metro.PlayThrough) await _metro.SetPlaybackAsync(false, _metro.Loop, remember: false);
+            if (step.SectionId != null && _metro.PlayThrough) await _metro.SetPlaybackAsync(false, _metro.Loop, remember: false);
         }
-        else await _session.LoadPieceAsync(piece, s.SectionId);
+        else await _session.LoadPieceAsync(piece, step.SectionId);
         if (!restoring) _session.Clear();
         await UnpinAsync(); // the last step's tempo isn't this one's
-        await PinIntervalsAsync(s);
-        if (s.Mode == StepMode.Metronome)
-            await _metro.PinTrainingAsync(s.StartTempo, s.TrainerSettings());
+        await PinIntervalsAsync(step);
+        if (step.Mode == StepMode.Metronome)
+            await _metro.PinTrainingAsync(step.StartTempo, step.TrainerSettings());
         if (navigate) _nav.NavigateTo(StepUrl(s));
         Changed?.Invoke();
         if (autoStartPiece) await StartStepAsync();
@@ -458,9 +471,8 @@ public class PlanRunner
 
     private async Task OnClockFinishedAsync(FinishReason reason)
     {
-        var s = Current;
-        if (s == null || State != StepState.Running) return;
-        if (s.Kind == PlanStepKind.Rest)
+        if (Current is not { } s || State != StepState.Running) return;
+        if (s.IsRest)
         {
             if (reason == FinishReason.Rest) await AdvanceAsync();
             return;
@@ -486,7 +498,7 @@ public class PlanRunner
 
     private async Task OnClockBankedAsync(double sec)
     {
-        if (Current is not { Kind: PlanStepKind.Free } || State != StepState.Running) return;
+        if (Current is not FreeStep || State != StepState.Running) return;
         FreeBankedSec += sec;
         await SaveRunAsync();
     }

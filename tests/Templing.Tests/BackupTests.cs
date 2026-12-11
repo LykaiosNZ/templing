@@ -15,7 +15,7 @@ public class BackupTests
             db.Seed("groups", group);
             db.Seed("logs", new PracticeLog { PieceId = piece.Id, PieceName = piece.Name, Value = 100, ValueMin = 90, Effort = 2 });
             db.Seed("presets", new MetronomePreset { Name = "Odd" });
-            db.Seed("plans", new PracticePlan { Steps = [new PlanStep { PieceId = piece.Id, Trainer = new() { Enabled = true, Start = 90, End = 130 } }] });
+            db.Seed("plans", new PracticePlan { Steps = [new PieceStep { PieceId = piece.Id, Trainer = new() { Enabled = true, Start = 90, End = 130 } }] });
             db.Seed("settings", new AppSettings { WeeklyGoalMin = 99, DarkMode = false });
         });
         return store;
@@ -191,7 +191,7 @@ public class BackupTests
         Assert.Equal((piece.Id, "Spain", 100, 90, 2), (log.PieceId, log.PieceName, log.Value, log.ValueMin, log.Effort));
 
         Assert.Equal("Odd", Assert.Single(store.Presets).Name);
-        var step = Assert.Single(Assert.Single(store.Plans).Steps);
+        var step = Assert.Single(Assert.Single(store.Plans).Steps).Piece();
         Assert.Equal(piece.Id, step.PieceId);
         // the step's trainer: a bool and flat fields before format 7, so the samples before it have the defaults
         Assert.Equal((true, format >= 7 ? 90 : 80, format >= 7 ? 130 : 120), (step.Trainer.Enabled, step.Trainer.Start, step.Trainer.End));

@@ -43,8 +43,11 @@ public static class Backup
     ///     "TrainerEnd"… fields), the settings' "Volume" and "Timer" moved up out of "Metronome", and a piece's, a
     ///     custom metronome's and the free metronome's sections, playback and click are one tempo map ("Map",
     ///     "FreeMap"), and plan steps', intervals' and the trainer's times are whole seconds, not minutes (RowUpgrades).
+    /// 8 = a plan step has only its own kind's fields (a rest no piece, trainer or rounds; a free step no piece or
+    ///     trainer), a rest's length is "DurationSec" (it was "WorkSec"), and a step's trainer has no "DurationSec" or
+    ///     "StopAtEnd" (RowUpgrades).
     /// </summary>
-    public const int Format = 7;
+    public const int Format = 8;
 
     /// <summary>The oldest format that still restores. Never raise it: that breaks people's backups.</summary>
     public const int OldestSupported = 3;
@@ -69,6 +72,10 @@ public static class Backup
             { section.Remove("Meter"); section.Remove("Division"); }
             foreach (var log in Rows(b["Logs"])) log.Remove("ValueText");
             foreach (var step in Rows(b["Plans"], "Steps")) step.Remove("IntervalText");
+        },
+        [7] = b =>        // plan steps keep only their own kind's fields, as IndexedDB's do
+        {
+            foreach (var plan in Rows(b["Plans"])) RowUpgrades.Plan(plan);
         },
     };
 

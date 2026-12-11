@@ -15,6 +15,9 @@ public static class RowUpgrades
     /// <c>TrainerStart</c>, <c>TrainerEnd</c>, <c>TrainerMode</c>, <c>TrainerSteps</c>, <c>TrainerEveryBars</c>); it's
     /// now one <c>Trainer</c> object with the trainer settings' own names. Its times (<c>Minutes</c>, <c>RestMin</c>) are
     /// whole seconds (<c>WorkSec</c>, <c>RestSec</c>).
+    /// A plan (backup format 8): every step had every kind's fields. A rest's length is <c>DurationSec</c> (it was
+    /// <c>WorkSec</c>), and a step keeps only its own kind's fields (<see cref="PlanStep"/>); a step's trainer has no
+    /// length or stop, which come from the step.
     /// </summary>
     public static bool Plan(JsonObject plan)
     {
@@ -30,11 +33,40 @@ public static class RowUpgrades
     static readonly (string Old, string New)[] TrainerFields =
         [("TrainerStart", "Start"), ("TrainerEnd", "End"), ("TrainerMode", "Mode"), ("TrainerSteps", "Steps"), ("TrainerEveryBars", "EveryBars")];
 
-    static bool Step(JsonObject step)
+    static bool Step(JsonObject step) => Fields(step) | OwnKind(step);
+
+    // what a piece step doesn't have, and what a free step doesn't have on top of that
+    static readonly string[] NotFree = ["PieceId", "SectionId", "Mode", "StartTempo", "Trainer"];
+    static readonly string[] NotRest = [.. NotFree, "Rounds", "RestSec"];
+
+    /// <summary>Format 8: a step keeps only its own kind's fields; a rest's length is its <c>DurationSec</c>.</summary>
+    static bool OwnKind(JsonObject step)
+    {
+        var changed = false;
+        if (step["Kind"] is null) { step["Kind"] = "Piece"; changed = true; } // the default kind, when it went unwritten
+        switch (step["Kind"]?.GetValue<string>())
+        {
+            case "Rest":
+                if (step["WorkSec"] is { } length && !step.ContainsKey("DurationSec")) step["DurationSec"] = length.DeepClone();
+                changed |= step.Remove("WorkSec");
+                foreach (var f in NotRest) changed |= step.Remove(f);
+                break;
+            case "Free":
+                foreach (var f in NotFree) changed |= step.Remove(f);
+                break;
+            case "Piece" when step["Trainer"] is JsonObject trainer:
+                changed |= trainer.Remove("DurationSec") | trainer.Remove("StopAtEnd");
+                break;
+        }
+        return changed;
+    }
+
+    static bool Fields(JsonObject step)
     {
         var changed = ToSeconds(step, "Minutes", "WorkSec") | ToSeconds(step, "RestMin", "RestSec")
             | step.Remove("WorkMinutes") | step.Remove("TotalMinutes"); // worked out, never read: written out by mistake
-        var flat = step["Trainer"] is not JsonObject || TrainerFields.Any(f => step.ContainsKey(f.Old));
+        // flat: the "Trainer" bool and its fields beside it (a step with no trainer at all is a free step or a rest)
+        var flat = step["Trainer"] is JsonValue || TrainerFields.Any(f => step.ContainsKey(f.Old));
         if (!flat) return ToSeconds(step["Trainer"] as JsonObject, "DurationMin", "DurationSec") | changed;
         var trainer = new JsonObject { ["Enabled"] = step["Trainer"] is JsonValue on && on.TryGetValue<bool>(out var b) && b };
         foreach (var (old, name) in TrainerFields)

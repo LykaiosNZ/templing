@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Templing.Models;
@@ -330,41 +331,36 @@ public static class Effort
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum PlanStepKind { Piece, Rest, Free }
-
-[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum StepMode { Metronome, Timer }
 
-/// <summary>One step of a practice plan: practise a piece for a while, rest, or practise freely (anything, metronome or timer, the piece chosen when it's logged; only its intervals are set).</summary>
-public class PlanStep
+/// <summary>
+/// One step of a practice plan, one of three kinds, each with only its own fields: practise a piece
+/// (<see cref="PieceStep"/>), practise freely (<see cref="FreeStep"/>), or rest (<see cref="RestStep"/>). Stored with
+/// its kind as <c>"Kind"</c> (<see cref="PlanStepConverter"/>). Read one with a <c>switch</c> over the three.
+/// </summary>
+[JsonConverter(typeof(PlanStepConverter))]
+public union PlanStep(PieceStep, FreeStep, RestStep)
 {
-    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
-    public PlanStepKind Kind { get; set; } = PlanStepKind.Piece;
-    public string? PieceId { get; set; }
-    /// <summary>Optional part/section of the piece to practise.</summary>
-    public string? SectionId { get; set; }
-    public StepMode Mode { get; set; } = StepMode.Metronome;
-    /// <summary>Work seconds per round (or the rest's length, for rest steps).</summary>
+    public string Id => this switch { PieceStep s => s.Id, FreeStep s => s.Id, RestStep s => s.Id };
+
+    /// <summary>How long the step takes, rests between rounds included, in seconds.</summary>
+    public int TotalSec => this switch { PieceStep s => s.TotalSec, FreeStep s => s.TotalSec, RestStep s => s.DurationSec };
+
+    /// <summary>A piece or free step's work intervals; null for a rest.</summary>
+    public WorkStep? Work => this switch { PieceStep s => s, FreeStep s => s, RestStep => null };
+
+    public bool IsRest => this is RestStep;
+}
+
+/// <summary>What a piece step and a free step share: rounds of work, with a rest between them.</summary>
+public abstract class WorkStep
+{
+    public string Id { get; set; } = PlanSteps.NewId();
+    /// <summary>Work seconds per round.</summary>
     public int WorkSec { get; set; } = 600;
     public int Rounds { get; set; } = 1;
     /// <summary>Rest between rounds, in seconds.</summary>
     public int RestSec { get; set; }
-
-    // ---- tempo (metronome steps), in the piece's unit (bpm or %)
-    /// <summary>Tempo to start at. Null = where the piece opens (its Start at, else the low end of the last session).</summary>
-    public double? StartTempo { get; set; }
-    /// <summary>
-    /// Speed trainer for this step only (when <see cref="TrainingSettings.Enabled"/>): its Start, End, Mode, Steps and
-    /// EveryBars. Its length is the step's work time and it never stops the step at the end (<see cref="TrainerSettings"/>).
-    /// </summary>
-    public TrainingSettings Trainer { get; set; } = new();
-
-    /// <summary>The trainer as it plays in this step: Over time runs across the step's work time, and the step's end is what stops it.</summary>
-    public TrainingSettings TrainerSettings() => new()
-    {
-        Enabled = Trainer.Enabled, Start = Trainer.Start, End = Trainer.End, Mode = Trainer.Mode, Steps = Trainer.Steps,
-        EveryBars = Trainer.EveryBars, Increment = Trainer.Increment, DurationSec = TotalWorkSec, StopAtEnd = false,
-    };
 
     /// <summary>The work time over every round, in seconds.</summary>
     [JsonIgnore]
@@ -372,7 +368,103 @@ public class PlanStep
 
     /// <summary>How long the step takes, rests between rounds included, in seconds.</summary>
     [JsonIgnore]
-    public int TotalSec => Kind == PlanStepKind.Rest ? WorkSec : TotalWorkSec + RestSec * Math.Max(0, Rounds - 1);
+    public int TotalSec => TotalWorkSec + RestSec * Math.Max(0, Rounds - 1);
+}
+
+/// <summary>Practise a piece (or one of its sections) for a while, on the Metronome or the Timer.</summary>
+public sealed class PieceStep : WorkStep
+{
+    /// <summary>The piece. Null only in plans from before a step had to have one: the plan can't be saved until it's picked.</summary>
+    public string? PieceId { get; set; }
+    /// <summary>Optional part/section of the piece to practise.</summary>
+    public string? SectionId { get; set; }
+    public StepMode Mode { get; set; } = StepMode.Metronome;
+
+    // ---- tempo (metronome steps), in the piece's unit (bpm or %)
+    /// <summary>Tempo to start at. Null = where the piece opens (its Start at, else the low end of the last session).</summary>
+    public double? StartTempo { get; set; }
+    /// <summary>Speed trainer for this step only (when <see cref="StepTrainer.Enabled"/>).</summary>
+    public StepTrainer Trainer { get; set; } = new();
+
+    /// <summary>The trainer as it plays in this step: Over time runs across the step's work time, and the step's end is what stops it.</summary>
+    public TrainingSettings TrainerSettings() => new()
+    {
+        Enabled = Trainer.Enabled, Start = Trainer.Start, End = Trainer.End, Mode = Trainer.Mode, Steps = Trainer.Steps,
+        EveryBars = Trainer.EveryBars, Increment = Trainer.Increment, DurationSec = TotalWorkSec, StopAtEnd = false,
+    };
+}
+
+/// <summary>
+/// Free practice: anything, on the Metronome or the Timer, with the step's intervals; the piece is chosen when it's
+/// logged.
+/// </summary>
+public sealed class FreeStep : WorkStep;
+
+/// <summary>A rest: a countdown on the Timer, never practice time.</summary>
+public sealed class RestStep
+{
+    public string Id { get; set; } = PlanSteps.NewId();
+    /// <summary>The rest's length, in seconds.</summary>
+    public int DurationSec { get; set; } = 120;
+}
+
+/// <summary>
+/// A piece step's speed trainer: the trainer settings it keeps (<see cref="TrainingSettings"/> without a length or a
+/// stop, which come from the step: <see cref="PieceStep.TrainerSettings"/>).
+/// </summary>
+public class StepTrainer
+{
+    public StepTrainer Clone() => (StepTrainer)MemberwiseClone();
+    public bool Enabled { get; set; }
+    public double Start { get; set; } = 80;
+    public double End { get; set; } = 120;
+    public RampMode Mode { get; set; } = RampMode.OverTime;
+    public int EveryBars { get; set; } = 4;
+    /// <summary>Before Steps existed: "Change by" for Every N bars (see <see cref="TrainingSettings.Increment"/>).</summary>
+    public double Increment { get; set; } = 2;
+    /// <summary>How many equal jumps from Start to End. Null (old plans): derived, see <see cref="TrainingSettings.StepCount"/>.</summary>
+    public int? Steps { get; set; }
+}
+
+public static class PlanSteps
+{
+    public static string NewId() => Guid.NewGuid().ToString("N")[..8];
+}
+
+/// <summary>
+/// Reads and writes a <see cref="PlanStep"/> as its case's fields plus <c>"Kind"</c> ("Piece", "Free" or "Rest"),
+/// which says which case it is. A row an older build wrote is brought to this shape first (<c>RowUpgrades.Plan</c>).
+/// </summary>
+public sealed class PlanStepConverter : JsonConverter<PlanStep>
+{
+    public override PlanStep Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (JsonNode.Parse(ref reader) is not JsonObject step) throw new JsonException("A plan step is an object.");
+        var kind = step["Kind"] is JsonValue k && k.TryGetValue<string>(out var name) ? name : null;
+        step.Remove("Kind");
+        return kind switch
+        {
+            "Piece" => step.Deserialize<PieceStep>(options)!,
+            "Free" => step.Deserialize<FreeStep>(options)!,
+            "Rest" => step.Deserialize<RestStep>(options)!,
+            _ => throw new JsonException($"Unknown plan step kind: {kind}"),
+        };
+    }
+
+    public override void Write(Utf8JsonWriter writer, PlanStep value, JsonSerializerOptions options)
+    {
+        var (kind, fields) = value switch
+        {
+            PieceStep s => ("Piece", JsonSerializer.SerializeToElement(s, options)),
+            FreeStep s => ("Free", JsonSerializer.SerializeToElement(s, options)),
+            RestStep s => ("Rest", JsonSerializer.SerializeToElement(s, options)),
+        };
+        writer.WriteStartObject();
+        writer.WriteString("Kind", kind);
+        // the kind and id first, as people read it
+        foreach (var field in fields.EnumerateObject().OrderBy(f => f.NameEquals("Id") ? 0 : 1)) field.WriteTo(writer);
+        writer.WriteEndObject();
+    }
 }
 
 /// <summary>An ordered practice routine (warm-up, exercises, songs…).</summary>

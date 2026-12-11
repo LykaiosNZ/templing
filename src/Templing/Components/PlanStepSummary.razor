@@ -12,33 +12,39 @@
     [Parameter, EditorRequired] public PlanStep Step { get; set; } = default!;
     [Parameter] public int Index { get; set; }
 
-    Piece? Piece => Store.GetPiece(Step.PieceId);
-
     /// <summary>A practice step whose piece isn't set or no longer exists.</summary>
-    public static bool IsMissing(PlanStep s, DataStore store) => s.Kind == PlanStepKind.Piece && store.GetPiece(s.PieceId) == null;
+    public static bool IsMissing(PlanStep s, DataStore store) => s is PieceStep p && store.GetPiece(p.PieceId) == null;
+
+    /// <summary>A piece step with no piece chosen yet (only in plans from before a step had to have one).</summary>
+    public static bool NoPiece(PlanStep s) => s is PieceStep { PieceId: null };
 
     bool Missing => IsMissing(Step, Store);
 
     /// <summary>A free practice step's icon (also its Add button's in the plan editor).</summary>
     public const string FreeIcon = Icons.Material.Rounded.MusicNote;
 
-    string Icon => Missing ? Icons.Material.Rounded.WarningAmber
-        : Step.Kind == PlanStepKind.Rest ? Icons.Material.Rounded.SelfImprovement
-        : Step.Kind == PlanStepKind.Free ? FreeIcon
-        : Step.Mode == StepMode.Timer ? Icons.Material.Rounded.HourglassBottom : Mdi.Metronome;
+    string Icon => Missing ? Icons.Material.Rounded.WarningAmber : Step switch
+    {
+        RestStep => Icons.Material.Rounded.SelfImprovement,
+        FreeStep => FreeIcon,
+        PieceStep p => p.Mode == StepMode.Timer ? Icons.Material.Rounded.HourglassBottom : Mdi.Metronome,
+    };
 
-    string IconLabel => Missing ? (Step.PieceId == null ? Strings.PlanStep_NoPiece : Strings.PlanStep_PieceDeleted)
-        : Step.Kind == PlanStepKind.Rest ? Strings.PlanStep_KindRest : Step.Kind == PlanStepKind.Free ? Strings.Log_FreePractice
-        : Step.Mode == StepMode.Timer ? Strings.Nav_Timer : Strings.Nav_Metronome;
+    string IconLabel => Missing ? (NoPiece(Step) ? Strings.PlanStep_NoPiece : Strings.PlanStep_PieceDeleted) : Step switch
+    {
+        RestStep => Strings.PlanStep_KindRest,
+        FreeStep => Strings.Log_FreePractice,
+        PieceStep p => p.Mode == StepMode.Timer ? Strings.Nav_Timer : Strings.Nav_Metronome,
+    };
 
-    string Name => Step.Kind == PlanStepKind.Piece && Step.PieceId == null ? Strings.PlanStep_NoPiece : Runner.Describe(Step);
+    string Name => NoPiece(Step) ? Strings.PlanStep_NoPiece : Runner.Describe(Step);
 
     string Meta
     {
         get
         {
-            var time = Step.Kind == PlanStepKind.Rest ? Format.SetLength(Step.WorkSec) : Step.IntervalText;
-            var tempo = Step.TempoText(Piece?.Unit ?? TempoUnit.Bpm);
+            var time = Step.IsRest ? Format.SetLength(Step.TotalSec) : Step.IntervalText;
+            var tempo = Step is PieceStep p ? p.TempoText(Store.GetPiece(p.PieceId)?.Unit ?? TempoUnit.Bpm) : "";
             return tempo.Length > 0 ? $"{time} · {tempo}" : time;
         }
     }

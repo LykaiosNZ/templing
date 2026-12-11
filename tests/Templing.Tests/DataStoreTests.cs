@@ -318,8 +318,8 @@ public class DataStoreTests
         }));
         var steps = Assert.Single(store.Plans).Steps;
         Assert.Equal((true, 90, 110, RampMode.EveryNBars, 4, 2),
-            (steps[0].Trainer.Enabled, steps[0].Trainer.Start, steps[0].Trainer.End, steps[0].Trainer.Mode, steps[0].Trainer.Steps, steps[0].Trainer.EveryBars));
-        Assert.False(steps[1].Trainer.Enabled);
+            (steps[0].Piece().Trainer.Enabled, steps[0].Piece().Trainer.Start, steps[0].Piece().Trainer.End, steps[0].Piece().Trainer.Mode, steps[0].Piece().Trainer.Steps, steps[0].Piece().Trainer.EveryBars));
+        Assert.False(steps[1].Piece().Trainer.Enabled);
 
         var row = js.Db.Stores["plans"]["p"]["Steps"]![0]!.AsObject();
         Assert.False(row.ContainsKey("TrainerStart"));
@@ -388,7 +388,7 @@ public class DataStoreTests
                 TimerIntervalPresets = new[] { new { WorkMin = 0.5, RestMin = 0.25, Rounds = 8 } },
             });
         });
-        var step = Assert.Single(Assert.Single(store.Plans).Steps);
+        var step = Assert.Single(Assert.Single(store.Plans).Steps).Work();
         Assert.Equal((123, 30, 3), (step.WorkSec, step.RestSec, step.Rounds));
         var s = store.Settings;
         Assert.Equal((123, 60), (s.Metronome.Interval.WorkSec, s.Metronome.Interval.RestSec));
