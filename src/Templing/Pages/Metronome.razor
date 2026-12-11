@@ -15,7 +15,7 @@
 @inject ISnackbar Snackbar
 @inject PlanRunner Runner
 
-<PageTitle>@(Session.Source == PracticeSource.Free ? Strings.Metronome_Free : $"{Session.Title} · {Strings.Nav_Metronome}") · Templing</PageTitle>
+<PageTitle>@(Session.IsFree ? Strings.Metronome_Free : $"{Session.Title} · {Strings.Nav_Metronome}") · Templing</PageTitle>
 
 <PracticeGuard Page="PracticePage.Metronome" Title="@Strings.Guard_StopMetronome" Text="@Strings.Guard_StopsMetronome" Settle="!Runner.Active" AskedElsewhere="Runner.WouldLeaveStep" />
 <PracticeKeys Start="Metro.StartAsync" />
@@ -23,12 +23,12 @@
 
 <div class="page-head practice-head">
     <div>
-        @if (Session.Source != PracticeSource.Free)
+        @if (!Session.IsFree)
         {
-            <MudText Typo="Typo.overline" Class="muted hide-phone">@SourceLabel</MudText>
+            <MudText Typo="Typo.overline" Class="muted hide-phone">@Session.Current.Label</MudText>
         }
-        <h1 class="page-title" tabindex="-1">@(Session.Source == PracticeSource.Free ? Strings.Metronome_Free : Session.Title)</h1>
-        @if (Session.Piece is { } piece && Session.Source == PracticeSource.Piece)
+        <h1 class="page-title" tabindex="-1">@(Session.IsFree ? Strings.Metronome_Free : Session.Title)</h1>
+        @if (Session.Piece is { } piece)
         {
             var st = Store.StatsFor(piece);
             @* phones: just the name, so the stage gets the room *@
@@ -250,7 +250,7 @@
         {
             <div class="rail-src">
                 <SourcePicker Label="@Strings.Nav_Metronome" BrowseTitle="@Strings.Metronome_LoadInto" FreeLabel="@Strings.Metronome_Free" Key="@SourceKey" Presets="true" Sections="true" OnPick="LoadSource" />
-                @if (Session.Source == PracticeSource.Preset)
+                @if (Session.Preset != null)
                 {
                     <MoreMenu AriaLabel="@string.Format(Strings.Common_MoreFor, Session.Title)" Variant="Variant.Outlined" Placement="Placement.Left">
                         <MudMenuItem Icon="@Icons.Material.Rounded.Save" OnClick="() => AfterMenu(SavePreset)">@Strings.Metronome_SaveChanges</MudMenuItem>
@@ -259,7 +259,7 @@
                         <MudMenuItem Icon="@Icons.Material.Rounded.Delete" IconColor="Color.Error" OnClick="() => AfterMenu(DeletePreset)">@Strings.Common_DeleteMenu</MudMenuItem>
                     </MoreMenu>
                 }
-                else if (Session.Source == PracticeSource.Free)
+                else if (Session.IsFree)
                 {
                     <MudTooltip Text="@Strings.Metronome_SaveAs" Placement="Placement.Left">
                         <MudIconButton Icon="@Icons.Material.Rounded.Save" Variant="Variant.Outlined" aria-label="@Strings.Metronome_SaveAs" OnClick="SavePreset" />
@@ -268,7 +268,7 @@
             </div>
         }
 
-        @if (Session.Source == PracticeSource.Free)
+        @if (Session.IsFree)
         {
             var fs = Metro.Sections[0];
             <RailSection Title="@Strings.Meter_Label" Icon="@Icons.Material.Rounded.MusicNote">
@@ -339,7 +339,7 @@
     Intervals? LockedIntervals => Clock.Pinned ?? (Runner.Active ? Metro.EffectiveIntervals : null);
     bool IntervalsLocked => LockedIntervals != null;
     string LockedNote => Clock.IntervalsPinned ? Strings.Plan_SetByStep : Strings.Plan_LockedWhileRunning;
-    bool HasScore => Session.Source == PracticeSource.Piece && Session.Piece is { ScoreFileId: not null };
+    bool HasScore => Session.Piece is { ScoreFileId: not null };
 
     int CurStep => Metro.PlayingStep;
     string SectionLabel(int i) => i >= 0 && i < Metro.Sections.Count ? $"{i + 1}. {Metro.Sections[i].Name}" : "";
@@ -353,13 +353,6 @@
 
     /// <summary>What a section plays at now: its own tempo times the speed.</summary>
     double PlayingTempo(Section s) => s.Bpm * Factor;
-
-    string SourceLabel => Session.Source switch
-    {
-        PracticeSource.Piece => Session.Piece?.Type.Label() ?? "",
-        PracticeSource.Preset => Strings.Metronome_SourceCustom,
-        _ => Strings.Metronome_SourceFree
-    };
 
     bool SessionEnded => !Runner.Active && !Metro.IsRunning && Session.ActiveSec >= 1;
     string? SessionDetail => Metro.SessionMax is null ? null : SessionRange + (Metro.Unit == TempoUnit.Percent ? "" : Strings.Unit_BpmSuffix);
@@ -410,7 +403,7 @@
             case OpensPreset open:
                 var p = Store.Presets.FirstOrDefault(x => x.Id == open.PresetId);
                 if (p == null) { Nav.NavigateTo(Routes.Metronome); return; }
-                if (Session.Preset?.Id != p.Id || Session.Source != PracticeSource.Preset) await Metro.LoadPresetAsync(p);
+                if (Session.WouldReplace(open)) await Metro.LoadPresetAsync(p);
                 break;
             case OpensFree:
                 await Metro.LoadFreeAsync();
@@ -448,7 +441,7 @@
 
     async Task SavePreset()
     {
-        if (Session.Source == PracticeSource.Preset && Session.Preset is { } p)
+        if (Session.Preset is { } p)
         {
             await Presets.SaveChangesAsync(p);
             Snackbar.Add(string.Format(Strings.Common_Saved, p.Name), Severity.Success);
@@ -474,12 +467,7 @@
     }
 
     /// <summary>The source picker's key for what's loaded.</summary>
-    string SourceKey => Session.Source switch
-    {
-        PracticeSource.Preset => $"preset:{Session.Preset?.Id}",
-        PracticeSource.Piece => $"piece:{Session.Piece?.Id}",
-        _ => "free",
-    };
+    string SourceKey => SourceOption.KeyOf(Session.Opens);
 
     void LoadSource(string key)
     {

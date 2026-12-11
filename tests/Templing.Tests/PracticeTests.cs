@@ -36,7 +36,7 @@ public class PracticeTests
 
         var after = await Practice.StartAsync(js, store);
         await after.Session.RestoreAsync();
-        Assert.Equal(PracticeSource.Piece, after.Session.Source);
+        Assert.IsType<PieceSource>(after.Session.Current);
         Assert.Equal("a", after.Session.Piece!.Id);
         Assert.Equal("s2", after.Session.SectionId);
         Assert.Equal(60, after.Session.ActiveSec);
@@ -127,7 +127,7 @@ public class PracticeTests
 
         var after = await Practice.StartAsync(js, store);
         await after.Session.RestoreAsync();
-        Assert.Equal(PracticeSource.Free, after.Session.Source);
+        Assert.True(after.Session.IsFree);
         Assert.Equal(0, after.Session.ActiveSec);
         Assert.Null(Saved(js));
     }
@@ -294,7 +294,7 @@ public class PracticeTests
         var piece = new Piece { Id = "a", Name = "A", StartTempo = 90, Map = { Sections = [new Section { Bpm = 120 }, new Section { Bpm = 100 }] } };
         var (p, store, _) = await Init(piece);
         await p.Session.LoadPieceAsync(store.GetPiece("a")!);
-        Assert.Equal(PracticeSource.Piece, p.Session.Source);
+        Assert.IsType<PieceSource>(p.Session.Current);
         Assert.Equal(2, p.Metro.Sections.Count);
         Assert.Equal(90, p.Metro.Value);
     }
@@ -316,13 +316,15 @@ public class PracticeTests
     public async Task Loading_another_piece_or_metronome_would_replace_the_session_but_the_same_one_wouldn_t()
     {
         var (p, store, _) = await Init(new Piece { Id = "a", Name = "A" });
-        Assert.False(p.Session.WouldReplace(PracticeSource.Free, null));
-        Assert.True(p.Session.WouldReplace(PracticeSource.Piece, "a"));
+        Assert.False(p.Session.WouldReplace(new OpensFree()));
+        Assert.True(p.Session.WouldReplace(new OpensPiece("a", null)));
         await p.Session.LoadPieceAsync(store.GetPiece("a")!);
-        Assert.False(p.Session.WouldReplace(PracticeSource.Piece, "a"));
-        Assert.True(p.Session.WouldReplace(PracticeSource.Piece, "b"));
-        Assert.True(p.Session.WouldReplace(PracticeSource.Preset, "a"));
-        Assert.True(p.Session.WouldReplace(PracticeSource.Free, null));
+        Assert.False(p.Session.WouldReplace(new OpensPiece("a", null)));
+        Assert.True(p.Session.WouldReplace(new OpensPiece("b", null)));
+        Assert.True(p.Session.WouldReplace(new OpensPreset("a")));
+        Assert.True(p.Session.WouldReplace(new OpensFree()));
+        Assert.False(p.Session.WouldReplace(new OpensPiece("a", "another section")));
+        Assert.False(p.Session.WouldReplace(null)); // the page as it is
     }
 
     [Fact]

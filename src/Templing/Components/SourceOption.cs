@@ -16,6 +16,14 @@ public sealed record SourceOption(SourceKind Kind, string Id, string Name)
         _ => "free",
     };
 
+    /// <summary>The key of what an address opens (a piece's, without its section).</summary>
+    public static string KeyOf(PracticeOpens opens) => opens switch
+    {
+        OpensPiece p => $"piece:{p.PieceId}",
+        OpensPreset p => $"preset:{p.PresetId}",
+        _ => "free",
+    };
+
     public static SourceOption For(Piece p) => new(SourceKind.Piece, p.Id, p.Name);
     public static SourceOption For(MetronomePreset p) => new(SourceKind.Preset, p.Id, p.Name);
 

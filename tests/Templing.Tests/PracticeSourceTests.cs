@@ -64,7 +64,7 @@ public class PracticeSourceTests
         Assert.Equal($"128{Strings.Unit_BpmSuffix} · 4/4", presets.SuggestedName());
 
         var saved = await presets.SaveAsAsync("Mine");
-        Assert.Equal(PracticeSource.Preset, p.Session.Source);
+        Assert.IsType<PresetSource>(p.Session.Current);
         Assert.Same(saved, Assert.IsType<PresetSource>(p.Session.Current).Preset);
         Assert.Equal(128, store.Presets.Single().Map.Sections[0].Bpm);
         Assert.Equal(["Mine"], presets.NamesTaken());

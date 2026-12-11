@@ -35,7 +35,7 @@
                 <MudText Typo="Typo.body2" Class="muted">@string.Format(Strings.Timer_LastStepOf, Runner.Plan?.Name)</MudText>
             }
         }
-        else if (Session.Piece is { } it && Session.Source == PracticeSource.Piece)
+        else if (Session.Piece is { } it)
         {
             <MudText Typo="Typo.overline" Class="muted hide-phone">@it.Type.Label()</MudText>
             <h1 class="page-title" tabindex="-1">@it.Name</h1>
