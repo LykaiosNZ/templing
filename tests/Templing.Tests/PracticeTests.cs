@@ -50,6 +50,18 @@ public class PracticeTests
         Assert.True(p.Session.IsFree);
     }
 
+    [Fact]
+    public async Task A_deleted_piece_s_address_loads_nothing_even_while_it_s_still_loaded()
+    {
+        var piece = new Piece { Id = "a", Name = "A", Map = { Sections = [new Section { Id = "s1", Bpm = 100 }, new Section { Id = "s2", Bpm = 100 }] } };
+        var (p, store, _) = await Init(piece);
+        await p.Metro.OpenAsync(new OpensPiece("a", null));
+        await store.DeletePieceAsync(store.GetPiece("a")!, deleteLogs: false);
+
+        Assert.False(await p.Metro.OpenAsync(new OpensPiece("a", "s2")));
+        Assert.False(await p.Metro.OpenAsync(new OpensPiece("a", null)));
+    }
+
     // ---- Log practice ----
 
     [Fact]

@@ -203,7 +203,8 @@ public class MetronomeService : IAsyncDisposable
     /// </summary>
     public async Task<bool> OpenAsync(PracticeOpens? opens)
     {
-        if (opens is OpensPiece { SectionId: { } sectionId } open && !session.WouldReplace(open))
+        if (opens is OpensPiece { SectionId: { } sectionId } open && !session.WouldReplace(open)
+            && store.GetPiece(open.PieceId) != null) // deleted while loaded: as any deleted piece's address
         {
             await SetStepAsync(Math.Max(0, _map.Sections.FindIndex(s => s.Id == sectionId)));
             return true;
