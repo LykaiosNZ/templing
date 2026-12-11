@@ -19,6 +19,26 @@ public class PracticeTests
         JsonDocument.Parse((string)js.Modules["./js/metronome.js"].Calls.Last(c => c.fn == "configure").args[0]!).RootElement;
     static object? LastStart(FakeJs js) => Clock(js).Calls.Last(c => c.fn == "start").args[0];
 
+    // ---- Log practice ----
+
+    [Fact]
+    public async Task Log_practice_logs_the_session_or_else_a_new_log_of_the_loaded_piece()
+    {
+        var (p, store, _) = await Init(new Piece { Id = "a", Name = "A" });
+        await p.Metro.LoadPieceAsync(store.GetPiece("a")!);
+        p.Prompts.SaveLogs = false;
+
+        await p.Settler.LogPracticeAsync();
+        Assert.Equal("a", p.Prompts.Logs[^1].PieceId);
+        Assert.Null(p.Prompts.Logs[^1].DurationSec); // a new log, nothing practised
+        Assert.False(p.Prompts.PieceFixed[^1]);
+
+        await p.Metro.StartAsync();
+        p.Playing(40);
+        await p.Settler.LogPracticeAsync();
+        Assert.Equal(40, p.Prompts.Logs[^1].DurationSec); // the session's
+    }
+
     // ---- kept through a refresh ----
 
     static SavedPractice? Saved(FakeJs js) => js.Db.Row<SavedPractice>("session", PracticeSession.SavedKey);

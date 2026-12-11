@@ -51,14 +51,16 @@ public sealed class FakePrompts(DataStore store) : IPracticePrompts
     public bool? LogOrDiscard { get; set; }
     public bool Confirm { get; set; }
 
-    /// <summary>Every log the log dialog was shown, every question's title, and everything said.</summary>
+    /// <summary>Every log the log dialog was shown (and whether its piece was fixed), every question's title, and everything said.</summary>
     public List<PracticeLog> Logs { get; } = [];
+    public List<bool> PieceFixed { get; } = [];
     public List<string> Asked { get; } = [];
     public List<string> Said { get; } = [];
 
     public async Task<bool> LogAsync(PracticeLog log, bool pieceFixed = false)
     {
         Logs.Add(log);
+        PieceFixed.Add(pieceFixed);
         if (SaveLogs) await store.SaveLogAsync(log);
         return SaveLogs;
     }

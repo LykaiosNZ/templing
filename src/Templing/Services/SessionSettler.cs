@@ -16,6 +16,16 @@ public enum Settled
 }
 
 /// <summary>
+/// What Log practice logs while it's pinned from outside (a plan's step, <see cref="SessionSettler.PinLogs"/>): a log
+/// keeps the step's piece (<paramref name="PieceId"/>, on <paramref name="SectionId"/>), or, in a rest, there's nothing
+/// to log (<paramref name="Nothing"/>).
+/// </summary>
+public sealed record LogPin(string? PieceId, string? SectionId = null, bool Nothing = false)
+{
+    public static readonly LogPin Rest = new(null, Nothing: true);
+}
+
+/// <summary>
 /// The questions settling practice asks, answered by the UI (<c>PracticePrompts</c>, in MainLayout). Services never open
 /// a dialog themselves: they ask through this, so they can be tested with a stand-in.
 /// </summary>
@@ -69,6 +79,26 @@ public class SessionSettler
         Say(Strings.Session_Logged);
         return true;
     }
+
+    /// <summary>
+    /// Log practice (its key): the session's log, if it has practice time (which starts it again), else a new log of the
+    /// loaded piece. Pinned (<see cref="PinLogs"/>, a plan's step), a log keeps the step's piece, and a rest has nothing to log.
+    /// </summary>
+    public async Task LogPracticeAsync()
+    {
+        if (_pin is { Nothing: true }) return;
+        var pinned = _store.GetPiece(_pin?.PieceId); // null if its piece was deleted: logged as if nothing were pinned
+        if (_session.ActiveSec >= 1) { await LogAsync(pieceFixed: pinned != null); return; }
+        var log = pinned != null ? PracticeLog.For(pinned, _pin!.SectionId) : PracticeLog.For(_session.Piece);
+        if (await Ask.LogAsync(log, pieceFixed: pinned != null)) Say(Strings.Log_Logged);
+    }
+
+    private LogPin? _pin;
+    /// <summary>Log practice has nothing to log (pinned to a rest).</summary>
+    public bool NothingToLog => _pin is { Nothing: true };
+    /// <summary>Pins what Log practice logs (<see cref="LogPin"/>), until unpinned or pinned again.</summary>
+    public void PinLogs(LogPin pin) => _pin = pin;
+    public void UnpinLogs() => _pin = null;
 
     /// <summary>Save a log as it is, without asking (a plan step that logs itself), and say <paramref name="message"/>.</summary>
     public async Task SaveAsync(PracticeLog log, string message)

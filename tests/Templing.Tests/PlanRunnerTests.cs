@@ -443,6 +443,32 @@ public class PlanRunnerTests
         Assert.Equal(0, restored.FreeElapsedSec);
     }
     [Fact]
+    public async Task During_a_plan_Log_practice_keeps_the_step_s_piece_and_has_nothing_to_log_in_a_rest()
+    {
+        var plan = NewPlan();
+        plan.Steps[0].SectionId = "s1";
+        var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", plan); });
+        var p = await Practice.StartAsync(js, store);
+        var runner = p.Runner(store, new FakeNav());
+        p.Prompts.SaveLogs = false;
+        await runner.StartAsync(store.GetPlan("p")!);
+
+        await p.Settler.LogPracticeAsync();
+        Assert.Equal("a", p.Prompts.Logs[^1].PieceId);
+        Assert.Equal("s1", p.Prompts.Logs[^1].SectionId);
+        Assert.True(p.Prompts.PieceFixed[^1]);
+
+        await runner.GoToAsync(1); // a rest
+        Assert.True(p.Settler.NothingToLog);
+        var shown = p.Prompts.Logs.Count;
+        await p.Settler.LogPracticeAsync();
+        Assert.Equal(shown, p.Prompts.Logs.Count);
+
+        await runner.EndAsync();
+        Assert.False(p.Settler.NothingToLog);
+    }
+
+    [Fact]
     public async Task A_stopped_piece_step_s_time_survives_a_refresh()
     {
         var (store, js) = await FakeJs.StoreAsync(db => { db.Seed("pieces", PieceA, PieceB); db.Seed("plans", NewPlan()); });
