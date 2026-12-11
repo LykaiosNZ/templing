@@ -62,10 +62,6 @@ public class PlanRunner
     public PlanStep? Current => Plan != null && Index < Plan.Steps.Count ? Plan.Steps[Index] : null;
     public PlanStep? NextStep => Plan != null && Index + 1 < Plan.Steps.Count ? Plan.Steps[Index + 1] : null;
     public bool IsLast => Plan != null && Index >= Plan.Steps.Count - 1;
-    /// <summary>The current step is a rest: nothing to log.</summary>
-    public bool InRest => Current is { Kind: PlanStepKind.Rest };
-    /// <summary>The current piece step's piece (null for other steps, or if it was deleted): what a log made now is of.</summary>
-    public Piece? StepPiece => Current is { Kind: PlanStepKind.Piece } s ? _store.GetPiece(s.PieceId) : null;
     /// <summary>Step ids that were logged (or completed, for rests) in this run.</summary>
     public HashSet<string> Completed { get; } = new();
     public int Logs { get; private set; }
@@ -243,6 +239,7 @@ public class PlanRunner
     {
         await _clock.StopAsync();
         await UnpinAsync();
+        _settler.UnpinLogs();
         Summary = finished && Plan != null ? new PlanSummary(Plan.Id, Plan.Name, Plan.Steps.Count, Completed.Count, Logs, LoggedSec) : null;
         Plan = null;
         EditedForSession = false;
@@ -411,6 +408,9 @@ public class PlanRunner
         Summary = null;
         if (!restoring) FreeBankedSec = FreeLoggedSec = 0;
         await SaveRunAsync();
+        // Log practice: of the step's piece on a piece step, nothing in a rest, anything on a free step
+        if (s.Kind == PlanStepKind.Free) _settler.UnpinLogs();
+        else _settler.PinLogs(s.Kind == PlanStepKind.Rest ? LogPin.Rest : new LogPin(s.PieceId, s.SectionId));
         if (s.Kind == PlanStepKind.Free)
         {
             // only the intervals are pinned: the rest is the user's own settings, with whatever's loaded
