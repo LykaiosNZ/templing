@@ -66,6 +66,8 @@ public sealed class UpdateCheck(HttpClient http, IJSRuntime js, SettingsService 
         }
         // offline, or not JSON: try again later (anything else is a bug, and FireAndForget reports it)
         catch (Exception e) when (e is HttpRequestException or JsonException or NotSupportedException) { return false; }
+        // HttpClient's timeout is a cancellation too: a stalled fetch tries again later, rather than ending the checks
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return false; }
     }
 
     /// <summary>Reloads the page. A reload revalidates index.html, where an ordinary navigation could reuse the cached copy.</summary>
