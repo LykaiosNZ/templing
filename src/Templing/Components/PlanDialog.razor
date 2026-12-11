@@ -226,7 +226,7 @@
 
     protected override void OnInitialized()
     {
-        _m = System.Text.Json.JsonSerializer.Deserialize<PracticePlan>(System.Text.Json.JsonSerializer.Serialize(Plan, DataStore.Json), DataStore.Json)!;
+        _m = DataStore.Copy(Plan);
         if (IsNew) _m.Name = "";
     }
 

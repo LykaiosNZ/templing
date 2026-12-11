@@ -47,8 +47,7 @@
     async Task SetGroup(string? groupId)
     {
         if (Piece.GroupId == groupId) return;
-        Piece.GroupId = groupId;
-        await Store.SavePieceAsync(Piece);
+        await Store.UpdatePieceAsync(Piece, x => x.GroupId = groupId);
     }
 
     async Task NewGroup()

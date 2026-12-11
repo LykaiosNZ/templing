@@ -116,9 +116,6 @@ public class PracticeSession
     /// <summary>A saved session was taken back after a refresh (<see cref="RestoreAsync"/>): take back what you added to it.</summary>
     public event Action<SavedPractice>? Restored;
 
-    /// <summary>The loaded preset or piece was renamed: tell listeners (page title) to redraw.</summary>
-    public void NotifyTitleChanged() => Changed?.Invoke();
-
     // ------------------------------------------------------------ loading
     /// <summary>
     /// Opening an address that loads <paramref name="opens"/> would start a new session, the time so far gone. False for
@@ -197,15 +194,27 @@ public class PracticeSession
     /// Editing a piece saves a new copy (the piece dialog works on one), so the loaded piece would be the old one, and
     /// saving the playback or click from here would write the old copy back over the edit.
     /// </summary>
-    private void OnStoreChanged() => _fire.Run(AdoptEditedPieceAsync);
+    private void OnStoreChanged() => _fire.Run(AdoptEditedAsync);
 
-    private async Task AdoptEditedPieceAsync()
+    /// <summary>
+    /// What's loaded was saved again (rows are never changed in place: an edit saves a copy): load the copy. An edited
+    /// piece reaches the metronome (<see cref="PieceEdited"/>); a custom metronome only gives its name and click, since
+    /// what plays may differ from it until Save changes.
+    /// </summary>
+    private async Task AdoptEditedAsync()
     {
-        if (Current is not PieceSource { Piece: var piece, SectionId: var sectionId } || _store.GetPiece(piece.Id) is not { } fresh
-            || ReferenceEquals(fresh, piece)) return;
-        Current = new PieceSource(fresh, sectionId, _store);
-        await PieceEdited.RaiseAsync();
-        Changed?.Invoke();
+        switch (Current)
+        {
+            case PieceSource { Piece: var piece, SectionId: var sectionId } when _store.GetPiece(piece.Id) is { } fresh && !ReferenceEquals(fresh, piece):
+                Current = new PieceSource(fresh, sectionId, _store);
+                await PieceEdited.RaiseAsync();
+                Changed?.Invoke();
+                break;
+            case PresetSource { Preset: var preset } when _store.Presets.FirstOrDefault(p => p.Id == preset.Id) is { } fresh && !ReferenceEquals(fresh, preset):
+                Current = new PresetSource(fresh, _store);
+                Changed?.Invoke();
+                break;
+        }
     }
 
     // ------------------------------------------------------------ the session

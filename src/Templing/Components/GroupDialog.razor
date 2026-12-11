@@ -83,7 +83,7 @@
     async Task Save()
     {
         if (Blocker != null) return;
-        var g = Group ?? new PieceGroup();
+        var g = Group is null ? new PieceGroup() : DataStore.Copy(Group);
         g.Name = _name!.Trim();
         g.Colour = _colour;
         await Store.SaveGroupAsync(g);

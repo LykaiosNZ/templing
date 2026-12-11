@@ -250,8 +250,8 @@
 
     async Task ToggleFavourite(Row r)
     {
-        if (r.Piece is { } p) { p.Favourite = !p.Favourite; await Store.SavePieceAsync(p); }
-        else if (r.Preset is { } pr) { pr.Favourite = !pr.Favourite; await Store.SavePresetAsync(pr); }
+        if (r.Piece is { } p) await Store.UpdatePieceAsync(p, x => x.Favourite = !x.Favourite);
+        else if (r.Preset is { } pr) await Store.UpdatePresetAsync(pr, x => x.Favourite = !x.Favourite);
         Refresh();
     }
 

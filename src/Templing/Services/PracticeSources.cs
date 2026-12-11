@@ -106,9 +106,12 @@ public sealed class PieceSource(Piece piece, string? sectionId, DataStore store)
     public async Task SaveAsync(TempoMap map, MapChange change)
     {
         if ((change & (MapChange.Playback | MapChange.Sound)) == 0) return;
-        if (change.HasFlag(MapChange.Playback)) { piece.Map.PlayThrough = map.PlayThrough; piece.Map.Loop = map.Loop; }
-        if (change.HasFlag(MapChange.Sound)) piece.Map.Sound = map.Sound;
-        await store.SavePieceAsync(piece);
+        // a copy, saved: the session then loads it in place of this one (PracticeSession follows an edited piece)
+        await store.UpdatePieceAsync(piece, p =>
+        {
+            if (change.HasFlag(MapChange.Playback)) { p.Map.PlayThrough = map.PlayThrough; p.Map.Loop = map.Loop; }
+            if (change.HasFlag(MapChange.Sound)) p.Map.Sound = map.Sound;
+        });
     }
 
     /// <summary>
@@ -150,8 +153,7 @@ public sealed class PresetSource(MetronomePreset preset, DataStore store) : IPra
     public async Task SaveAsync(TempoMap map, MapChange change)
     {
         if (!change.HasFlag(MapChange.Sound)) return;
-        preset.Map.Sound = map.Sound;
-        await store.SavePresetAsync(preset);
+        await store.UpdatePresetAsync(preset, p => p.Map.Sound = map.Sound);
     }
 }
 

@@ -27,6 +27,9 @@ describe('db.js', () => {
         await db.putMany('logs', JSON.stringify([{ Id: '1' }, { Id: '2' }, { Id: '3' }]));
         await db.remove('logs', '2');
         expect(JSON.parse(await all('logs')).map(r => r.Id)).toEqual(['1', '3']);
+        await db.putMany('logs', JSON.stringify([{ Id: '4' }, { Id: '5' }]));
+        await db.removeMany('logs', ['1', '4', 'missing']);
+        expect(JSON.parse(await all('logs')).map(r => r.Id)).toEqual(['3', '5']);
         await db.clear('logs');
         expect(await all('logs')).toBe('[]');
     });
@@ -63,7 +66,8 @@ describe('db.js in memory (the demo build)', () => {
             const row = { Id: 'a', Name: 'Spain' };
             await demo.put('pieces', JSON.stringify(row));
             await demo.putMany('logs', new TextEncoder().encode(JSON.stringify([{ Id: '1' }, { Id: '2' }])));
-            await demo.remove('logs', '1');
+            await demo.putMany('logs', new TextEncoder().encode(JSON.stringify([{ Id: '3' }])));
+            await demo.removeMany('logs', ['1', '3']);
             expect(JSON.parse(new TextDecoder().decode(await demo.getAll('pieces')))).toEqual([row]);
             expect(JSON.parse(await demo.get('pieces', 'a'))).toEqual(row);
             expect(await demo.get('pieces', 'missing')).toBeNull();

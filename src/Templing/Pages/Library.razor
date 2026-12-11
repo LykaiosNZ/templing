@@ -203,7 +203,7 @@ else
             <PieceMenu Piece="piece" />
         </text>;
 
-    async Task ToggleFavourite(Piece p) { p.Favourite = !p.Favourite; await Store.SavePieceAsync(p); }
+    Task ToggleFavourite(Piece p) => Store.UpdatePieceAsync(p, x => x.Favourite = !x.Favourite);
 
     // MudMenu only closes once a menu item's handler finishes; start dialogs after it closes instead of awaiting them inside the click
     void AfterMenu(Func<Task> action) => FireAndForget.InComponent(InvokeAsync, DispatchExceptionAsync, action);

@@ -112,6 +112,59 @@ public class DataStore(IndexedDb db)
     }
 #endif
 
+    // ---------- Changing rows ----------
+    // Rows in the store are never changed in place: an edit changes a copy (Update…Async, or a dialog's own copy),
+    // which is written first and only then swapped in, so a failed write leaves nothing on screen that isn't saved, and
+    // whoever holds the old row sees the new one arrive (PracticeSession follows what's loaded that way).
+
+    /// <summary>A copy of a row to change and save (<see cref="Json"/> round trip, so nothing is shared with it).</summary>
+    public static T Copy<T>(T row) where T : class => JsonSerializer.Deserialize<T>(JsonSerializer.SerializeToUtf8Bytes(row, Json), Json)!;
+
+    /// <summary>Changes a copy of the stored piece (by <paramref name="piece"/>'s id, else <paramref name="piece"/> itself) and saves it. Returns the copy, now the stored one.</summary>
+    public async Task<Piece> UpdatePieceAsync(Piece piece, Action<Piece> change)
+    {
+        var copy = Copy(GetPiece(piece.Id) ?? piece);
+        change(copy);
+        await SavePieceAsync(copy);
+        return copy;
+    }
+
+    /// <summary>Changes a copy of the stored plan and saves it (as <see cref="UpdatePieceAsync"/>).</summary>
+    public async Task<PracticePlan> UpdatePlanAsync(PracticePlan plan, Action<PracticePlan> change)
+    {
+        var copy = Copy(GetPlan(plan.Id) ?? plan);
+        change(copy);
+        await SavePlanAsync(copy);
+        return copy;
+    }
+
+    /// <summary>Changes a copy of the stored custom metronome and saves it (as <see cref="UpdatePieceAsync"/>).</summary>
+    public async Task<MetronomePreset> UpdatePresetAsync(MetronomePreset preset, Action<MetronomePreset> change)
+    {
+        var copy = Copy(_presets.FirstOrDefault(p => p.Id == preset.Id) ?? preset);
+        change(copy);
+        await SavePresetAsync(copy);
+        return copy;
+    }
+
+    /// <summary>Changes a copy of the stored log and saves it (as <see cref="UpdatePieceAsync"/>).</summary>
+    public async Task<PracticeLog> UpdateLogAsync(PracticeLog log, Action<PracticeLog> change)
+    {
+        var copy = Copy(_logs.FirstOrDefault(l => l.Id == log.Id) ?? log);
+        change(copy);
+        await SaveLogAsync(copy);
+        return copy;
+    }
+
+    /// <summary>Swaps changed copies into a list, by id (one pass, for many rows).</summary>
+    private static void SwapIn<T>(List<T> list, IReadOnlyCollection<T> copies, Func<T, string> id)
+    {
+        if (copies.Count == 0) return;
+        var byId = copies.ToDictionary(id);
+        for (var i = 0; i < list.Count; i++)
+            if (byId.TryGetValue(id(list[i]), out var copy)) list[i] = copy;
+    }
+
     // ---------- Pieces ----------
     public Piece? GetPiece(string? id) => _lookups.Piece(id);
 
@@ -122,15 +175,16 @@ public class DataStore(IndexedDb db)
 
     public async Task SavePieceAsync(Piece piece)
     {
+        // keep log name snapshots in sync after a rename
+        var renamed = _logs.Where(l => l.PieceId == piece.Id && l.PieceName != piece.Name)
+            .Select(l => { var c = Copy(l); c.PieceName = piece.Name; return c; }).ToList();
+        await db.PutAsync(DbStore.Pieces, piece);
+        if (renamed.Count > 0) await db.PutManyAsync(DbStore.Logs, renamed);
         var idx = _pieces.FindIndex(i => i.Id == piece.Id);
         if (idx >= 0) _pieces[idx] = piece; else _pieces.Add(piece);
         SortPieces();
-        // keep log name snapshots in sync after a rename
-        var renamed = _logs.Where(l => l.PieceId == piece.Id && l.PieceName != piece.Name).ToList();
-        foreach (var l in renamed) l.PieceName = piece.Name;
+        SwapIn(_logs, renamed, l => l.Id);
         Invalidate();
-        await db.PutAsync(DbStore.Pieces, piece);
-        if (renamed.Count > 0) await db.PutManyAsync(DbStore.Logs, renamed);
         Notify();
         if (idx < 0) PieceAdded?.Invoke(piece);
     }
@@ -139,17 +193,16 @@ public class DataStore(IndexedDb db)
     {
         if (piece.ScoreFileId != null && !_pieces.Any(i => i.Id != piece.Id && i.ScoreFileId == piece.ScoreFileId))
             await db.RemoveFileAsync(piece.ScoreFileId);
-        _pieces.RemoveAll(i => i.Id == piece.Id);
         var logs = _logs.Where(l => l.PieceId == piece.Id).ToList();
-        foreach (var l in logs)
-        {
-            if (deleteLogs) _logs.Remove(l);
-            else l.PieceId = null;
-        }
-        Invalidate();
+        // kept, a log stays in the history with its name, as free practice
+        var unlinked = deleteLogs ? [] : logs.Select(l => { var c = Copy(l); c.PieceId = null; return c; }).ToList();
         await db.RemoveAsync(DbStore.Pieces, piece.Id);
-        if (deleteLogs) foreach (var l in logs) await db.RemoveAsync(DbStore.Logs, l.Id);
-        if (!deleteLogs && logs.Count > 0) await db.PutManyAsync(DbStore.Logs, logs);
+        if (deleteLogs && logs.Count > 0) await db.RemoveManyAsync(DbStore.Logs, logs.Select(l => l.Id));
+        if (unlinked.Count > 0) await db.PutManyAsync(DbStore.Logs, unlinked);
+        _pieces.RemoveAll(i => i.Id == piece.Id);
+        if (deleteLogs) _logs.RemoveAll(l => l.PieceId == piece.Id);
+        SwapIn(_logs, unlinked, l => l.Id);
+        Invalidate();
         Notify();
     }
 
@@ -164,22 +217,22 @@ public class DataStore(IndexedDb db)
 
     public async Task SaveGroupAsync(PieceGroup group)
     {
+        await db.PutAsync(DbStore.Groups, group);
         var idx = _groups.FindIndex(g => g.Id == group.Id);
         if (idx >= 0) _groups[idx] = group; else _groups.Add(group);
         SortGroups();
-        await db.PutAsync(DbStore.Groups, group);
         Notify();
     }
 
     /// <summary>Deletes a group. Its pieces stay in the library, in no group.</summary>
     public async Task DeleteGroupAsync(PieceGroup group)
     {
-        _groups.RemoveAll(g => g.Id == group.Id);
-        var pieces = _pieces.Where(p => p.GroupId == group.Id).ToList();
-        foreach (var p in pieces) p.GroupId = null;
-        Invalidate();
+        var pieces = _pieces.Where(p => p.GroupId == group.Id).Select(p => { var c = Copy(p); c.GroupId = null; return c; }).ToList();
         await db.RemoveAsync(DbStore.Groups, group.Id);
         if (pieces.Count > 0) await db.PutManyAsync(DbStore.Pieces, pieces);
+        _groups.RemoveAll(g => g.Id == group.Id);
+        SwapIn(_pieces, pieces, p => p.Id);
+        Invalidate();
         Notify();
     }
 
@@ -202,35 +255,36 @@ public class DataStore(IndexedDb db)
     public async Task SaveLogAsync(PracticeLog log)
     {
         var idx = _logs.FindIndex(l => l.Id == log.Id);
-        if (idx >= 0) { log.Logged ??= _logs[idx].Logged; _logs[idx] = log; }
-        else { log.Logged ??= DateTime.Now; _logs.Add(log); }
-        Invalidate();
+        log.Logged ??= idx >= 0 ? _logs[idx].Logged : DateTime.Now;
         await db.PutAsync(DbStore.Logs, log);
+        idx = _logs.FindIndex(l => l.Id == log.Id); // the list may have changed while it was written
+        if (idx >= 0) _logs[idx] = log; else _logs.Add(log);
+        Invalidate();
         Notify();
         if (idx < 0) await LogAdded.RaiseAsync(log); // awaited: a running plan tags it (PlanRunner) before the caller goes on
     }
 
     public async Task DeleteLogAsync(PracticeLog log)
     {
+        await db.RemoveAsync(DbStore.Logs, log.Id);
         _logs.RemoveAll(l => l.Id == log.Id);
         Invalidate();
-        await db.RemoveAsync(DbStore.Logs, log.Id);
         Notify();
     }
 
     // ---------- Presets ----------
     public async Task SavePresetAsync(MetronomePreset p)
     {
+        await db.PutAsync(DbStore.Presets, p);
         var idx = _presets.FindIndex(x => x.Id == p.Id);
         if (idx >= 0) _presets[idx] = p; else _presets.Add(p);
-        await db.PutAsync(DbStore.Presets, p);
         Notify();
     }
 
     public async Task DeletePresetAsync(MetronomePreset p)
     {
-        _presets.RemoveAll(x => x.Id == p.Id);
         await db.RemoveAsync(DbStore.Presets, p.Id);
+        _presets.RemoveAll(x => x.Id == p.Id);
         Notify();
     }
 
@@ -246,16 +300,16 @@ public class DataStore(IndexedDb db)
 
     public async Task SavePlanAsync(PracticePlan p)
     {
+        await db.PutAsync(DbStore.Plans, p);
         var idx = _plans.FindIndex(x => x.Id == p.Id);
         if (idx >= 0) _plans[idx] = p; else _plans.Add(p);
-        await db.PutAsync(DbStore.Plans, p);
         Notify();
     }
 
     public async Task DeletePlanAsync(PracticePlan p)
     {
-        _plans.RemoveAll(x => x.Id == p.Id);
         await db.RemoveAsync(DbStore.Plans, p.Id);
+        _plans.RemoveAll(x => x.Id == p.Id);
         Notify();
     }
 

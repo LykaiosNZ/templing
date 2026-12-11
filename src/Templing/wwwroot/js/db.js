@@ -74,6 +74,11 @@ export function remove(store, id) {
     return tx(store, 'readwrite', os => os.delete(id));
 }
 
+// all in one transaction: a piece's thousands of logs go at once, or not at all
+export function removeMany(store, ids) {
+    return tx(store, 'readwrite', os => { for (const id of ids) os.delete(id); return null; });
+}
+
 export function clear(store) {
     return tx(store, 'readwrite', os => os.clear());
 }
