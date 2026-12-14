@@ -13,8 +13,11 @@ let volume = 1;
 // stops it outright. So every second or more the audio clock is held to performance.now(): if it ran less than 95%
 // of that (a slip, not the jitter of an output's buffers or the small drift of a sound card's own clock), the
 // shortfall is added to `lag`. Sounds are scheduled at their time less the lag (at), on the audio clock as it is.
+// The console says when a slip starts and when it's over (how far behind it fell, and the sounds dropped meanwhile).
 let lag = 0;
-let mark = null; // { audio, wall }: the two clocks when last compared
+let mark = null; // { audio, wall, dropped }: the two clocks, and the sounds dropped so far, when last compared
+let slip = null; // while the audio clock is slipping: { since (performance.now()), behind (seconds), dropped }
+let dropped = 0; // sounds dropped because they couldn't play on time (onTime)
 const COMPARE_MS = 1000;
 const SLIP = 0.95;
 let lastAudio = -1, movedAt = 0; // the audio clock as last read, and performance.now() when it last moved
@@ -24,11 +27,22 @@ export function now() {
     if (!ctx) return 0;
     const a = ctx.currentTime, w = performance.now();
     if (a !== lastAudio) { lastAudio = a; movedAt = w; }
-    if (!mark) mark = { audio: a, wall: w };
+    if (!mark) mark = { audio: a, wall: w, dropped };
     else if (w - mark.wall >= COMPARE_MS) {
         const real = (w - mark.wall) / 1000, ran = a - mark.audio;
-        if (ran < real * SLIP) lag += real - ran;
-        mark = { audio: a, wall: w };
+        if (ran < real * SLIP) {
+            lag += real - ran;
+            if (!slip) {
+                slip = { since: mark.wall, behind: 0, dropped: mark.dropped };
+                console.warn(`[audio] the audio clock ran at ${Math.round(ran / real * 100)}% of real time: keeping real time`);
+            }
+            slip.behind += real - ran;
+        } else if (slip) {
+            console.info(`[audio] the audio clock is keeping time again: it fell ${slip.behind.toFixed(1)} s behind`
+                + ` over ${((mark.wall - slip.since) / 1000).toFixed(0)} s, and ${dropped - slip.dropped} sounds were dropped`);
+            slip = null;
+        }
+        mark = { audio: a, wall: w, dropped };
     }
     return a + lag;
 }
@@ -44,7 +58,9 @@ const at = t => t - lag;
 const LATE = 0.1;
 function onTime(t) {
     now(); // notes whether the audio clock has moved
-    return t >= ctx.currentTime - LATE && performance.now() - movedAt <= STILL_MS;
+    const ok = t >= ctx.currentTime - LATE && performance.now() - movedAt <= STILL_MS;
+    if (!ok) dropped++;
+    return ok;
 }
 
 // The AudioContext, made (and woken) on first use: call it from a user gesture.
