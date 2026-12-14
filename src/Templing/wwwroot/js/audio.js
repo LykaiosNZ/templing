@@ -164,9 +164,12 @@ export function playSample(id, time, kind, out = master) {
     src.start(time);
 }
 
-// A cue tone: 'cue-hi' (go), 'cue-lo' (3-2-1) or 'cue-end' (time's up).
+// A cue tone: 'cue-hi' (go), 'cue-lo' (a 3-2-1 pip) or 'cue-end' (time's up). Go and time's up say something has
+// happened, so one that's late still plays, straight away. A pip counts down to a moment: once it can't play on time
+// (onTime), it's dropped rather than sounding on top of the next one, or after the moment it counted down to.
 export function cue(time, kind) {
-    time = at(time);
+    if (kind === 'cue-lo' && !onTime(at(time))) return;
+    time = at(Math.max(time, now()));
     const g = ctx.createGain();
     g.connect(master);
     const o = ctx.createOscillator();
