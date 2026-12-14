@@ -343,18 +343,35 @@ describe('the tick worker', () => {
         gaps(cues).forEach(g => expect(g).toBeCloseTo(0.75, 1));
     });
 
-    it('carries on from real time after the audio clock stops, at the tempo', async () => {
+    it('carries on from real time after the audio clock stops, at the tempo, skipping the clicks it missed', async () => {
         await configure();
         m.start();
         advance(1);
+        const stalled = audio.time, before = audio.sounds.length;
         advance(3, 0); // the output stops (another app takes the device): no clicks are heard
         advance(1.2);
         expect(m.isRunning()).toBe(true);
         expect(last('state').active).toBeCloseTo(5.12, 0);
-        // the clicks after it are still half a second apart, not a burst of the ones missed
-        const after = audio.sounds.filter(s => s.time > 1.1);
+        // nothing was scheduled in the past, where it would all play at once as the output came back, and what came
+        // after is still half a second apart
+        const after = audio.sounds.slice(before);
         expect(after.length).toBeGreaterThan(1);
+        after.forEach(s => expect(s.time).toBeGreaterThanOrEqual(stalled));
         gaps(after).forEach(g => expect(g).toBeCloseTo(0.5, 6));
+    });
+
+    it('starts a run on time after the audio clock has stalled', async () => {
+        await configure();
+        m.start();
+        advance(1);
+        m.stop();
+        advance(3, 0);
+        const from = audio.sounds.length;
+        m.start();
+        advance(1.1);
+        expectClose(times(audio.sounds.slice(from)), [audio.time - 1.1 + 0.08, audio.time - 1.1 + 0.58, audio.time - 1.1 + 1.08], 3);
+        m.stop();
+        expect(last('stopped').active).toBeCloseTo(1.02, 2);
     });
 
     it('without one, a hidden tab plays the first pip late, on top of the second', async () => {
