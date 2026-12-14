@@ -374,14 +374,24 @@ describe('the tick worker', () => {
         expect(last('stopped').active).toBeCloseTo(1.02, 2);
     });
 
-    it('without one, a hidden tab plays the first pip late, on top of the second', async () => {
+    it('without one, a hidden tab drops the pip it sees too late, rather than playing it on top of the next', async () => {
         vi.unstubAllGlobals(); // no Worker: the setInterval fallback, as before the worker
         throttlePageTimers(1000);
         await configure({ restFirstSec: 3, restOnly: true, interval: { cues: true } });
         m.start();
         advance(4);
-        expect(times()[0]).toBeGreaterThan(0.9);
-        expect(gaps()[0]).toBeLessThan(0.1);
+        expect(kinds()).toEqual(['cue-lo', 'cue-lo', 'cue-hi']);
+        expectClose(times(), [1.08, 2.08, 3.08]);
+    });
+
+    it('drops the pips while the audio clock is stopped, but still plays the end tone', async () => {
+        await configure({ silent: true, interval: { enabled: true, workSec: 5, rounds: 1, cues: true } });
+        m.start();
+        advance(1.5);
+        advance(4, 0); // the output stops through the countdown
+        advance(1);
+        expect(kinds()).toEqual(['cue-end']);
+        expect(last('finished').reason).toBe('interval');
     });
 });
 

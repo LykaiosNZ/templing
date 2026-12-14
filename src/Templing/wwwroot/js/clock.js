@@ -273,7 +273,7 @@ function scheduler() {
         if (iv.cues) {
             for (const n of [3, 2, 1]) {
                 const c = st.restEnd - n;
-                if (!st.cuesDone['r' + n] && c <= horizon && c >= st.restStart) { audio.cue(Math.max(c, t), 'cue-lo'); st.cuesDone['r' + n] = true; }
+                if (!st.cuesDone['r' + n] && c <= horizon && c >= st.restStart) { audio.cue(c, 'cue-lo'); st.cuesDone['r' + n] = true; }
             }
         }
         if (st.restEnd <= horizon) {
@@ -308,7 +308,7 @@ function scheduler() {
         if (iv.cues) {
             for (const n of [3, 2, 1]) {
                 const c = st.phaseEnd - n;
-                if (!st.cuesDone['w' + n] && c <= horizon && c >= st.workStart) { audio.cue(Math.max(c, t), 'cue-lo'); st.cuesDone['w' + n] = true; }
+                if (!st.cuesDone['w' + n] && c <= horizon && c >= st.workStart) { audio.cue(c, 'cue-lo'); st.cuesDone['w' + n] = true; }
             }
         }
         // every click before the end is scheduled: end work on time rather than when the next click comes due
