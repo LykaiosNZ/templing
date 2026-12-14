@@ -182,6 +182,11 @@ export function cue(time, kind) {
 // ------------------------------------------------------------------ preview
 // A bar of a click sound (hi, lo, lo, lo), to hear it while picking one. A new preview cuts off the last one, so
 // stepping through the sounds doesn't pile them up, and a run starting cuts it off too (stopPreview).
+const PREVIEW_BAR = ['accent', 'beat', 'beat', 'beat']; // one bar of 4/4, beat 1 accented
+const PREVIEW_BEAT_SEC = 0.4; // between its clicks: 150 bpm
+// before the first click: one scheduled for right now is already late when the audio thread gets to it, and plays
+// cut short or not at all
+const PREVIEW_LEAD_SEC = 0.03;
 let previewOut = null; // the running preview's output
 let previewSeq = 0;
 export async function preview(id) {
@@ -192,8 +197,8 @@ export async function preview(id) {
     stopPreview();
     const out = previewOut = ctx.createGain();
     out.connect(master);
-    const t0 = now() + 0.03;
-    ['accent', 'beat', 'beat', 'beat'].forEach((kind, k) => playSample(id, t0 + k * 0.4, kind, out));
+    const start = now() + PREVIEW_LEAD_SEC;
+    PREVIEW_BAR.forEach((kind, beat) => playSample(id, start + beat * PREVIEW_BEAT_SEC, kind, out));
 }
 
 export function stopPreview() {
