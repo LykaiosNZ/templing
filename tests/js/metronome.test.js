@@ -43,6 +43,14 @@ function advance(sec, rate = 1) {
     }
 }
 
+// what audio.js says when the audio clock slips, kept off the test output
+function slipLog() {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => { });
+    warn.mockClear(); info.mockClear(); // (a spy carries over from an earlier test)
+    return { warned: () => warn.mock.calls.map(c => c[0]), told: () => info.mock.calls.map(c => c[0]) };
+}
+
 const times = (sounds = audio.sounds) => sounds.map(s => s.time);
 const kinds = (sounds = audio.sounds) => sounds.map(s => s.kind);
 const gaps = (sounds = audio.sounds) => times(sounds).slice(1).map((t, i) => t - sounds[i].time);
@@ -324,6 +332,7 @@ describe('the tick worker', () => {
     // Chrome's stand-in output for a silent page kept time at about 3/4 speed in a hidden window: a 5:00 Timer took 6:40
     it('keeps real time when the audio clock runs slow, as a silent page\'s can in a hidden window', async () => {
         throttlePageTimers(1000);
+        const log = slipLog();
         await configure({ silent: true, interval: { enabled: true, workSec: 300, rounds: 1, cues: true } });
         m.start();
         advance(240, 0.75);
@@ -341,9 +350,12 @@ describe('the tick worker', () => {
         const cues = audio.sounds.filter(s => s.kind.startsWith('cue'));
         expect(kinds(cues)).toEqual(['cue-lo', 'cue-lo', 'cue-lo', 'cue-end']);
         gaps(cues).forEach(g => expect(g).toBeCloseTo(0.75, 1));
+        // said once as it started, not every second
+        expect(log.warned()).toEqual(['[audio] the audio clock ran at 75% of real time: keeping real time']);
     });
 
     it('carries on from real time after the audio clock stops, at the tempo, skipping the clicks it missed', async () => {
+        const log = slipLog();
         await configure();
         m.start();
         advance(1);
@@ -358,9 +370,12 @@ describe('the tick worker', () => {
         expect(after.length).toBeGreaterThan(1);
         after.forEach(s => expect(s.time).toBeGreaterThanOrEqual(stalled));
         gaps(after).forEach(g => expect(g).toBeCloseTo(0.5, 6));
+        expect(log.warned()).toEqual(['[audio] the audio clock ran at 0% of real time: keeping real time']);
+        expect(log.told()).toEqual(['[audio] the audio clock is keeping time again: it fell 3.0 s behind over 3 s, and 5 sounds were dropped']);
     });
 
     it('starts a run on time after the audio clock has stalled', async () => {
+        slipLog();
         await configure();
         m.start();
         advance(1);
@@ -385,6 +400,7 @@ describe('the tick worker', () => {
     });
 
     it('drops the pips while the audio clock is stopped, but still plays the end tone', async () => {
+        slipLog();
         await configure({ silent: true, interval: { enabled: true, workSec: 5, rounds: 1, cues: true } });
         m.start();
         advance(1.5);
