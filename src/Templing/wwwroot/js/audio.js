@@ -17,10 +17,13 @@ let lag = 0;
 let mark = null; // { audio, wall }: the two clocks when last compared
 const COMPARE_MS = 1000;
 const SLIP = 0.95;
+let lastAudio = -1, movedAt = 0; // the audio clock as last read, and performance.now() when it last moved
+const STILL_MS = 250; // an output moves its clock on every 10-20 ms: still for longer, it has stopped
 
 export function now() {
     if (!ctx) return 0;
     const a = ctx.currentTime, w = performance.now();
+    if (a !== lastAudio) { lastAudio = a; movedAt = w; }
     if (!mark) mark = { audio: a, wall: w };
     else if (w - mark.wall >= COMPARE_MS) {
         const real = (w - mark.wall) / 1000, ran = a - mark.audio;
@@ -32,6 +35,17 @@ export function now() {
 
 // A time on the run's clock, on the audio clock (where a sound is scheduled).
 const at = t => t - lag;
+
+// Whether a click can still play on time. Web Audio plays a sound whose time has passed straight away, and sounds
+// scheduled on an audio clock that has stopped all wait for it at the same moment, so the clicks of a stall (the
+// output stopping, or the page frozen) would sound at once when it ended: they're dropped instead, and the metronome
+// carries on in time from the next one. A click more than LATE late is dropped, and so is every click while the audio
+// clock is still.
+const LATE = 0.1;
+function onTime(t) {
+    now(); // notes whether the audio clock has moved
+    return t >= ctx.currentTime - LATE && performance.now() - movedAt <= STILL_MS;
+}
 
 // The AudioContext, made (and woken) on first use: call it from a user gesture.
 export function context() {
@@ -51,8 +65,9 @@ export function context() {
         master.connect(limiter);
         limiter.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume();
     now(); // starts comparing the clocks
+    // waking, the clock is still until the output starts: give it that long before clicks count as missed
+    if (ctx.state === 'suspended') { ctx.resume(); movedAt = performance.now(); }
     master.gain.value = volume;
     return ctx;
 }
@@ -126,6 +141,7 @@ export function loadSound(id) {
 // kind: 'accent' | 'beat' | 'sub' | 'count'. `out` is where it goes (the master volume by default).
 export function playSample(id, time, kind, out = master) {
     time = at(time);
+    if (!onTime(time)) return;
     const g = ctx.createGain();
     g.connect(out);
     const level = kind === 'accent' ? 1 : kind === 'beat' ? 0.8 : kind === 'count' ? 0.8 : 0.4;

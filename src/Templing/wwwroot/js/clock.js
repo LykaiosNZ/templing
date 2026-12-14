@@ -95,12 +95,12 @@ export function restartWork(lead) {
 // Starts a run, playing `t` in its work phases (null: nothing, just the clock).
 export function start(t) {
     if (!cfg) return;
-    const ctx = audio.context();
+    audio.context();
     flushFinish(); // a run that just finished reports it before this one starts
     stopInternal(false);
     audio.stopPreview(); // the run takes over from a sound preview
     track = t || null;
-    const at = ctx.currentTime + 0.08;
+    const at = audio.now() + 0.08;
     st = {
         running: true,
         phase: PHASE.work,
