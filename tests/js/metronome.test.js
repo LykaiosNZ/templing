@@ -35,10 +35,10 @@ async function configure(o) {
     await m.loadSound('test'); // the click samples, so clicks aren't the stand-in tick
 }
 
-// moves the audio clock and the page's timers on together, 5 ms at a time
-function advance(sec) {
+// moves the audio clock and the page's timers on together, 5 ms at a time (the audio clock at `rate` of real time)
+function advance(sec, rate = 1) {
     for (let ms = 0; ms < Math.round(sec * 1000); ms += 5) {
-        audio.time = Math.round((audio.time + 0.005) * 1000) / 1000;
+        audio.time = Math.round((audio.time + 0.005 * rate) * 1e6) / 1e6;
         vi.advanceTimersByTime(5);
     }
 }
@@ -319,6 +319,42 @@ describe('the tick worker', () => {
         m.start();
         advance(4);
         expectClose(times(), [0.08, 1.08, 2.08, 3.08]);
+    });
+
+    // Chrome's stand-in output for a silent page kept time at about 3/4 speed in a hidden window: a 5:00 Timer took 6:40
+    it('keeps real time when the audio clock runs slow, as a silent page\'s can in a hidden window', async () => {
+        throttlePageTimers(1000);
+        await configure({ silent: true, interval: { enabled: true, workSec: 300, rounds: 1, cues: true } });
+        m.start();
+        advance(240, 0.75);
+        const shown = clock.display();
+        expect(shown.phaseEnd - shown.now).toBeCloseTo(60, 0); // within the second it's compared over
+        advance(59.5, 0.75);
+        expect(m.isRunning()).toBe(true);
+        advance(1.5, 0.75);
+        expect(m.isRunning()).toBe(false); // over at 5:00.08, real time
+        advance(1, 0.75); // reported once the page's slowed timer fires
+        const finished = last('finished');
+        expect(finished.reason).toBe('interval');
+        expect(finished.active).toBeCloseTo(300, 0);
+        // the pips and the end tone are a second apart in real time, which on the slow audio clock is 3/4 of a second
+        const cues = audio.sounds.filter(s => s.kind.startsWith('cue'));
+        expect(kinds(cues)).toEqual(['cue-lo', 'cue-lo', 'cue-lo', 'cue-end']);
+        gaps(cues).forEach(g => expect(g).toBeCloseTo(0.75, 1));
+    });
+
+    it('carries on from real time after the audio clock stops, at the tempo', async () => {
+        await configure();
+        m.start();
+        advance(1);
+        advance(3, 0); // the output stops (another app takes the device): no clicks are heard
+        advance(1.2);
+        expect(m.isRunning()).toBe(true);
+        expect(last('state').active).toBeCloseTo(5.12, 0);
+        // the clicks after it are still half a second apart, not a burst of the ones missed
+        const after = audio.sounds.filter(s => s.time > 1.1);
+        expect(after.length).toBeGreaterThan(1);
+        gaps(after).forEach(g => expect(g).toBeCloseTo(0.5, 6));
     });
 
     it('without one, a hidden tab plays the first pip late, on top of the second', async () => {

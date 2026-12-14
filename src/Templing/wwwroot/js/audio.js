@@ -5,8 +5,33 @@ let ctx = null;
 let master = null;
 let volume = 1;
 
-// The audio clock (seconds), or 0 before anything has played.
-export function now() { return ctx ? ctx.currentTime : 0; }
+// ------------------------------------------------------------------ the clock
+// The run's clock (seconds), or 0 before anything has played: the audio clock, so clicks land where they're scheduled,
+// moved on by however far it has fallen behind real time. An audio clock can run slow or stop: Chrome hands a page
+// that's making no sound (the Timer, a silent rest) a stand-in output after a few seconds, and in a hidden or covered
+// window that stand-in kept time at about 3/4 speed, so a 5:00 countdown took 6:40. A device another app takes over
+// stops it outright. So every second or more the audio clock is held to performance.now(): if it ran less than 95%
+// of that (a slip, not the jitter of an output's buffers or the small drift of a sound card's own clock), the
+// shortfall is added to `lag`. Sounds are scheduled at their time less the lag (at), on the audio clock as it is.
+let lag = 0;
+let mark = null; // { audio, wall }: the two clocks when last compared
+const COMPARE_MS = 1000;
+const SLIP = 0.95;
+
+export function now() {
+    if (!ctx) return 0;
+    const a = ctx.currentTime, w = performance.now();
+    if (!mark) mark = { audio: a, wall: w };
+    else if (w - mark.wall >= COMPARE_MS) {
+        const real = (w - mark.wall) / 1000, ran = a - mark.audio;
+        if (ran < real * SLIP) lag += real - ran;
+        mark = { audio: a, wall: w };
+    }
+    return a + lag;
+}
+
+// A time on the run's clock, on the audio clock (where a sound is scheduled).
+const at = t => t - lag;
 
 // The AudioContext, made (and woken) on first use: call it from a user gesture.
 export function context() {
@@ -27,6 +52,7 @@ export function context() {
         limiter.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
+    now(); // starts comparing the clocks
     master.gain.value = volume;
     return ctx;
 }
@@ -99,6 +125,7 @@ export function loadSound(id) {
 // A click: the hi sample on the accent, the lo one on other beats (quieter on subdivisions).
 // kind: 'accent' | 'beat' | 'sub' | 'count'. `out` is where it goes (the master volume by default).
 export function playSample(id, time, kind, out = master) {
+    time = at(time);
     const g = ctx.createGain();
     g.connect(out);
     const level = kind === 'accent' ? 1 : kind === 'beat' ? 0.8 : kind === 'count' ? 0.8 : 0.4;
@@ -123,6 +150,7 @@ export function playSample(id, time, kind, out = master) {
 
 // A cue tone: 'cue-hi' (go), 'cue-lo' (3-2-1) or 'cue-end' (time's up).
 export function cue(time, kind) {
+    time = at(time);
     const g = ctx.createGain();
     g.connect(master);
     const o = ctx.createOscillator();
@@ -148,7 +176,7 @@ export async function preview(id) {
     stopPreview();
     const out = previewOut = ctx.createGain();
     out.connect(master);
-    const t0 = ctx.currentTime + 0.03;
+    const t0 = now() + 0.03;
     ['accent', 'beat', 'beat', 'beat'].forEach((kind, k) => playSample(id, t0 + k * 0.4, kind, out));
 }
 

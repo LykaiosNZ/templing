@@ -58,8 +58,8 @@ flowchart TB
   service should hold: a component that decides when a plan step ends, or how a session is logged, is in the wrong place.
 - **The services** are singletons, one for each job (below). They never open a dialog. When they need an answer from the
   user, they ask through an interface the UI implements (`IPracticePrompts`), so tests can stand in for it (`FakePrompts`).
-- **The JS modules** do what .NET can't do well in the browser: timing on the audio clock (`clock.js`,
-  `metronome.js`, `audio.js`), drawing on every frame (`beatdisplay.js`, `countdown.js`, `shapes.js`), IndexedDB
+- **The JS modules** do what .NET can't do well in the browser: timing on the audio clock, held to real time when it falls
+  behind (`clock.js`, `metronome.js`, `audio.js`: `audio.now()`), drawing on every frame (`beatdisplay.js`, `countdown.js`, `shapes.js`), IndexedDB
   (`db.js`), WebRTC (`link.js`), score rendering (`score.js`, via alphaTab) and charts (`charts.js`, via ECharts).
 
 ## Who owns what
