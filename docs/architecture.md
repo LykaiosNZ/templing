@@ -59,7 +59,7 @@ flowchart TB
 - **The services** are singletons, one for each job (below). They never open a dialog. When they need an answer from the
   user, they ask through an interface the UI implements (`IPracticePrompts`), so tests can stand in for it (`FakePrompts`).
 - **The JS modules** do what .NET can't do well in the browser: timing (`clock.js`, `metronome.js`, `audio.js`: the run
-  and its practice time in real time, its music and sounds on the audio clock, which is never adjusted), drawing on every frame (`beatdisplay.js`, `countdown.js`, `shapes.js`), IndexedDB
+  and its practice time in real time, its music and sounds on the audio clock), drawing on every frame (`beatdisplay.js`, `countdown.js`, `shapes.js`), IndexedDB
   (`db.js`), WebRTC (`link.js`), score rendering (`score.js`, via alphaTab) and charts (`charts.js`, via ECharts).
 
 ## Who owns what

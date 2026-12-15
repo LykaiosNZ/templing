@@ -5,9 +5,9 @@ let ctx = null;
 let master = null;
 let volume = 1;
 
-// The audio clock (seconds), or 0 before anything has played: what's heard. It's never adjusted. It can run slow or
-// stop (a silent page's stand-in output, a device another app takes), and then everything scheduled on it waits with
-// it, as in a DAW: the practice clock keeps real time itself (clock.js).
+// The audio clock (seconds), or 0 before anything has played: what's heard. It can run slow or stop (a silent page's
+// stand-in output, a device another app takes), and then everything scheduled on it waits with it, as in a DAW: the
+// practice clock keeps real time itself (clock.js).
 export function now() { return ctx ? ctx.currentTime : 0; }
 
 // The AudioContext, made (and woken) on first use: call it from a user gesture.

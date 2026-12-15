@@ -23,10 +23,10 @@
 //
 // Two clocks. The run itself (its phases, countdowns, pauses and practice time) is a stopwatch, timed in real time:
 // wall(), performance.now() in seconds, which nothing slows. The track's music and every sound are timed on the audio
-// clock (audio.now()), which is what's heard, and is never adjusted, as in a DAW. The audio clock can run slow or stop:
-// Chrome hands a page that's making no sound (the Timer, a silent rest) a stand-in output, which in a hidden window
-// kept time at about 3/4 speed, and a device another app takes over stops it. Then the music waits with it and carries
-// on where it was, while the run keeps real time: a 5:00 countdown is 5:00, and so is the practice time it logs.
+// clock (audio.now()), which is what's heard. The audio clock can run slow or stop: Chrome hands a page that's making
+// no sound (the Timer, a silent rest) a stand-in output, which in a hidden window kept time at about 3/4 speed, and a
+// device another app takes over stops it. Then the music waits with it and carries on where it was, as in a DAW, while
+// the run keeps real time: a 5:00 countdown is 5:00, and so is the practice time it logs.
 // Where a moment of the run becomes a sound (a cue, the end of work, the next round's start), it's turned into audio
 // time as it's scheduled, a moment ahead (toSound), and a moment the track reports back into real time (toWall), with
 // the two clocks as they stand then. So the track's times (start, begin, schedule, next, its reports, resumeAt,
