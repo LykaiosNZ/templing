@@ -35,20 +35,10 @@ async function configure(o) {
     await m.loadSound('test'); // the click samples, so clicks aren't the stand-in tick
 }
 
-// moves the audio clock and the page's timers on together, 5 ms at a time (the audio clock at `rate` of real time)
+// moves the page's timers on, 5 ms at a time, and the audio clock with them (at `rate` of real time)
 function advance(sec, rate = 1) {
-    for (let ms = 0; ms < Math.round(sec * 1000); ms += 5) {
-        audio.time = Math.round((audio.time + 0.005 * rate) * 1e6) / 1e6;
-        vi.advanceTimersByTime(5);
-    }
-}
-
-// what audio.js says when the audio clock slips, kept off the test output
-function slipLog() {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => { });
-    const info = vi.spyOn(console, 'info').mockImplementation(() => { });
-    warn.mockClear(); info.mockClear(); // (a spy carries over from an earlier test)
-    return { warned: () => warn.mock.calls.map(c => c[0]), told: () => info.mock.calls.map(c => c[0]) };
+    audio.rate = rate;
+    for (let ms = 0; ms < Math.round(sec * 1000); ms += 5) vi.advanceTimersByTime(5);
 }
 
 const times = (sounds = audio.sounds) => sounds.map(s => s.time);
@@ -330,14 +320,13 @@ describe('the tick worker', () => {
     });
 
     // Chrome's stand-in output for a silent page kept time at about 3/4 speed in a hidden window: a 5:00 Timer took 6:40
-    it('keeps real time when the audio clock runs slow, as a silent page\'s can in a hidden window', async () => {
+    it("keeps real time when the audio clock runs slow, as a silent page's can in a hidden window", async () => {
         throttlePageTimers(1000);
-        const log = slipLog();
         await configure({ silent: true, interval: { enabled: true, workSec: 300, rounds: 1, cues: true } });
         m.start();
         advance(240, 0.75);
         const shown = clock.display();
-        expect(shown.phaseEnd - shown.now).toBeCloseTo(60, 0); // within the second it's compared over
+        expect(shown.phaseEnd - shown.now).toBeCloseTo(60.08, 6);
         advance(59.5, 0.75);
         expect(m.isRunning()).toBe(true);
         advance(1.5, 0.75);
@@ -345,48 +334,54 @@ describe('the tick worker', () => {
         advance(1, 0.75); // reported once the page's slowed timer fires
         const finished = last('finished');
         expect(finished.reason).toBe('interval');
-        expect(finished.active).toBeCloseTo(300, 0);
+        expect(finished.active).toBeCloseTo(300, 6);
         // the pips and the end tone are a second apart in real time, which on the slow audio clock is 3/4 of a second
         const cues = audio.sounds.filter(s => s.kind.startsWith('cue'));
         expect(kinds(cues)).toEqual(['cue-lo', 'cue-lo', 'cue-lo', 'cue-end']);
-        gaps(cues).forEach(g => expect(g).toBeCloseTo(0.75, 1));
-        // said once as it started, not every second
-        expect(log.warned()).toEqual(['[audio] the audio clock ran at 75% of real time: keeping real time']);
+        gaps(cues).forEach(g => expect(g).toBeCloseTo(0.75, 3));
     });
 
-    it('carries on from real time after the audio clock stops, at the tempo, skipping the clicks it missed', async () => {
-        const log = slipLog();
+    it('waits with the audio clock when it stops, then carries on at the tempo, while practice time keeps real time', async () => {
         await configure();
         m.start();
         advance(1);
-        const stalled = audio.time, before = audio.sounds.length;
-        advance(3, 0); // the output stops (another app takes the device): no clicks are heard
+        const before = audio.sounds.length;
+        advance(3, 0); // the output stops (another app takes the device): nothing more is scheduled
+        expect(audio.sounds.length).toBe(before);
         advance(1.2);
-        expect(m.isRunning()).toBe(true);
-        expect(last('state').active).toBeCloseTo(5.12, 0);
-        // nothing was scheduled in the past, where it would all play at once as the output came back, and what came
-        // after is still half a second apart
-        const after = audio.sounds.slice(before);
-        expect(after.length).toBeGreaterThan(1);
-        after.forEach(s => expect(s.time).toBeGreaterThanOrEqual(stalled));
-        gaps(after).forEach(g => expect(g).toBeCloseTo(0.5, 6));
-        expect(log.warned()).toEqual(['[audio] the audio clock ran at 0% of real time: keeping real time']);
-        expect(log.told()).toEqual(['[audio] the audio clock is keeping time again: it fell 3.0 s behind over 3 s, and 5 sounds were dropped']);
+        // the music carries on where it was: nothing missed, and nothing bunched up
+        expectClose(times(), [0.08, 0.58, 1.08, 1.58, 2.08]);
+        m.stop();
+        expect(last('stopped').active).toBeCloseTo(5.12, 6);
     });
 
-    it('starts a run on time after the audio clock has stalled', async () => {
-        slipLog();
+    it('takes the output waking as a run starts in its stride: no skip, and practice time is real time', async () => {
         await configure();
         m.start();
-        advance(1);
+        advance(0.1, 0); // Chrome moving a page that starts to sound from its stand-in output back to the device
+        advance(2);
+        expectClose(times(), [0.08, 0.58, 1.08, 1.58, 2.08]);
         m.stop();
-        advance(3, 0);
-        const from = audio.sounds.length;
-        m.start();
-        advance(1.1);
-        expectClose(times(audio.sounds.slice(from)), [audio.time - 1.1 + 0.08, audio.time - 1.1 + 0.58, audio.time - 1.1 + 1.08], 3);
-        m.stop();
-        expect(last('stopped').active).toBeCloseTo(1.02, 2);
+        expect(last('stopped').active).toBeCloseTo(2.02, 6);
+    });
+
+    it("ends each work block on the same click when the audio clock moves in steps, as a real output's does", async () => {
+        // at this tempo the fifth click of a 2 s block falls 4 ms before its end: it plays
+        const rounds = { steps: [{ bpm: 120.25, beatsPerBar: 4, beatUnit: 4, subdivision: 1, bars: 0 }], interval: { enabled: true, workSec: 2, restSec: 1, rounds: 2 } };
+        // each round's clicks, from the round's first
+        const play = async () => {
+            audio.sounds = [];
+            await configure(rounds);
+            m.start();
+            advance(7);
+            const t = times(audio.sounds.filter(s => !s.kind.startsWith('cue'))), second = t.findIndex((x, k) => k > 0 && x - t[k - 1] > 0.9);
+            return [t.slice(0, second), t.slice(second)].map(r => r.map(x => x - r[0]));
+        };
+        const smooth = await play();
+        expect(smooth.map(r => r.length)).toEqual([5, 5]);
+        audio.step = 0.01; // a stepped clock reads up to a step behind, which a conversion of the end would carry
+        const stepped = await play();
+        stepped.forEach((r, k) => expectClose(r, smooth[k]));
     });
 
     it('without one, a hidden tab drops the pip it sees too late, rather than playing it on top of the next', async () => {
@@ -399,14 +394,14 @@ describe('the tick worker', () => {
         expectClose(times(), [1.08, 2.08, 3.08]);
     });
 
-    it('drops the pips while the audio clock is stopped, but still plays the end tone', async () => {
-        slipLog();
+    it('drops the pips while the audio clock is stopped, after the first, but still plays the end tone', async () => {
         await configure({ silent: true, interval: { enabled: true, workSec: 5, rounds: 1, cues: true } });
         m.start();
         advance(1.5);
         advance(4, 0); // the output stops through the countdown
         advance(1);
-        expect(kinds()).toEqual(['cue-end']);
+        // the first pip can't know it's stopped yet; the others would sound all at once with it as it moved again
+        expect(kinds()).toEqual(['cue-lo', 'cue-end']);
         expect(last('finished').reason).toBe('interval');
     });
 });
