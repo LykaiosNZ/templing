@@ -320,7 +320,7 @@ function trainingNextStep() {
     const levels = tr.levels || [tr.startFactor, tr.endFactor];
     const n = Math.max(1, levels.length - 1);
     const levelOf = f => { let i = 0; levels.forEach((l, j) => { if (Math.abs(l - f) < Math.abs(levels[i] - f)) i = j; }); return i; };
-    const now = clock.now();
+    const now = clock.soundNow(); // the clicks' times are audio times
     const ahead = ts.lastBarTime != null && ts.lastBarTime > now; // the scheduler has decided the next bar line already
     const heardFactor = ahead && ts.heardBar ? ts.heardBar.factor : ts.factor;
     const cur = levelOf(heardFactor); // the level sounding now

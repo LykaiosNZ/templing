@@ -36,10 +36,7 @@ describe('a report', () => {
     });
 
     function advance(sec) {
-        for (let ms = 0; ms < Math.round(sec * 1000); ms += 5) {
-            audio.time = Math.round((audio.time + 0.005) * 1000) / 1000;
-            vi.advanceTimersByTime(5);
-        }
+        for (let ms = 0; ms < Math.round(sec * 1000); ms += 5) vi.advanceTimersByTime(5); // (the audio clock follows)
     }
 
     // a run that has everything to report: a count-in, the speed trainer stepping (by bars, or over time), and

@@ -5,63 +5,10 @@ let ctx = null;
 let master = null;
 let volume = 1;
 
-// ------------------------------------------------------------------ the clock
-// The run's clock (seconds), or 0 before anything has played: the audio clock, so clicks land where they're scheduled,
-// moved on by however far it has fallen behind real time. An audio clock can run slow or stop: Chrome hands a page
-// that's making no sound (the Timer, a silent rest) a stand-in output after a few seconds, and in a hidden or covered
-// window that stand-in kept time at about 3/4 speed, so a 5:00 countdown took 6:40. A device another app takes over
-// stops it outright. So every second or more the audio clock is held to performance.now(): if it ran less than 95%
-// of that (a slip, not the jitter of an output's buffers or the small drift of a sound card's own clock), the
-// shortfall is added to `lag`. Sounds are scheduled at their time less the lag (at), on the audio clock as it is.
-// The console says when a slip starts and when it's over (how far behind it fell, and the sounds dropped meanwhile).
-let lag = 0;
-let mark = null; // { audio, wall, dropped }: the two clocks, and the sounds dropped so far, when last compared
-let slip = null; // while the audio clock is slipping: { since (performance.now()), behind (seconds), dropped }
-let dropped = 0; // sounds dropped because they couldn't play on time (onTime)
-const COMPARE_MS = 1000;
-const SLIP = 0.95;
-let lastAudio = -1, movedAt = 0; // the audio clock as last read, and performance.now() when it last moved
-const STILL_MS = 250; // an output moves its clock on every 10-20 ms: still for longer, it has stopped
-
-export function now() {
-    if (!ctx) return 0;
-    const a = ctx.currentTime, w = performance.now();
-    if (a !== lastAudio) { lastAudio = a; movedAt = w; }
-    if (!mark) mark = { audio: a, wall: w, dropped };
-    else if (w - mark.wall >= COMPARE_MS) {
-        const real = (w - mark.wall) / 1000, ran = a - mark.audio;
-        if (ran < real * SLIP) {
-            lag += real - ran;
-            if (!slip) {
-                slip = { since: mark.wall, behind: 0, dropped: mark.dropped };
-                console.warn(`[audio] the audio clock ran at ${Math.round(ran / real * 100)}% of real time: keeping real time`);
-            }
-            slip.behind += real - ran;
-        } else if (slip) {
-            console.info(`[audio] the audio clock is keeping time again: it fell ${slip.behind.toFixed(1)} s behind`
-                + ` over ${((mark.wall - slip.since) / 1000).toFixed(0)} s, and ${dropped - slip.dropped} sounds were dropped`);
-            slip = null;
-        }
-        mark = { audio: a, wall: w, dropped };
-    }
-    return a + lag;
-}
-
-// A time on the run's clock, on the audio clock (where a sound is scheduled).
-const at = t => t - lag;
-
-// Whether a click can still play on time. Web Audio plays a sound whose time has passed straight away, and sounds
-// scheduled on an audio clock that has stopped all wait for it at the same moment, so the clicks of a stall (the
-// output stopping, or the page frozen) would sound at once when it ended: they're dropped instead, and the metronome
-// carries on in time from the next one. A click more than LATE late is dropped, and so is every click while the audio
-// clock is still.
-const LATE = 0.1;
-function onTime(t) {
-    now(); // notes whether the audio clock has moved
-    const ok = t >= ctx.currentTime - LATE && performance.now() - movedAt <= STILL_MS;
-    if (!ok) dropped++;
-    return ok;
-}
+// The audio clock (seconds), or 0 before anything has played: what's heard. It's never adjusted. It can run slow or
+// stop (a silent page's stand-in output, a device another app takes), and then everything scheduled on it waits with
+// it, as in a DAW: the practice clock keeps real time itself (clock.js).
+export function now() { return ctx ? ctx.currentTime : 0; }
 
 // The AudioContext, made (and woken) on first use: call it from a user gesture.
 export function context() {
@@ -81,9 +28,7 @@ export function context() {
         master.connect(limiter);
         limiter.connect(ctx.destination);
     }
-    now(); // starts comparing the clocks
-    // waking, the clock is still until the output starts: give it that long before clicks count as missed
-    if (ctx.state === 'suspended') { ctx.resume(); movedAt = performance.now(); }
+    if (ctx.state === 'suspended') ctx.resume();
     master.gain.value = volume;
     return ctx;
 }
@@ -156,8 +101,6 @@ export function loadSound(id) {
 // A click: the hi sample on the accent, the lo one on other beats (quieter on subdivisions).
 // kind: 'accent' | 'beat' | 'sub' | 'count'. `out` is where it goes (the master volume by default).
 export function playSample(id, time, kind, out = master) {
-    time = at(time);
-    if (!onTime(time)) return;
     const g = ctx.createGain();
     g.connect(out);
     const level = kind === 'accent' ? 1 : kind === 'beat' ? 0.8 : kind === 'count' ? 0.8 : 0.4;
@@ -180,12 +123,8 @@ export function playSample(id, time, kind, out = master) {
     src.start(time);
 }
 
-// A cue tone: 'cue-hi' (go), 'cue-lo' (a 3-2-1 pip) or 'cue-end' (time's up). Go and time's up say something has
-// happened, so one that's late still plays, straight away. A pip counts down to a moment: once it can't play on time
-// (onTime), it's dropped rather than sounding on top of the next one, or after the moment it counted down to.
+// A cue tone: 'cue-hi' (go), 'cue-lo' (a 3-2-1 pip) or 'cue-end' (time's up). One whose time has passed plays at once.
 export function cue(time, kind) {
-    if (kind === 'cue-lo' && !onTime(at(time))) return;
-    time = at(Math.max(time, now()));
     const g = ctx.createGain();
     g.connect(master);
     const o = ctx.createOscillator();

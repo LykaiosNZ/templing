@@ -28,7 +28,7 @@ export function mount(host) {
     const v = {
         host,
         last: null,                   // the click sounding now: { time, dur, beat, sub, subs, beats, counting }
-        state: { phase: PHASE.stopped }, // from the clock: { phase, now, paused, restStart, restEnd }
+        state: { phase: PHASE.stopped }, // from the clock: { phase, now, sound, paused, restStart, restEnd }
         bars: 0,                      // work bars started since the run (or the round) began, for "empty out" and "fade"
         sonarAt: null,                // when the last bar started, for the pulse
         sig: null,                    // what the segments were built for
@@ -209,7 +209,8 @@ function build(v, beats, subs) {
 function draw(v) {
     ensure(v);
     const host = v.host, d = host.dataset, s = v.state, last = v.last;
-    const now = s.now ?? 0;
+    const now = s.now ?? 0; // the run's time, for the rest countdown
+    const heard = s.sound ?? now; // the audio clock, for the clicks
     const paused = d.paused === '1';
 
     // rest: one countdown in place of the segments
@@ -233,7 +234,7 @@ function draw(v) {
     if (playing) {
         const span = last.counting ? v.vs : v.vs / v.subs;
         start = last.counting ? last.beat * v.vs : (last.beat * v.subs + last.sub) * v.vs / v.subs;
-        frac = last.dur > 0 ? clamp01((now - last.time) / last.dur) : 1;
+        frac = last.dur > 0 ? clamp01((heard - last.time) / last.dur) : 1;
         level = d.fill === 'sweep' ? start + span * frac : Math.ceil(start + span - 1e-6);
     }
     const empties = playing && phase === PHASE.work && d.newbar === 'empty' && v.bars % 2 === 0; // every other bar
@@ -265,7 +266,7 @@ function draw(v) {
 
     // the pulse: two echoes ripple out as a bar starts
     const pk = PULSE[d.pulse]; // undefined while off ('0')
-    const t0 = playing && motion && pk && v.sonarAt != null ? now - v.sonarAt : -1;
+    const t0 = playing && motion && pk && v.sonarAt != null ? heard - v.sonarAt : -1;
     for (let j = 0; j < 2; j++) {
         const t = t0 - j * .14, p = t / .7, on = t0 >= 0 && t >= 0 && p < 1;
         const op = on ? Math.pow(1 - p, 1.5) * (j ? .45 : .8) * pk.op : 0, sw = on ? ((3.2 * (1 - p) + .6) * pk.sw).toFixed(2) : 0;
