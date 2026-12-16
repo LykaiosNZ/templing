@@ -193,7 +193,9 @@ kbd {
 .pr-progress { display: flex; align-items: center; gap: 8px; }
 .pr-progress .mud-progress-linear { flex: 1; }
 .pr-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0; }
-.view-toggle .mud-toggle-item { padding: 4px 8px; }
+.view-toggle .mud-toggle-item.mud-toggle-item-size-small { padding: 6px; }
+/* the tooltip around each icon is a block whose height came from a line of text, with the icon on its baseline at the top */
+.view-toggle .mud-tooltip-root { display: flex; }
 /* the Library's columns give way by the list's own width, not the window's (the sidebar takes some of it): practice
    time goes first, then the progress bar (its % stays), then last practised; then the phone layout, name and tempo */
 .library-list { container: library-list / inline-size; }
@@ -551,6 +553,9 @@ button.tempo-value:focus-visible { outline: 2px solid var(--ring); outline-offse
 .rail-src { display: flex; gap: 8px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--mud-palette-divider); }
 .rail-src .mud-select, .rail-src .mud-autocomplete { flex: 1; min-width: 0; }
 .source-field { display: contents; }
+/* MudAutocomplete's arrow is an icon button, a MudSelect's a plain icon: drop the button's hover and ripple so both look alike */
+.source-field .mud-input-adornment-icon-button:hover { background-color: transparent; }
+.source-field .mud-input-adornment-icon-button::after { display: none; }
 /* SourcePicker's list: headings like a select's group headings, a piece's group dot before its name, Browse all… in accent */
 .source-popover .mud-list-item:has(.source-heading) { opacity: 1 !important; min-height: 0; padding-top: 10px; pointer-events: none; }
 .source-heading { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
